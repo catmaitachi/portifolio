@@ -4,7 +4,9 @@
     "api/preview.ts": { "maxDuration": 30, "includeFiles": "src/content/shared.json" }
   },
   "redirects": [
-    { "source": "/kittens", "destination": "/kittens/", "permanent": true }
+    { "source": "/kittens", "destination": "/kittens/", "permanent": true },
+    { "source": "/signature", "destination": "/signature/", "permanent": true },
+    { "source": "/abertura", "destination": "/abertura/", "permanent": true }
   ],
   "rewrites": [
     { "source": "/kittens/", "destination": "https://catmaitachi.github.io/kittens/" },

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucas Spiazzi — assinatura</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- o componente mora em public/ para ter endereço fixo: é o mesmo arquivo que os outros projetos carregam -->
+<script src="/signature/signature.js"></script>
+<style>
+  :root { --fundo: #0a0a0a; --texto: #fff; --linha: rgb(255 255 255 / .16); color-scheme: dark; }
+  /* o fundo acompanha o dark-mode, para a assinatura ser vista onde ela vai morar */
+  :root:has(#escuro:not(:checked)) { --fundo: #f4f1ea; --texto: #0a0a0a; --linha: rgb(0 0 0 / .16); color-scheme: light; }
+  * { margin: 0; box-sizing: border-box; }
+  body {
+    min-height: 100svh; display: grid; grid-template-rows: 1fr auto; overflow-x: hidden;
+    background: var(--fundo); color: var(--texto);
+    font: 12px/1.4 ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  main { display: grid; place-items: center; padding: 16px; }
+  luuspz-signature { font-size: var(--tamanho, 8rem); }
+
+  form {
+    display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: center;
+    padding: 16px; border-top: 1px solid var(--linha);
+  }
+  label { display: flex; gap: 8px; align-items: center; }
+  input[type="color"] { width: 32px; height: 22px; padding: 0; border: 1px solid var(--linha); background: none; }
+  input[type="text"] { width: 10ch; padding: 2px 4px; border: 1px solid var(--linha); background: none; color: inherit; font: inherit; }
+  button { padding: 4px 10px; border: 1px solid var(--linha); background: none; color: inherit; font: inherit; cursor: pointer; }
+  output { flex-basis: 100%; text-align: center; opacity: .7; user-select: all; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+  <main><h1><luuspz-signature id="assinatura"></luuspz-signature></h1></main>
+
+  <form id="controles">
+    <label><input type="checkbox" id="escuro" checked> dark-mode</label>
+    <label><input type="checkbox" id="linha"> one-line</label>
+    <label><input type="checkbox" id="curto"> simplified</label>
+    <label>primary-color <input type="color" id="primaria" value="#002fa7"><input type="text" id="primariaTexto" value="#002FA7" aria-label="primary-color em hexadecimal"></label>
+    <label>secondary-color <input type="color" id="secundaria" value="#2454ff"><input type="text" id="secundariaTexto" value="#2454FF" aria-label="secondary-color em hexadecimal"></label>
+    <label>tamanho <input type="range" id="tamanho" min="2" max="14" step=".5" value="8"></label>
+    <button type="reset">padrão</button>
+    <output id="codigo" for="escuro linha curto primaria secundaria" aria-live="polite"></output>
+  </form>
+
+<script>
+  const el = document.getElementById('assinatura');
+  const f = document.getElementById('controles');
+  const PADRAO = { primaria: '#002FA7', secundaria: '#2454FF' };
+
+  function aplicar() {
+    const attrs = {
+      'dark-mode': f.escuro.checked ? null : 'false',
+      'one-line': f.linha.checked ? 'true' : null,
+      'simplified': f.curto.checked ? 'true' : null,
+      'primary-color': f.primariaTexto.value.toUpperCase() === PADRAO.primaria ? null : f.primariaTexto.value,
+      'secondary-color': f.secundariaTexto.value.toUpperCase() === PADRAO.secundaria ? null : f.secundariaTexto.value,
+    };
+    // o que está no padrão sai do elemento, e o código mostrado é o mínimo para copiar
+    for (const [nome, valor] of Object.entries(attrs)) valor === null ? el.removeAttribute(nome) : el.setAttribute(nome, valor);
+    document.body.style.setProperty('--tamanho', f.tamanho.value + 'rem');
+    const extra = Object.entries(attrs).filter(([, v]) => v !== null).map(([n, v]) => ` ${n}="${v}"`).join('');
+    f.codigo.value = `<luuspz-signature${extra}></luuspz-signature>`;
+  }
+
+  // o seletor de cor e o campo de texto escrevem um no outro
+  const par = { primaria: 'primariaTexto', secundaria: 'secundariaTexto' };
+  f.addEventListener('input', (e) => {
+    const id = e.target.id;
+    if (par[id]) f[par[id]].value = e.target.value.toUpperCase();
+    const seletor = Object.keys(par).find((k) => par[k] === id);
+    if (seletor && /^#[0-9a-f]{6}$/i.test(e.target.value)) f[seletor].value = e.target.value;
+    aplicar();
+  });
+  f.addEventListener('reset', () => setTimeout(aplicar));
+  aplicar();
+</script>
+</body>
+</html>

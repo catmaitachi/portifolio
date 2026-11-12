@@ -86,6 +86,12 @@ export default defineConfig({
     // o motor de cena é pesado e independente da UI: sai num chunk próprio,
     // baixado em paralelo com o bundle da aplicação.
     rollupOptions: {
+      // a assinatura é uma página à parte, sem React nem o motor: só o HTML dela.
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        signature: fileURLToPath(new URL('./signature/index.html', import.meta.url)),
+        abertura: fileURLToPath(new URL('./abertura/index.html', import.meta.url)),
+      },
       output: {
         manualChunks: (id) => (id.includes('/src/engine/') ? 'space-engine' : undefined),
       },

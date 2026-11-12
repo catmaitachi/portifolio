@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0a0a">
+<title>Lucas Spiazzi</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- o mesmo componente do /signature/: a abertura é ele com o atributo intro -->
+<script src="/signature/signature.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  /* border-box: com o padding somado aos 100svh, a página passava da tela e o nome descia 16px */
+  * { margin: 0; box-sizing: border-box; }
+  body { min-height: 100svh; display: grid; place-items: center; padding: 16px; background: #0a0a0a; overflow: hidden; }
+  /* 2,484em é a largura do nome: 36vw cabe em 375px com 16px de margem de cada lado */
+  luuspz-signature { font-size: min(36vw, 10rem); }
+</style>
+</head>
+<body>
+  <h1><luuspz-signature intro></luuspz-signature></h1>
+</body>
+</html>
