@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "lint": "tsc -b --noEmit",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "check:qualidade": "node scripts/check-qualidade.mjs"
+    "check:qualidade": "node scripts/check-qualidade.mjs",
+    "check:banner": "node scripts/check-banner.mjs"
   },
   "dependencies": {
     "react": "^19.1.1",

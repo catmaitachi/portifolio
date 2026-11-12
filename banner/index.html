@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142355">
+<title>Lucas Spiazzi</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    color-scheme: dark;
+    /* o zênite do crepúsculo: o que aparece antes de a pagina.ts pôr o gradiente */
+    --ceu: #142355;
+    --credito: rgb(255 255 255 / 0.62);
+    --fonte: system-ui, sans-serif;
+  }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { overflow-x: clip; }
+  /* o fundo é o gradiente do crepúsculo, posto pela pagina.ts: é ele que fica se a cena não subir */
+  body { min-height: 100svh; overflow-y: hidden; background: var(--ceu); }
+  /* entra só quando tudo carregou, compilou e um quadro inteiro já foi desenhado */
+  #cena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.8s ease-out; }
+  @media (prefers-reduced-motion: reduce) { #cena { transition: none; } }
+  /* créditos CC-BY: discretos, mas legíveis */
+  #creditos { position: fixed; right: 12px; bottom: 8px; left: 12px; font: 11px/1.4 var(--fonte); color: var(--credito); text-align: right; }
+  #creditos a { color: inherit; }
+  #creditos a:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+</style>
+</head>
+<body>
+  <canvas id="cena" role="img" aria-label="Um carro parado no acostamento de uma estrada no deserto, ao crepúsculo, com um posto de gasolina aceso ao fundo"></canvas>
+  <footer id="creditos"></footer>
+  <script type="module" src="/src/banner/pagina.ts"></script>
+</body>
+</html>

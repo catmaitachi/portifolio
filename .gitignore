@@ -11,3 +11,6 @@ dist-ssr
 
 # worktrees isolados de agentes (Claude Code)
 .claude/worktrees/
+
+# originais dos modelos do banner (baixados do Sketchfab)
+assets-src/

@@ -91,6 +91,7 @@ export default defineConfig({
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
         signature: fileURLToPath(new URL('./signature/index.html', import.meta.url)),
         abertura: fileURLToPath(new URL('./abertura/index.html', import.meta.url)),
+        banner: fileURLToPath(new URL('./banner/index.html', import.meta.url)),
       },
       output: {
         manualChunks: (id) => (id.includes('/src/engine/') ? 'space-engine' : undefined),
