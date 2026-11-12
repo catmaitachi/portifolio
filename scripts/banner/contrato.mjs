@@ -1,0 +1,66 @@
+/**
+ * O contrato de um modelo do banner (`scripts/banner/contratos/<id>.json`): o que
+ * o pipeline precisa saber para transformar um original do Sketchfab num `.glb`
+ * que a cena carrega sem conhecer o modelo.
+ *
+ * Puro, sem dependência: é lido pelo `banner-modelos.mjs` e pelo `check-banner.mjs`.
+ */
+
+/** As oito primeiras são as fatias de um carro; `textura` e `neon` mantêm o mapa de origem. */
+export const FATIAS = ['pintura', 'vidro', 'pneu', 'roda', 'cromo', 'escuro', 'farol', 'lanterna', 'textura', 'neon'];
+
+const FATIAS_CARRO = FATIAS.slice(0, 8);
+
+export const ANCORAS_CARRO = ['encosto', 'farol_e', 'farol_d', 'lanterna_e', 'lanterna_d'];
+
+/** O nome de um material no `.glb` pronto: uma fatia de carro, ou `textura_<n>` / `neon_<n>` (um por atlas). */
+export function nomeValido(nome) {
+  return FATIAS_CARRO.includes(nome) || /^(textura|neon)_\d+$/.test(nome);
+}
+
+const ehTrio = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n));
+const ehTexto = (v) => typeof v === 'string' && v.length > 0;
+const ehPositivo = (v) => Number.isFinite(v) && v > 0;
+
+/** Devolve a lista de erros do contrato; vazia quando ele vale. */
+export function validarContrato(c) {
+  const erros = [];
+  if (!ehTexto(c.id)) erros.push('id: falta');
+  if (c.tipo !== 'carro' && c.tipo !== 'cenario') erros.push(`tipo: "${c.tipo}" não é carro nem cenario`);
+  if (!ehTexto(c.origem)) erros.push('origem: falta');
+  if (c.modo !== 'fatias' && c.modo !== 'textura') erros.push(`modo: "${c.modo}" não é fatias nem textura`);
+
+  for (const grupo of ['porMaterial', 'porMalha']) {
+    for (const [nome, fatia] of Object.entries(c.mapa?.[grupo] ?? {})) {
+      if (!FATIAS.includes(fatia)) erros.push(`mapa.${grupo}.${nome}: a fatia "${fatia}" não existe`);
+    }
+  }
+  if (!c.mapa?.porMaterial && !c.mapa?.porMalha) erros.push('mapa: falta porMaterial ou porMalha');
+
+  if (c.remover !== undefined && !(Array.isArray(c.remover) && c.remover.every(ehTexto))) {
+    erros.push('remover: tem que ser uma lista de nomes de malha');
+  }
+
+  if (!ehPositivo(c.ajuste?.comprimento)) erros.push('ajuste.comprimento: tem que ser um número positivo, em metros');
+  if (c.ajuste?.rotacao !== undefined && !ehTrio(c.ajuste.rotacao)) erros.push('ajuste.rotacao: três ângulos em graus');
+
+  for (const [nome, ponto] of Object.entries(c.ancoras ?? {})) {
+    if (!ehTrio(ponto)) erros.push(`ancoras.${nome}: três números, em metros`);
+  }
+  if (c.tipo === 'carro') {
+    for (const nome of ANCORAS_CARRO) if (!c.ancoras?.[nome]) erros.push(`ancoras.${nome}: falta`);
+  }
+
+  for (const campo of ['titulo', 'autor', 'url', 'licenca']) {
+    if (!ehTexto(c.credito?.[campo])) erros.push(`credito.${campo}: falta`);
+  }
+  for (const campo of ['triangulos', 'bytes', 'primitivas']) {
+    if (!ehPositivo(c.orcamento?.[campo])) erros.push(`orcamento.${campo}: tem que ser um número positivo`);
+  }
+  return erros;
+}
+
+/** A fatia de uma primitiva: o mapa por malha vale mais que o por material. `null` quando não há mapa. */
+export function fatiaDe(c, { material, malha }) {
+  return c.mapa?.porMalha?.[malha] ?? c.mapa?.porMaterial?.[material] ?? null;
+}

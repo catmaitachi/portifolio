@@ -186,6 +186,75 @@ await secao('camera', async (teste) => {
   });
 });
 
+await secao('contrato', async (teste) => {
+  const { validarContrato, fatiaDe, nomeValido } = await import('./banner/contrato.mjs');
+
+  const carro = () => ({
+    id: 'carro-de-teste',
+    tipo: 'carro',
+    origem: 'assets-src/carro-de-teste/scene.gltf',
+    modo: 'fatias',
+    mapa: { porMaterial: { Body: 'pintura', Glass: 'vidro' }, porMalha: { Wheel_FL: 'roda' } },
+    remover: ['Plane'],
+    ajuste: { rotacao: [0, 90, 0], comprimento: 4.29 },
+    ancoras: {
+      encosto: [0.8, 0.7, 1.2],
+      farol_e: [0.6, 0.6, 2.1],
+      farol_d: [-0.6, 0.6, 2.1],
+      lanterna_e: [0.6, 0.7, -2.1],
+      lanterna_d: [-0.6, 0.7, -2.1],
+    },
+    pintura: '#efe9da',
+    credito: { titulo: 'Carro', autor: 'Alguém', url: 'https://sketchfab.com/x', licenca: 'CC-BY-4.0' },
+    orcamento: { triangulos: 60000, bytes: 1500000, primitivas: 8 },
+  });
+
+  teste('um contrato válido de carro não tem erro', () => assert.deepEqual(validarContrato(carro()), []));
+
+  teste('carro sem a âncora encosto', () => {
+    const c = carro();
+    delete c.ancoras.encosto;
+    assert.ok(validarContrato(c).some((e) => e.includes('encosto')));
+  });
+
+  teste('fatia que não existe', () => {
+    const c = carro();
+    c.mapa.porMaterial.Trim = 'chrome';
+    assert.ok(validarContrato(c).some((e) => e.includes('chrome')));
+  });
+
+  teste('comprimento tem que ser positivo', () => {
+    for (const v of [0, -1, undefined]) {
+      const c = carro();
+      c.ajuste.comprimento = v;
+      assert.ok(validarContrato(c).some((e) => e.includes('comprimento')), `${v}`);
+    }
+  });
+
+  teste('crédito incompleto', () => {
+    const c = carro();
+    delete c.credito.autor;
+    assert.ok(validarContrato(c).some((e) => e.includes('autor')));
+  });
+
+  teste('cenário não precisa das âncoras do carro', () => {
+    const c = { ...carro(), tipo: 'cenario', ancoras: {} };
+    assert.deepEqual(validarContrato(c), []);
+  });
+
+  teste('fatiaDe: porMalha vale mais que porMaterial, e sem mapa é null', () => {
+    const c = carro();
+    assert.equal(fatiaDe(c, { material: 'Body', malha: 'Wheel_FL' }), 'roda');
+    assert.equal(fatiaDe(c, { material: 'Body', malha: 'Door' }), 'pintura');
+    assert.equal(fatiaDe(c, { material: 'Sem', malha: 'Mapa' }), null);
+  });
+
+  teste('nomeValido: as fatias de carro e textura_<n> / neon_<n>', () => {
+    for (const n of ['pintura', 'lanterna', 'textura_0', 'neon_12']) assert.ok(nomeValido(n), n);
+    for (const n of ['chrome', 'textura', 'neon', 'textura_a', 'Material.001']) assert.ok(!nomeValido(n), n);
+  });
+});
+
 if (falhas) {
   console.error(`\ncheck:banner — ${falhas} falha(s)`);
   process.exit(1);
