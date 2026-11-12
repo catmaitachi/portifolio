@@ -31,8 +31,9 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
   - O deserto tem montanhas no horizonte.
   - A **estrada passa no primeiro plano**, entre a câmera e o carro.
   - O carro está parado no acostamento oposto, ligado: faróis e lanternas acesos e uma vibração leve.
-  - O posto, pequeno e aceso, fica à direita.
-  - A câmera vê a lateral esquerda do carro (o lado do motorista), levemente de três quartos pela frente.
+  - O posto, aceso, fica na beira da estrada, logo atrás do carro: bem perto, com só a borda entrando no
+    quadro, à direita.
+  - A câmera vê a lateral esquerda do carro (o lado do motorista), levemente de três quartos por trás.
 - **É um momento parado.** As cores do céu, as luzes e o neon são um dado (`Hora`). Anoitecer depois é
   animar esse dado.
 - **Três componentes independentes**, controlados pelo motor: céu, cenário e carro. O personagem é o
@@ -171,8 +172,8 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
 ### Câmera
 - **Dois enquadramentos**, `PAISAGEM` (proporção ≥ 16/9) e `RETRATO` (≤ 9/16), interpolados pelo log da
   proporção.
-  - Na paisagem, o carro e o posto ficam nos 45% de baixo. O canto de cima à esquerda (45% da largura ×
-    40% da altura) fica livre para o texto.
+  - Na paisagem, o carro fica nos 45% de baixo. O posto, de perto, sobe além disso, mas só na borda
+    direita. O canto de cima à esquerda (45% da largura × 40% da altura) fica livre para o texto.
   - No retrato, os 40% de cima ficam livres.
   - Os números saem de um esboço com caixas, aprovado pelo Lucas.
 - **Parallax:**

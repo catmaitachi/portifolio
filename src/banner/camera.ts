@@ -12,11 +12,11 @@ export interface Enquadramento {
   fov: number;
 }
 
-/** proporção ≥ 16/9: o carro e o posto nos 45% de baixo, o canto de cima à esquerda livre */
-export const PAISAGEM: Enquadramento = { posicao: [-4.5, 1.6, 15], alvo: [2, 2.6, 0], fov: 32 };
+/** proporção ≥ 16/9: o carro nos 45% de baixo, o canto de cima à esquerda livre */
+export const PAISAGEM: Enquadramento = { posicao: [6.5, 1.6, 14.5], alvo: [1, 2.6, 0], fov: 32 };
 
 /** proporção ≤ 9/16: os 40% de cima livres */
-export const RETRATO: Enquadramento = { posicao: [-5, 1.6, 13], alvo: [1.2, 3, 0], fov: 70 };
+export const RETRATO: Enquadramento = { posicao: [6.5, 1.6, 13], alvo: [2.34, 3.06, 0], fov: 76 };
 
 const LN_RETRATO = Math.log(9 / 16);
 const LN_PAISAGEM = Math.log(16 / 9);
@@ -36,13 +36,14 @@ export function enquadrar(aspecto: number): Enquadramento {
 
 /**
  * Onde cada coisa fica. O carro está no acostamento oposto, com a frente para −X
- * (o clarão); a estrada corre ao longo de X, entre ele e a câmera; o posto ficou
- * para trás, à direita.
+ * (o clarão); a estrada corre ao longo de X, entre ele e a câmera, que o vê de lado
+ * e um pouco por trás. O posto fica no mesmo acostamento, logo atrás do carro: só a
+ * borda dele entra no quadro, à direita.
  */
 export const PALCO = {
   /** `giro` em radianos em torno de Y: a frente do modelo (+Z) vai para −X */
   carro: { posicao: [0, 0, 0] as [number, number, number], giro: -Math.PI / 2 },
-  posto: { posicao: [36, 0, -48] as [number, number, number], giro: -0.35 },
+  posto: { posicao: [12.4, 0, -7] as [number, number, number], giro: 0 },
   /** as bordas da pista, em z */
   estrada: { perto: 10, longe: 3 },
 };
