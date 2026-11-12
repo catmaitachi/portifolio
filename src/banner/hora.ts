@@ -36,7 +36,7 @@ export const CREPUSCULO: Hora = {
     { altura: 0.42, cor: '#5568ab' },
     { altura: 1, cor: '#142355' },
   ],
-  clarao: { cor: '#ff9a5c', azimute: 0.5, forca: 0.9 },
+  clarao: { cor: '#ff9a5c', azimute: 1.2, forca: 0.9 },
   estrelas: 0.6,
   luz: { cor: '#ffb27a', forca: 2.4, direcao: [-0.9, 0.28, 0.2] },
   ambiente: { cor: '#4c5c9c', forca: 1.7 },

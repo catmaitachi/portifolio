@@ -159,6 +159,33 @@ await secao('regua', async (teste) => {
   });
 });
 
+await secao('camera', async (teste) => {
+  const { PAISAGEM, RETRATO, enquadrar } = await carregar('src/banner/camera.ts');
+
+  teste('de 16/9 para cima é a paisagem', () => {
+    assert.deepEqual(enquadrar(16 / 9), PAISAGEM);
+    assert.deepEqual(enquadrar(3), PAISAGEM);
+  });
+
+  teste('de 9/16 para baixo é o retrato', () => {
+    assert.deepEqual(enquadrar(9 / 16), RETRATO);
+    assert.deepEqual(enquadrar(0.3), RETRATO);
+  });
+
+  teste('no quadrado, cada número fica entre os dois', () => {
+    const meio = enquadrar(1);
+    const pares = [
+      ...[0, 1, 2].map((i) => [meio.posicao[i], PAISAGEM.posicao[i], RETRATO.posicao[i]]),
+      ...[0, 1, 2].map((i) => [meio.alvo[i], PAISAGEM.alvo[i], RETRATO.alvo[i]]),
+      [meio.fov, PAISAGEM.fov, RETRATO.fov],
+    ];
+    for (const [m, a, b] of pares) {
+      if (a === b) assert.equal(m, a);
+      else assert.ok(m > Math.min(a, b) && m < Math.max(a, b), `${m} fora de ${a}..${b}`);
+    }
+  });
+});
+
 if (falhas) {
   console.error(`\ncheck:banner — ${falhas} falha(s)`);
   process.exit(1);

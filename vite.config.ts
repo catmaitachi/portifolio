@@ -94,7 +94,9 @@ export default defineConfig({
         banner: fileURLToPath(new URL('./banner/index.html', import.meta.url)),
       },
       output: {
-        manualChunks: (id) => (id.includes('/src/engine/') ? 'space-engine' : undefined),
+        // o three do /banner/ sai num chunk só dele, para ser medido e guardado em cache à parte
+        manualChunks: (id) =>
+          id.includes('/src/engine/') ? 'space-engine' : id.includes('/node_modules/three/') ? 'three' : undefined,
       },
     },
   },
