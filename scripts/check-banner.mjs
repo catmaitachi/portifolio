@@ -255,6 +255,177 @@ await secao('contrato', async (teste) => {
   });
 });
 
+await secao('pipeline', async (teste) => {
+  const { processar, criarIO } = await import('./banner-modelos.mjs');
+  const { Document } = await import('@gltf-transform/core');
+  const { getBounds } = await import('@gltf-transform/functions');
+  const { default: sharp } = await import('sharp');
+  const { nomeValido } = await import('./banner/contrato.mjs');
+
+  const png = (cor) => sharp({ create: { width: 4, height: 4, channels: 3, background: cor } }).png().toBuffer();
+
+  /** uma caixa de lados `l` (x, y, z) centrada em `c`, num nó e numa malha chamados `nome` */
+  function caixa(doc, nome, material, l, c) {
+    const pos = [];
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) pos.push(x, y, z);
+    const p = new Float32Array(pos.map((v, i) => (v * l[i % 3]) / 2 + c[i % 3]));
+    const n = new Float32Array(pos.map((v) => v / Math.sqrt(3)));
+    const uv = new Float32Array(pos.filter((_, i) => i % 3 !== 2).map((v) => (v + 1) / 2));
+    const idx = new Uint16Array([0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]);
+    const buffer = doc.getRoot().listBuffers()[0] ?? doc.createBuffer();
+    const prim = doc
+      .createPrimitive()
+      .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(p).setBuffer(buffer))
+      .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(n).setBuffer(buffer))
+      .setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(uv).setBuffer(buffer))
+      .setIndices(doc.createAccessor().setType('SCALAR').setArray(idx).setBuffer(buffer))
+      .setMaterial(material);
+    const no = doc.createNode(nome).setMesh(doc.createMesh(nome).addPrimitive(prim));
+    (doc.getRoot().listScenes()[0] ?? doc.createScene()).addChild(no);
+    return no;
+  }
+
+  /** um "carro" de 5 de comprimento em X, que a rotação de 90° leva para Z, com um plano a remover */
+  function carroSintetico() {
+    const doc = new Document();
+    const lataria = doc.createMaterial('Body');
+    const vidro = doc.createMaterial('Glass');
+    caixa(doc, 'Corpo', lataria, [5, 1, 2], [3, 4, 0]);
+    caixa(doc, 'Corpo2', lataria, [1, 0.5, 2], [3, 5, 0]);
+    caixa(doc, 'Janela', vidro, [2, 0.5, 1.8], [3, 5, 0]);
+    caixa(doc, 'Roda', lataria, [0.6, 0.6, 0.2], [1.5, 3.5, 1]);
+    caixa(doc, 'Plane', lataria, [40, 0.1, 40], [0, 3, 0]);
+    return doc;
+  }
+  const contratoCarro = () => ({
+    id: 'sintetico',
+    tipo: 'carro',
+    origem: '-',
+    modo: 'fatias',
+    mapa: { porMaterial: { Body: 'pintura', Glass: 'vidro' }, porMalha: { Roda: 'roda' } },
+    remover: ['Plane'],
+    ajuste: { rotacao: [0, -90, 0], comprimento: 4.3 },
+    ancoras: {
+      encosto: [0.8, 0.7, 1.2],
+      farol_e: [0.6, 0.6, 2.1],
+      farol_d: [-0.6, 0.6, 2.1],
+      lanterna_e: [0.6, 0.7, -2.1],
+      lanterna_d: [-0.6, 0.7, -2.1],
+    },
+    pintura: '#efe9da',
+    credito: { titulo: 'Sintético', autor: 'check', url: 'https://example.com', licenca: 'CC-BY-4.0' },
+    orcamento: { triangulos: 1000, bytes: 100000, primitivas: 3 },
+  });
+
+  /** grava e lê de volta: o que os testes medem é o `.glb` que a cena vai carregar */
+  async function idaEVolta(doc) {
+    const io = await criarIO();
+    const bytes = await io.writeBinary(doc);
+    return { bytes, doc: await io.readBinary(bytes) };
+  }
+
+  teste('carro em fatias: materiais, medida, chão, âncoras e extras', async () => {
+    const c = contratoCarro();
+    const { doc } = await idaEVolta(await processar(carroSintetico(), c));
+    const raiz = doc.getRoot();
+
+    const materiais = raiz.listMaterials().map((m) => m.getName()).sort();
+    assert.deepEqual(materiais, ['pintura', 'roda', 'vidro']);
+    assert.ok(materiais.every(nomeValido));
+
+    const prims = raiz.listMeshes().flatMap((m) => m.listPrimitives());
+    assert.equal(prims.length, 3, 'uma primitiva por fatia');
+    assert.ok(prims.every((p) => !p.getAttribute('TEXCOORD_0')), 'fatia sem textura não leva UV');
+
+    const { min, max } = getBounds(raiz.listScenes()[0]);
+    assert.ok(Math.abs(max[2] - min[2] - 4.3) < 0.05, `comprimento em z: ${max[2] - min[2]}`);
+    assert.ok(Math.abs(min[1]) < 0.02, `chão: ${min[1]}`);
+    assert.ok(Math.abs(max[0] + min[0]) < 0.05 && Math.abs(max[2] + min[2]) < 0.05, 'centrado em x e z');
+
+    for (const [nome, ponto] of Object.entries(c.ancoras)) {
+      const no = raiz.listNodes().find((n) => n.getName() === `ancora_${nome}`);
+      assert.ok(no, `falta ancora_${nome}`);
+      assert.deepEqual(no.getTranslation().map((v) => Math.round(v * 100) / 100), ponto);
+    }
+    assert.deepEqual(raiz.getAsset().extras, { pintura: c.pintura, credito: c.credito });
+  });
+
+  teste('material sem mapa falha, com o nome dele', async () => {
+    const c = contratoCarro();
+    delete c.mapa.porMaterial.Glass;
+    await assert.rejects(processar(carroSintetico(), c), /Glass/);
+  });
+
+  teste('passar do orçamento de primitivas falha', async () => {
+    const c = contratoCarro();
+    c.orcamento.primitivas = 2;
+    await assert.rejects(processar(carroSintetico(), c), /primitivas/);
+  });
+
+  teste('acima do orçamento de triângulos, simplifica', async () => {
+    // um capô plano de 20×20 quadrados (800 triângulos), que a simplificação reduz sem erro
+    const doc = carroSintetico();
+    const n = 20;
+    const p = [];
+    const nor = [];
+    const idx = [];
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) p.push(1 + (4 * i) / n, 4.6, -0.9 + (1.8 * j) / n) && nor.push(0, 1, 0);
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const a = i * (n + 1) + j;
+        idx.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1);
+      }
+    }
+    const buffer = doc.getRoot().listBuffers()[0];
+    const prim = doc
+      .createPrimitive()
+      .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(p)).setBuffer(buffer))
+      .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(nor)).setBuffer(buffer))
+      .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint16Array(idx)).setBuffer(buffer))
+      .setMaterial(doc.getRoot().listMaterials()[0]);
+    doc.getRoot().listScenes()[0].addChild(doc.createNode('Capo').setMesh(doc.createMesh('Capo').addPrimitive(prim)));
+
+    const c = contratoCarro();
+    c.orcamento.triangulos = 200;
+    const pronto = await processar(doc, c);
+    const tris = pronto.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, q) => s + q.getIndices().getCount() / 3, 0);
+    assert.ok(tris <= 200, `${tris} triângulos`);
+  });
+
+  teste('textura e neon: um material por atlas de origem, com o mapa certo', async () => {
+    const doc = new Document();
+    const atlas = [await png('#884422'), await png('#224488')].map((img, i) =>
+      doc.createTexture(`atlas${i}`).setImage(img).setMimeType('image/png'),
+    );
+    const parede = doc.createMaterial('Parede').setBaseColorTexture(atlas[0]).setNormalTexture(atlas[1]);
+    const telhado = doc.createMaterial('Telhado').setBaseColorTexture(atlas[1]);
+    const letreiro = doc.createMaterial('Letreiro').setBaseColorTexture(atlas[0]);
+    caixa(doc, 'Casa', parede, [8, 4, 12], [0, 2, 0]);
+    caixa(doc, 'Teto', telhado, [9, 0.3, 13], [0, 4.2, 0]);
+    caixa(doc, 'Placa', letreiro, [2, 1, 0.2], [0, 5, 6]);
+    const c = {
+      ...contratoCarro(),
+      tipo: 'cenario',
+      modo: 'textura',
+      mapa: { porMaterial: { Parede: 'textura', Telhado: 'textura', Letreiro: 'neon' } },
+      remover: [],
+      ajuste: { comprimento: 12 },
+      ancoras: {},
+      pintura: undefined,
+      orcamento: { triangulos: 1000, bytes: 100000, primitivas: 3 },
+    };
+    const { doc: pronto } = await idaEVolta(await processar(doc, c));
+    const materiais = pronto.getRoot().listMaterials();
+    assert.deepEqual(materiais.map((m) => m.getName()).sort(), ['neon_0', 'textura_0', 'textura_1']);
+    for (const m of materiais) {
+      if (m.getName().startsWith('textura_')) assert.ok(m.getBaseColorTexture(), `${m.getName()} sem mapa de cor`);
+      else assert.ok(m.getEmissiveTexture(), `${m.getName()} sem mapa emissivo`);
+      assert.equal(m.getNormalTexture(), null, 'o mapa de normal sai');
+    }
+    assert.ok(pronto.getRoot().listTextures().every((t) => t.getMimeType() === 'image/webp'), 'texturas em WebP');
+  });
+});
+
 if (falhas) {
   console.error(`\ncheck:banner — ${falhas} falha(s)`);
   process.exit(1);

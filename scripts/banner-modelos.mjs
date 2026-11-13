@@ -1,0 +1,238 @@
+/**
+ * O pipeline dos modelos do banner: lê um original do Sketchfab (glTF, em
+ * `assets-src/`), aplica o contrato dele (`scripts/banner/contratos/<id>.json`) e
+ * grava um `.glb` comprimido em `src/banner/modelos/`, que a cena carrega sem
+ * conhecer o modelo.
+ *
+ * uso:
+ *   npm run banner:modelos                 todos os contratos
+ *   npm run banner:modelos -- <id> [<id>]  só esses
+ *   node scripts/banner-modelos.mjs --nomes <arquivo.gltf>   lista materiais e malhas, para escrever o contrato
+ */
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { Logger, NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import {
+  dedup,
+  flatten,
+  getBounds,
+  join,
+  meshopt,
+  prune,
+  simplify,
+  textureCompress,
+  weld,
+} from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+import sharp from 'sharp';
+import { fatiaDe, validarContrato } from './banner/contrato.mjs';
+
+const CONTRATOS = 'scripts/banner/contratos';
+const SAIDA = 'src/banner/modelos';
+const TEXTURA_MAX = 1024;
+
+export async function criarIO() {
+  await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
+  return new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+}
+
+const primitivas = (doc) => doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives());
+
+const triangulos = (doc) =>
+  primitivas(doc).reduce((s, p) => s + (p.getIndices() ?? p.getAttribute('POSITION')).getCount() / 3, 0);
+
+/** graus, na ordem XYZ, para quaternion */
+function quaternion([x, y, z]) {
+  const [cx, cy, cz] = [x, y, z].map((g) => Math.cos((g * Math.PI) / 360));
+  const [sx, sy, sz] = [x, y, z].map((g) => Math.sin((g * Math.PI) / 360));
+  return [sx * cy * cz + cx * sy * sz, cx * sy * cz - sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz];
+}
+
+/**
+ * Aplica o contrato a um documento glTF. A ordem importa: as âncoras entram por
+ * último (o `prune` apagaria nós vazios), e a compressão fecha.
+ */
+export async function processar(doc, contrato) {
+  doc.setLogger(new Logger(Logger.Verbosity.WARN));
+  const raiz = doc.getRoot();
+  const cena = raiz.getDefaultScene() ?? raiz.listScenes()[0];
+
+  // 1. remove as malhas listadas, com tudo o que pende delas
+  const remover = new Set(contrato.remover ?? []);
+  for (const no of raiz.listNodes()) {
+    if (!remover.has(no.getName()) && !remover.has(no.getMesh()?.getName())) continue;
+    const galho = [];
+    no.traverse((n) => galho.push(n));
+    for (const n of galho) {
+      n.getMesh()?.dispose();
+      n.dispose();
+    }
+  }
+
+  // 2. o ajuste: gira, leva o comprimento (em z) à medida da ficha técnica, e põe a
+  //    origem no chão, no centro da caixa
+  // shortcut: o centro é o da caixa, e não o do entre-eixos; trocar se um carro ficar torto no acostamento
+  const ajuste = doc.createNode('ajuste').setRotation(quaternion(contrato.ajuste.rotacao ?? [0, 0, 0]));
+  for (const filho of cena.listChildren()) ajuste.addChild(filho);
+  cena.addChild(ajuste);
+  const girado = getBounds(cena);
+  const escala = contrato.ajuste.comprimento / (girado.max[2] - girado.min[2]);
+  ajuste.setScale([escala, escala, escala]).setTranslation([
+    (-(girado.min[0] + girado.max[0]) / 2) * escala,
+    -girado.min[1] * escala,
+    (-(girado.min[2] + girado.max[2]) / 2) * escala,
+  ]);
+
+  // 3. troca os materiais pelas fatias
+  const fatias = new Map();
+  const semMapa = new Set();
+  const semTextura = new Set();
+  const numeros = { textura: new Map(), neon: new Map() };
+  const material = (nome, montar) => {
+    if (!fatias.has(nome)) fatias.set(nome, montar(doc.createMaterial(nome)));
+    return fatias.get(nome);
+  };
+  for (const no of raiz.listNodes()) {
+    const malha = no.getMesh();
+    if (!malha) continue;
+    for (const prim of malha.listPrimitives()) {
+      const origem = prim.getMaterial();
+      const nomeMaterial = origem?.getName() ?? '';
+      const fatia =
+        fatiaDe(contrato, { material: nomeMaterial, malha: no.getName() }) ??
+        fatiaDe(contrato, { material: nomeMaterial, malha: malha.getName() });
+      if (!fatia) {
+        semMapa.add(`material "${nomeMaterial}" (malha "${malha.getName()}", nó "${no.getName()}")`);
+        continue;
+      }
+      if (fatia !== 'textura' && fatia !== 'neon') {
+        prim.setMaterial(material(fatia, (m) => m));
+        continue;
+      }
+      // um material por atlas de origem: juntar atlas diferentes embaralharia as UVs
+      const cor = origem.getBaseColorTexture();
+      const mapa = fatia === 'neon' ? (origem.getEmissiveTexture() ?? cor) : cor;
+      if (!mapa) {
+        semTextura.add(`material "${nomeMaterial}" → ${fatia}`);
+        continue;
+      }
+      const numero = numeros[fatia];
+      if (!numero.has(mapa)) numero.set(mapa, numero.size);
+      prim.setMaterial(
+        material(`${fatia}_${numero.get(mapa)}`, (m) =>
+          fatia === 'neon'
+            ? m.setBaseColorTexture(cor ?? mapa).setEmissiveTexture(mapa).setEmissiveFactor([1, 1, 1])
+            : m.setBaseColorTexture(mapa),
+        ),
+      );
+    }
+  }
+  if (semMapa.size) throw new Error(`${contrato.id}: sem mapa no contrato:\n  ${[...semMapa].join('\n  ')}`);
+  if (semTextura.size) {
+    throw new Error(`${contrato.id}: mapeado para textura ou neon, mas sem mapa de cor:\n  ${[...semTextura].join('\n  ')}`);
+  }
+
+  // os materiais de origem saem já: o dedup fundiria as fatias com eles, que são iguais a menos do nome
+  const novos = new Set(fatias.values());
+  for (const m of raiz.listMaterials()) if (!novos.has(m)) m.dispose();
+
+  // 4. tira os atributos que a fatia não usa: sem eles o join junta mais, e o arquivo encolhe
+  for (const prim of primitivas(doc)) {
+    const comTextura = /^(textura|neon)_/.test(prim.getMaterial().getName());
+    for (const semantica of prim.listSemantics()) {
+      const fica = semantica === 'POSITION' || semantica === 'NORMAL' || (comTextura && semantica === 'TEXCOORD_0');
+      if (!fica) prim.setAttribute(semantica, null);
+    }
+  }
+
+  // 5. achata, junta por material, solda, simplifica só se passar do orçamento, e limpa
+  await doc.transform(dedup({ keepUniqueNames: true }), flatten(), join(), weld());
+  // a razão vale por primitiva, e o que não tem o que cortar (uma caixa) estoura a conta: repete até caber
+  const teto = contrato.orcamento.triangulos;
+  await MeshoptSimplifier.ready;
+  for (let volta = 0; volta < 4 && triangulos(doc) > teto; volta++) {
+    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: (teto / triangulos(doc)) * 0.9, error: 0.01 }));
+  }
+  if (triangulos(doc) > teto) {
+    throw new Error(`${contrato.id}: ${triangulos(doc)} triângulos depois de simplificar, e o orçamento é ${teto}`);
+  }
+  // keepSolidTextures: uma textura de cor única continua textura, senão a fatia `textura_<n>` ficaria sem mapa
+  await doc.transform(prune({ keepSolidTextures: true }));
+
+  const total = primitivas(doc).length;
+  if (total > contrato.orcamento.primitivas) {
+    throw new Error(`${contrato.id}: ${total} primitivas, e o orçamento é ${contrato.orcamento.primitivas}`);
+  }
+
+  // 6. as âncoras, por último, em metros no espaço já ajustado
+  for (const [nome, ponto] of Object.entries(contrato.ancoras ?? {})) {
+    cena.addChild(doc.createNode(`ancora_${nome}`).setTranslation(ponto));
+  }
+
+  // 7. o que a cena lê do arquivo: a cor da pintura e o crédito
+  raiz.getAsset().extras = { ...(contrato.pintura ? { pintura: contrato.pintura } : {}), credito: contrato.credito };
+
+  // 8. comprime: texturas em WebP de no máximo 1024 px, geometria em meshopt
+  await doc.transform(
+    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [TEXTURA_MAX, TEXTURA_MAX] }),
+    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+  );
+  return doc;
+}
+
+/** Lista materiais e malhas de um original, para escrever o contrato. */
+async function listarNomes(arquivo) {
+  const doc = await (await criarIO()).read(arquivo);
+  const porMaterial = new Map();
+  for (const no of doc.getRoot().listNodes()) {
+    for (const prim of no.getMesh()?.listPrimitives() ?? []) {
+      const m = prim.getMaterial();
+      const nome = m?.getName() ?? '(sem material)';
+      const item = porMaterial.get(nome) ?? { tris: 0, nos: [], m };
+      item.tris += (prim.getIndices() ?? prim.getAttribute('POSITION')).getCount() / 3;
+      item.nos.push(no.getName());
+      porMaterial.set(nome, item);
+    }
+  }
+  const { min, max } = getBounds(doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0]);
+  console.log(`caixa: x ${min[0].toFixed(2)}..${max[0].toFixed(2)}  y ${min[1].toFixed(2)}..${max[1].toFixed(2)}  z ${min[2].toFixed(2)}..${max[2].toFixed(2)}`);
+  for (const [nome, { tris, nos, m }] of [...porMaterial].sort((a, b) => b[1].tris - a[1].tris)) {
+    const cor = m?.getBaseColorFactor().map((v) => v.toFixed(2)).join(' ');
+    const mapas = [m?.getBaseColorTexture() && 'cor', m?.getEmissiveTexture() && 'emissivo'].filter(Boolean).join('+') || '-';
+    console.log(`${String(tris).padStart(7)} tris  ${nome}  [cor ${cor}, mapas ${mapas}, alfa ${m?.getAlphaMode()}]`);
+    console.log(`               nós: ${nos.slice(0, 8).join(', ')}${nos.length > 8 ? ` … (+${nos.length - 8})` : ''}`);
+  }
+}
+
+async function principal(args) {
+  if (args[0] === '--nomes') return listarNomes(args[1]);
+
+  const ids = args.length ? args : readdirSync(CONTRATOS).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+  const io = await criarIO();
+  mkdirSync(SAIDA, { recursive: true });
+  let erros = 0;
+  for (const id of ids) {
+    try {
+      const contrato = JSON.parse(readFileSync(`${CONTRATOS}/${id}.json`, 'utf8'));
+      const invalido = validarContrato(contrato);
+      if (invalido.length) throw new Error(`${id}: contrato inválido:\n  ${invalido.join('\n  ')}`);
+      if (!existsSync(contrato.origem)) throw new Error(`${id}: falta o original em ${contrato.origem}`);
+      const doc = await processar(await io.read(contrato.origem), contrato);
+      const bytes = await io.writeBinary(doc);
+      if (bytes.byteLength > contrato.orcamento.bytes) {
+        throw new Error(`${id}: ${bytes.byteLength} bytes, e o orçamento é ${contrato.orcamento.bytes}`);
+      }
+      writeFileSync(`${SAIDA}/${id}.glb`, bytes);
+      console.log(`✓ ${id}: ${Math.round(triangulos(doc))} triângulos, ${primitivas(doc).length} primitivas, ${(bytes.byteLength / 1024).toFixed(0)} kB`);
+    } catch (e) {
+      erros++;
+      console.error(`✗ ${e.message}`);
+    }
+  }
+  if (erros) process.exit(1);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await principal(process.argv.slice(2));
