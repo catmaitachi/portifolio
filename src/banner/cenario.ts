@@ -46,7 +46,7 @@ const LINHA_LONGE = PALCO.estrada.longe + 0.25;
 const EIXO = PALCO.estrada.longe + 3.6;
 
 /** a cor do neon do posto, para os brilhos e a luz que ele joga no chão */
-const NEON = '#ff4a3d';
+const NEON = '#ff5fc8';
 
 /** o ruído dos shaders do chão e do asfalto, e a atenuação que o apaga antes de virar chuvisco ao longe */
 const RUIDO = /* glsl */ `
@@ -404,9 +404,9 @@ export function Cenario(urlPosto: string): Componente {
           .replace(
             '#include <emissivemap_fragment>',
             /* glsl */ `#include <emissivemap_fragment>
-            // alguns trechos do tubo de neon (o que tem cor, e não as vidraças brancas) estão falhando:
+            // alguns trechos do tubo de neon (o que é magenta, e não as vidraças) estão falhando:
             // uns piscam de vez em quando, outros já morreram
-            float tubo = step(vColor.b, 0.45);
+            float tubo = step(vColor.g, 0.45);
             // trechos longos (3 m), e poucos: um tubo de neon falha inteiro, e não aos pedacinhos
             float celula = fract(sin(dot(floor(vMundoNeon * 0.33), vec3(12.99, 78.23, 37.72))) * 43758.5453);
             float falha = step(0.9, celula) * tubo;

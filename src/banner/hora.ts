@@ -68,7 +68,7 @@ export const NOITE: Hora = {
   ],
   clarao: { cor: '#6b4257', azimute: 1.2, forca: 0.1 },
   estrelas: 1,
-  luz: { cor: '#ffd9c2', forca: 0.8, direcao: [0.8, 0.38, -0.35] },
+  luz: { cor: '#ff9bd6', forca: 0.8, direcao: [0.8, 0.38, -0.35] },
   ambiente: { cor: '#232c4f', forca: 0.45 },
   neon: 1.15,
   farois: 1.4,
