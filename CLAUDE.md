@@ -12,6 +12,8 @@ npm run build        # tsc -b && vite build
 npm run lint         # só a checagem de tipos
 npm run check:i18n   # confere se pt.json e en.json continuam paralelos
 npm run check:qualidade   # simula o modo automático da qualidade em três máquinas
+npm run check:banner      # a lógica do banner 3D, o pipeline dos modelos e os .glb prontos
+npm run banner:modelos    # refaz os .glb do banner a partir de assets-src/ (fora do git)
 npx react-doctor@latest --verbose   # revisão de qualidade periódica
 ```
 
@@ -52,4 +54,5 @@ para mexer num JSON.
 | `secoes.md` | Sobre, Projetos, Trajetória e Contato, uma a uma |
 | `acessibilidade.md` | aria, foco, tabulação e `inert` |
 | `react.md` | o que a revisão com React Doctor fixou, e os falsos positivos aceitos |
+| `banner.md` | o banner 3D do `/banner/`: a direção, o contrato dos modelos, a régua e o orçamento |
 | `pendencias.md` | o que está em aberto no conteúdo e no código |

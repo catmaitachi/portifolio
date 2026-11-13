@@ -25,6 +25,12 @@ export interface Hora {
   contorno: string;
   /** a cor do asfalto já iluminado: é nela que a página continua, abaixo do banner */
   asfalto: string;
+  /** 0 a 1: o quanto as nuvens aparecem */
+  nuvens: number;
+  /** 0 a 1: a força da Via Láctea */
+  viaLactea: number;
+  /** estrelas cadentes por minuto, mais ou menos; 0 desliga */
+  cadentes: number;
 }
 
 /**
@@ -47,7 +53,39 @@ export const CREPUSCULO: Hora = {
   farois: 1,
   contorno: '#1a1830',
   asfalto: '#2e2b39',
+  nuvens: 1,
+  viaLactea: 0,
+  cadentes: 0,
 };
+
+/**
+ * A noite fechada: o céu quase preto, a Via Láctea atravessando e estrelas cadentes.
+ * Sem sol, quem ilumina o carro é o posto, de trás e da direita, e a luz é a do neon.
+ */
+export const NOITE: Hora = {
+  ceu: [
+    { altura: 0, cor: '#1b1522' },
+    { altura: 0.12, cor: '#0c0c17' },
+    { altura: 0.45, cor: '#05060c' },
+    { altura: 1, cor: '#020205' },
+  ],
+  clarao: { cor: '#6b4257', azimute: 1.2, forca: 0.3 },
+  estrelas: 1,
+  luz: { cor: '#ff9bd6', forca: 1.5, direcao: [0.8, 0.38, -0.35] },
+  ambiente: { cor: '#232c4f', forca: 0.45 },
+  neon: 1.15,
+  farois: 1.4,
+  contorno: '#05050a',
+  asfalto: '#0c0c12',
+  nuvens: 0.1,
+  viaLactea: 1,
+  cadentes: 7,
+};
+
+/** A hora pedida em `?hora=`, ou o crepúsculo. */
+export function escolherHora(pedido: string | null): Hora {
+  return pedido === 'noite' ? NOITE : CREPUSCULO;
+}
 
 /** o fundo da página e o que fica na tela quando a cena não sobe */
 export function gradienteCss(h: Hora): string {

@@ -117,10 +117,14 @@ export function Cenario(urlPosto: string): Componente {
   const objetos: Object3D[] = [];
   const descartaveis: { dispose(): void }[] = [];
   let cena: Scene | null = null;
+  // o relógio do neon que falha; parado, com movimento reduzido
+  const tempoNeon = { value: 0 };
+  let reduzido = false;
 
   return {
     async montar(c: Scene, ctx: Contexto) {
       cena = c;
+      reduzido = ctx.reduzido;
       const { hora } = ctx;
       const acaso = semeado(930);
       const az = hora.clarao.azimute;
@@ -380,29 +384,57 @@ export function Cenario(urlPosto: string): Componente {
       const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(urlPosto);
       ctx.creditar((gltf.asset as { extras?: unknown }).extras);
       const posto = new Group().add(gltf.scene);
-      const solido = materialAnime({ rugosidade: 0.75, borda: hora.clarao.cor });
-      solido.vertexColors = true;
-      // o neon é a própria cor, sem luz por cima
-      const aceso = new MeshBasicMaterial({ vertexColors: true, fog: false });
-      aceso.color.setScalar(0.75 + hora.neon * 0.25);
-      descartaveis.push(solido, aceso);
+      // três acabamentos, para o posto ficar à altura do carro: o concreto e a borracha foscos,
+      // o esmalte da lataria e das bombas liso, e o que está aceso
+      const fosco = materialAnime({ rugosidade: 0.85, borda: hora.clarao.cor });
+      const esmalte = materialAnime({ rugosidade: 0.22, metal: 0.15, borda: hora.clarao.cor });
+      // aceso: vidro liso que reflete o céu por cima da própria luz. A cor do vértice é a da luz.
+      const aceso = materialAnime({ cor: '#2a2a2e', rugosidade: 0.1, borda: hora.clarao.cor });
+      aceso.emissive.set('#ffffff');
+      const bordaAceso = aceso.onBeforeCompile;
+      aceso.onBeforeCompile = (shader, r) => {
+        bordaAceso(shader, r);
+        shader.uniforms.uTempo = tempoNeon;
+        shader.uniforms.uNeon = { value: hora.neon };
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vMundoNeon;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvMundoNeon = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uTempo;\nuniform float uNeon;\nvarying vec3 vMundoNeon;')
+          .replace(
+            '#include <emissivemap_fragment>',
+            /* glsl */ `#include <emissivemap_fragment>
+            // alguns trechos do tubo de neon (o que é magenta, e não as vidraças) estão falhando:
+            // uns piscam de vez em quando, outros já morreram
+            float tubo = step(vColor.g, 0.45);
+            float celula = fract(sin(dot(floor(vMundoNeon * 0.9), vec3(12.99, 78.23, 37.72))) * 43758.5453);
+            float relogio = uTempo * (2.0 + celula * 7.0) + celula * 50.0;
+            float pisca = step(0.3, fract(sin(floor(relogio)) * 43758.5453));
+            float falha = step(0.87, celula) * tubo;
+            float vivo = mix(1.0, pisca * step(celula, 0.97) * 0.92 + 0.06, falha);
+            totalEmissiveRadiance *= vColor.rgb * vivo * uNeon;`,
+          );
+      };
+      aceso.customProgramCacheKey = () => 'anime-aceso';
+      for (const m of [fosco, esmalte, aceso]) m.vertexColors = true;
+      descartaveis.push(fosco, esmalte, aceso);
       gltf.scene.traverse((o) => {
         const m = o as Mesh;
         if (!m.isMesh) return;
         const origem = m.material as Material;
-        m.material = origem.name === 'aceso' ? aceso : solido;
+        m.material = origem.name === 'aceso' ? aceso : origem.name === 'esmalte' ? esmalte : fosco;
         origem.dispose();
         descartaveis.push(m.geometry);
       });
       // o brilho do neon nas âncoras `brilho_*`, e a luz que ele joga no chão em `chao`
       gltf.scene.traverse((o) => {
         if (o.name.startsWith('ancora_brilho')) {
-          const luz = brilho({ cor: NEON, tamanho: 4.5, forca: hora.neon * 0.32 });
+          const luz = brilho({ cor: NEON, tamanho: 3.5, forca: hora.neon * 0.22 });
           o.add(luz);
           descartaveis.push(luz.material);
         } else if (o.name === 'ancora_chao') {
-          const poca = mancha({ cor: NEON, raio: 1, forca: hora.neon * 0.3, aditiva: true });
-          poca.scale.set(7, 9, 1);
+          const poca = mancha({ cor: NEON, raio: 1, forca: hora.neon * 0.22, aditiva: true });
+          poca.scale.set(6, 6, 1);
           poca.position.y = 0.04;
           o.add(poca);
           descartaveis.push(poca.geometry, poca.material as Material);
@@ -413,6 +445,10 @@ export function Cenario(urlPosto: string): Componente {
       objetos.push(posto);
 
       c.add(...objetos);
+    },
+
+    atualizar(t) {
+      if (!reduzido) tempoNeon.value = t;
     },
 
     descartar() {

@@ -27,6 +27,8 @@ import type { Componente, Contexto, Credito } from './tipos';
 export interface OpcoesBanner {
   reduzido?: boolean;
   debug?: boolean;
+  /** a hora da cena; sem ela, o crepúsculo */
+  hora?: Hora;
   /** chamado uma vez por modelo carregado, com o crédito dele */
   aoCreditar?(credito: Credito): void;
 }
@@ -152,7 +154,7 @@ export async function criarBanner(
 ): Promise<Banner> {
   const reduzido = opcoes.reduzido ?? false;
   const debug = opcoes.debug ?? false;
-  const hora = CREPUSCULO;
+  const hora = opcoes.hora ?? CREPUSCULO;
   const salvo = lerNivel();
 
   // sem WebGL isto lança, e a promessa rejeita: fica o gradiente da página

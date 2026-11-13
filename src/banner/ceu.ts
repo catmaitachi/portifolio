@@ -35,7 +35,10 @@ import {
 import type { Ajustes } from './regua';
 import type { Componente, Contexto } from './tipos';
 
-const ESTRELAS = 600;
+const ESTRELAS = 1400;
+/** o céu inteiro gira devagar: a amplitude (rad) e o período (s) do vaivém das nuvens e da Via Láctea */
+const DERIVA = 0.12;
+const DERIVA_PERIODO = 1500;
 
 /**
  * O trecho de céu que a textura das nuvens cobre: o azimute (0 em −Z, positivo para
@@ -72,6 +75,10 @@ function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
   const { hora, renderer } = ctx;
   const az = hora.clarao.azimute;
   const clarao = new Color(hora.clarao.cor);
+  // a faixa sobe da esquerda do horizonte para o alto, à direita, cruzando o meio do quadro
+  const direcao = (a: number, e: number) => new Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+  const viaEixo = direcao(-0.8, 0.02);
+  const viaNormal = viaEixo.clone().cross(direcao(-0.2, 0.34)).normalize();
   const alvo = new WebGLRenderTarget(2048, 768, { depthBuffer: false });
   alvo.texture.generateMipmaps = true;
   alvo.texture.minFilter = LinearMipmapLinearFilter;
@@ -86,6 +93,11 @@ function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
         uSombra: { value: new Color(hora.ceu[2].cor).lerp(new Color(hora.contorno), 0.38) },
         uHorizonte: { value: new Color(hora.ceu[0].cor).lerp(new Color(hora.ceu[1].cor), 0.5) },
         uSol: { value: new Vector2(-Math.sin(az), -Math.cos(az)) },
+        uNuvens: { value: hora.nuvens },
+        uVia: { value: hora.viaLactea },
+        // a Via Láctea é um círculo máximo: a normal do plano dela e um eixo ao longo da faixa
+        uViaNormal: { value: viaNormal },
+        uViaEixo: { value: viaEixo },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -98,8 +110,15 @@ function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
         uniform vec3 uSombra;
         uniform vec3 uHorizonte;
         uniform vec2 uSol;
+        uniform float uNuvens;
+        uniform float uVia;
+        uniform vec3 uViaNormal;
+        uniform vec3 uViaEixo;
         varying vec2 vUv;
 
+        float sorte(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
         float ruido(vec2 p) {
           vec2 i = floor(p);
           vec2 f = fract(p);
@@ -159,8 +178,34 @@ function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
           float aCirro = smoothstep(0.5, 0.78, fio) * 0.42 * smoothstep(1.0, 2.6, longe) * (1.0 - smoothstep(14.0, 40.0, longe));
           vec3 corCirro = mix(uLuz, vec3(1.0), 0.12);
 
-          float a = aCumulo + aCirro * (1.0 - aCumulo);
-          vec3 rgb = a > 0.002 ? (cor * aCumulo + corCirro * aCirro * (1.0 - aCumulo)) / a : cor;
+          aCumulo *= uNuvens;
+          aCirro *= uNuvens;
+
+          // a Via Láctea: a faixa, o miolo mais quente, as veias de poeira escura e o pó de estrelas
+          vec3 d = vec3(sin(az) * cos(elev), sin(elev), -cos(az) * cos(elev));
+          float lat = dot(d, uViaNormal);
+          float lon = atan(dot(d, cross(uViaNormal, uViaEixo)), dot(d, uViaEixo));
+          float faixa = exp(-lat * lat / 0.011);
+          float nucleo = exp(-(lon - 0.42) * (lon - 0.42) / 0.2) * exp(-lat * lat / 0.005);
+          float nevoa = fbm(vec2(lon * 7.0, lat * 16.0) + 2.0);
+          float veia = smoothstep(0.46, 0.62, fbm(vec2(lon * 5.0 + 3.0, lat * 26.0 + 1.7))) * exp(-lat * lat / 0.004);
+          float brilhoVia = (faixa * (0.25 + 0.9 * nevoa) * 0.5 + nucleo * (0.5 + nevoa)) * (1.0 - 0.8 * veia);
+          vec3 corVia = mix(vec3(0.5, 0.58, 0.85), vec3(1.0, 0.8, 0.62), clamp(nucleo * 1.6, 0.0, 1.0));
+          corVia = mix(corVia, vec3(0.85, 0.5, 0.7), 0.25 * nevoa * faixa);
+          // o pó de estrelas: uma por célula, mais densas dentro da faixa
+          vec2 grade = vec2(az, elev) * 260.0;
+          vec2 casa = floor(grade);
+          float tem = step(1.0 - (0.007 + 0.085 * faixa), sorte(casa));
+          vec2 lugar = casa + 0.25 + 0.5 * vec2(sorte(casa + 3.1), sorte(casa + 7.7));
+          float ponto = tem * exp(-dot(grade - lugar, grade - lugar) * 18.0) * (0.15 + 0.85 * pow(sorte(casa + 1.3), 3.0));
+          float aVia = clamp((brilhoVia * 0.75 + ponto) * uVia * smoothstep(0.02, 0.2, elev), 0.0, 1.0);
+          corVia = mix(corVia, vec3(1.0), clamp(ponto * 1.5, 0.0, 1.0));
+
+          // as nuvens passam na frente dos cirros, e os dois na frente da Via Láctea
+          float aNuvem = aCumulo + aCirro * (1.0 - aCumulo);
+          vec3 corNuvem = aNuvem > 0.002 ? (cor * aCumulo + corCirro * aCirro * (1.0 - aCumulo)) / aNuvem : cor;
+          float a = aNuvem + aVia * (1.0 - aNuvem);
+          vec3 rgb = a > 0.002 ? (corNuvem * aNuvem + corVia * aVia * (1.0 - aNuvem)) / a : corNuvem;
           // guardado em gama: 8 bits lineares fariam degraus no escuro
           gl_FragColor = vec4(pow(rgb, vec3(1.0 / 2.2)), a);
         }`,
@@ -180,15 +225,22 @@ export function Ceu(): Componente {
   let estrelas: Points<BufferGeometry, ShaderMaterial> | null = null;
   let nuvens: WebGLRenderTarget | null = null;
   let renderer: Contexto['renderer'] | null = null;
+  let cadentes: Mesh<BufferGeometry, ShaderMaterial> | null = null;
+  // quanto das estrelas a hora mostra
+  let visiveis = 1;
+  let reduzido = false;
+  const deriva = { value: 0 };
 
   function contar(a: Ajustes): void {
-    estrelas?.geometry.setDrawRange(0, Math.round(ESTRELAS * a.estrelas));
+    estrelas?.geometry.setDrawRange(0, Math.round(ESTRELAS * a.estrelas * visiveis));
   }
 
   return {
     async montar(cena: Scene, ctx: Contexto) {
       renderer = ctx.renderer;
+      reduzido = ctx.reduzido;
       const { hora } = ctx;
+      visiveis = hora.estrelas;
       nuvens = pintarNuvens(ctx);
       // as cores vão codificadas em sRGB: o gradiente é misturado como o CSS mistura
       const cores = hora.ceu.map((p) => new Color(p.cor).convertLinearToSRGB());
@@ -207,6 +259,7 @@ export function Ceu(): Componente {
             uClaraoDir: { value: new Vector3(-Math.sin(az), 0, -Math.cos(az)) },
             uClaraoForca: { value: hora.clarao.forca },
             uNuvens: { value: nuvens.texture },
+            uDeriva: deriva,
           },
           vertexShader: /* glsl */ `
             ${HORIZONTE}
@@ -223,6 +276,7 @@ export function Ceu(): Componente {
             uniform vec3 uClaraoDir;
             uniform float uClaraoForca;
             uniform sampler2D uNuvens;
+            uniform float uDeriva;
             varying vec3 vDir;
 
             void main() {
@@ -240,7 +294,7 @@ export function Ceu(): Componente {
               cor += uClarao * uClaraoForca * (lado * lado * exp(-h * 4.5) * 0.5 + pow(lado, 5.0) * exp(-h * 11.0) * 0.6);
 
               // as nuvens pintadas, que somem na beirada da textura
-              float az = atan(d.x, -d.z);
+              float az = atan(d.x, -d.z) - uDeriva;
               vec2 uv = vec2((az - (${AZ0.toFixed(3)})) / ${(AZ1 - AZ0).toFixed(3)}, asin(clamp(d.y, -1.0, 1.0)) / ${ELEV.toFixed(3)});
               vec4 nuvem = texture2D(uNuvens, uv);
               float dentro = smoothstep(0.0, 0.04, uv.x) * smoothstep(1.0, 0.96, uv.x) * step(0.0, uv.y) * smoothstep(1.0, 0.9, uv.y);
@@ -283,6 +337,8 @@ export function Ceu(): Componente {
             uTempo: { value: 0 },
             uPixel: { value: 1 },
             uForca: { value: hora.estrelas },
+            // no crepúsculo as estrelas só aparecem no alto; de noite, quase desde o horizonte
+            uDe: { value: 0.75 * (1 - hora.estrelas) },
             // parado, sem cintilação
             uCintila: { value: ctx.reduzido ? 0 : 1 },
           },
@@ -297,17 +353,18 @@ export function Ceu(): Componente {
               projetar(position);
               float pisca = 1.0 - uCintila * 0.45 * (0.5 + 0.5 * sin(uTempo * (0.7 + semente * 1.9) + semente * 40.0));
               // poucas estrelas fortes e muitas fracas, como no céu
-              vBrilho = (0.2 + 0.8 * pow(semente, 4.0)) * pisca;
-              gl_PointSize = (1.2 + pow(semente, 3.0) * 2.2) * uPixel;
+              vBrilho = (0.12 + 0.88 * pow(semente, 5.0)) * pisca;
+              gl_PointSize = (0.8 + pow(semente, 3.0) * 1.7) * uPixel;
             }`,
           fragmentShader: /* glsl */ `
             ${ALTURA}
             uniform float uForca;
+            uniform float uDe;
             varying float vBrilho;
             void main() {
               float disco = 1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5));
               // só onde o céu já escureceu
-              float escuro = smoothstep(0.3, 0.85, alturaNaTela());
+              float escuro = smoothstep(uDe + 0.03, uDe + 0.5, alturaNaTela());
               gl_FragColor = vec4(vec3(0.9, 0.93, 1.0) * disco * vBrilho * escuro * uForca * 1.4, 1.0);
               #include <colorspace_fragment>
             }`,
@@ -316,21 +373,106 @@ export function Ceu(): Componente {
       estrelas.frustumCulled = false;
       cena.add(estrelas);
       contar(ctx.ajustes);
+
+      // as estrelas cadentes: três riscos, cada um com o seu ritmo, que nascem num ponto
+      // sorteado a cada volta. Parado (movimento reduzido), não existem.
+      if (hora.cadentes > 0 && !ctx.reduzido) {
+        const cantos: number[] = [];
+        const indices: number[] = [];
+        for (let i = 0; i < 3; i++) {
+          cantos.push(0, -1, i, 0, 1, i, 1, -1, i, 1, 1, i);
+          indices.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 1, i * 4 + 2, i * 4 + 3);
+        }
+        const risco = new BufferGeometry();
+        // x: 0 na cauda e 1 na cabeça; y: o lado; z: qual das três
+        risco.setAttribute('position', new BufferAttribute(new Float32Array(cantos), 3));
+        risco.setIndex(indices);
+        cadentes = new Mesh(
+          risco,
+          new ShaderMaterial({
+            transparent: true,
+            blending: AdditiveBlending,
+            depthWrite: false,
+            uniforms: {
+              uTempo: { value: 0 },
+              uAspecto: { value: 1 },
+              uLargura: { value: 0.003 },
+              // o período médio de cada risco, para dar `cadentes` por minuto com três
+              uPeriodo: { value: 180 / hora.cadentes },
+            },
+            vertexShader: /* glsl */ `
+              uniform float uTempo;
+              uniform float uAspecto;
+              uniform float uLargura;
+              uniform float uPeriodo;
+              varying float vAoLongo;
+              varying float vLado;
+              varying float vVida;
+              float sorte(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+              vec4 noCeu(vec2 ae) {
+                vec3 d = vec3(sin(ae.x) * cos(ae.y), sin(ae.y), -cos(ae.x) * cos(ae.y));
+                vec4 c = projectionMatrix * vec4(mat3(viewMatrix) * d, 1.0);
+                c.z = c.w;
+                return c;
+              }
+              void main() {
+                float qual = position.z;
+                float periodo = uPeriodo * (0.7 + qual * 0.35);
+                float volta = uTempo / periodo + qual * 0.37;
+                float semente = floor(volta) * 3.0 + qual;
+                // o risco dura 0,8 s; o resto da volta é espera
+                vVida = fract(volta) * periodo / 0.8;
+                vec2 inicio = vec2(mix(-1.05, 0.15, sorte(semente)), mix(0.2, 0.62, sorte(semente + 0.5)));
+                vec2 rumo = vec2(mix(-0.55, 0.55, sorte(semente + 0.9)), -0.3);
+                float cabeca = min(vVida, 1.0) * 0.8;
+                vec4 a = noCeu(inicio + rumo * cabeca);
+                vec4 b = noCeu(inicio + rumo * max(cabeca - 0.22, 0.0));
+                vec2 ao = normalize((a.xy / a.w - b.xy / b.w) * vec2(uAspecto, 1.0) + 1e-5);
+                vec4 p = position.x > 0.5 ? a : b;
+                p.xy += vec2(-ao.y / uAspecto, ao.x) * position.y * uLargura * p.w;
+                gl_Position = p;
+                vAoLongo = position.x;
+                vLado = position.y;
+              }`,
+            fragmentShader: /* glsl */ `
+              varying float vAoLongo;
+              varying float vLado;
+              varying float vVida;
+              void main() {
+                float aceso = step(vVida, 1.0) * sin(clamp(vVida, 0.0, 1.0) * 3.14159);
+                float fio = (1.0 - abs(vLado)) * vAoLongo * vAoLongo;
+                gl_FragColor = vec4(vec3(0.85, 0.92, 1.0) * fio * aceso * 1.3, 1.0);
+                #include <colorspace_fragment>
+              }`,
+          }),
+        );
+        cadentes.frustumCulled = false;
+        cena.add(cadentes);
+      }
     },
 
     atualizar(t) {
       if (estrelas) estrelas.material.uniforms.uTempo.value = t;
+      if (cadentes) cadentes.material.uniforms.uTempo.value = t;
+      // shortcut: o céu vai e volta em vez de girar sempre, porque a textura das nuvens tem beirada;
+      // trocar por uma textura que dê a volta se alguém ficar 12 minutos olhando e notar
+      if (!reduzido) deriva.value = DERIVA * Math.sin((t * Math.PI * 2) / DERIVA_PERIODO);
     },
 
-    redimensionar() {
+    redimensionar(largura, altura) {
       if (estrelas && renderer) estrelas.material.uniforms.uPixel.value = renderer.getPixelRatio();
+      if (cadentes) {
+        cadentes.material.uniforms.uAspecto.value = largura / altura;
+        // um risco de 3 px de largura, em qualquer tela
+        cadentes.material.uniforms.uLargura.value = 3 / altura;
+      }
     },
 
     aplicarNivel: contar,
 
     descartar() {
       nuvens?.dispose();
-      for (const o of [domo, estrelas]) {
+      for (const o of [domo, estrelas, cadentes]) {
         if (!o) continue;
         o.removeFromParent();
         o.geometry.dispose();

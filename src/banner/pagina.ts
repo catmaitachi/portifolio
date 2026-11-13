@@ -1,15 +1,16 @@
 /** A página `/banner/`: põe o gradiente de fundo e sobe a cena por cima dele. */
 import { CARROS } from './carros';
 import { escolherCarro } from './catalogo';
-import { CREPUSCULO, gradienteCss } from './hora';
+import { escolherHora, gradienteCss } from './hora';
 import urlPosto from './modelos/posto.glb?url';
 import type { Credito } from './tipos';
 
-document.body.style.backgroundImage = gradienteCss(CREPUSCULO);
+const consulta = new URLSearchParams(location.search);
+const hora = escolherHora(consulta.get('hora'));
+document.body.style.backgroundImage = gradienteCss(hora);
 
 const canvas = document.getElementById('cena') as HTMLCanvasElement;
 const rodape = document.getElementById('creditos') as HTMLElement;
-const consulta = new URLSearchParams(location.search);
 
 /** uma linha por modelo: título com link, autor, licença e o aviso de que foi modificado */
 function creditar(c: Credito): void {
@@ -34,6 +35,7 @@ Promise.all([import('./index'), import('./ceu'), import('./cenario'), import('./
       {
         reduzido: matchMedia('(prefers-reduced-motion: reduce)').matches,
         debug: consulta.has('debug'),
+        hora,
         aoCreditar: creditar,
       },
     ),

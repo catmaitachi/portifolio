@@ -8,18 +8,18 @@
 
 /**
  * As oito primeiras são as fatias de um carro; `textura` e `neon` mantêm o mapa de origem;
- * `cor` e `aceso` levam a cor de cada material para o vértice (um modelo de dezenas de
- * materiais chapados vira duas primitivas).
+ * `cor`, `esmalte` e `aceso` levam a cor de cada material para o vértice (um modelo de dezenas de
+ * materiais chapados vira três primitivas): fosco, liso e emissivo.
  */
-export const FATIAS = ['pintura', 'vidro', 'pneu', 'roda', 'cromo', 'escuro', 'farol', 'lanterna', 'textura', 'neon', 'cor', 'aceso'];
+export const FATIAS = ['pintura', 'vidro', 'pneu', 'roda', 'cromo', 'escuro', 'farol', 'lanterna', 'textura', 'neon', 'cor', 'esmalte', 'aceso'];
 
 const FATIAS_CARRO = FATIAS.slice(0, 8);
 
 export const ANCORAS_CARRO = ['encosto', 'farol_e', 'farol_d', 'lanterna_e', 'lanterna_d'];
 
-/** O nome de um material no `.glb` pronto: uma fatia de carro, `textura_<n>` / `neon_<n>` (um por atlas), `cor` ou `aceso`. */
+/** O nome de um material no `.glb` pronto: uma fatia de carro, `textura_<n>` / `neon_<n>` (um por atlas), `cor`, `esmalte` ou `aceso`. */
 export function nomeValido(nome) {
-  return FATIAS_CARRO.includes(nome) || nome === 'cor' || nome === 'aceso' || /^(textura|neon)_\d+$/.test(nome);
+  return FATIAS_CARRO.includes(nome) || ['cor', 'esmalte', 'aceso'].includes(nome) || /^(textura|neon)_\d+$/.test(nome);
 }
 
 const ehTrio = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n));

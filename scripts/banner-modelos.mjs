@@ -115,7 +115,7 @@ export async function processar(doc, contrato) {
         semMapa.add(`material "${nomeMaterial}" (malha "${malha.getName()}", nó "${no.getName()}")`);
         continue;
       }
-      if (fatia === 'cor' || fatia === 'aceso') {
+      if (fatia === 'cor' || fatia === 'esmalte' || fatia === 'aceso') {
         // a cor do material vai para o vértice: dezenas de materiais chapados viram uma primitiva
         const [r, g, b] = fatia === 'aceso' && emissivo ? origem.getEmissiveFactor() : origem.getBaseColorFactor();
         const n = prim.getAttribute('POSITION').getCount();
@@ -160,7 +160,7 @@ export async function processar(doc, contrato) {
   for (const prim of primitivas(doc)) {
     const nome = prim.getMaterial().getName();
     const comTextura = /^(textura|neon)_/.test(nome);
-    const comCor = nome === 'cor' || nome === 'aceso';
+    const comCor = nome === 'cor' || nome === 'esmalte' || nome === 'aceso';
     for (const semantica of prim.listSemantics()) {
       const fica =
         semantica === 'POSITION' ||
@@ -171,27 +171,31 @@ export async function processar(doc, contrato) {
     }
   }
 
-  // 5. achata, junta por material, solda, simplifica só se passar do orçamento, e limpa
-  await doc.transform(dedup({ keepUniqueNames: true }), flatten(), join(), weld());
-  // a pintura e o vidro fazem a silhueta, e simplificados ganham manchas na faixa do toon:
+  // 5. achata e solda; simplifica, se passar do orçamento, peça por peça e ANTES de juntar; junta e limpa.
+  //    O erro que a simplificação tolera é medido no tamanho da peça: depois de juntar ele seria medido
+  //    no modelo inteiro (20 cm num posto de 20 m), e uma coluna fina ou um pneu viravam lascas.
+  await doc.transform(dedup({ keepUniqueNames: true }), flatten(), weld());
+  // a pintura e o vidro fazem a silhueta, e simplificados ganham manchas no reflexo:
   // quem paga o corte é o resto (rodas, luzes, pinças). A razão vale por primitiva, e o que
   // não tem o que cortar (uma caixa) estoura a conta, então repete até caber.
   const teto = contrato.orcamento.triangulos;
   const poupada = (prim) => ['pintura', 'vidro'].includes(prim.getMaterial().getName());
   const conta = (prims) => prims.reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
   await MeshoptSimplifier.ready;
-  for (let volta = 0; volta < 4 && triangulos(doc) > teto; volta++) {
+  for (let volta = 0; volta < 6 && triangulos(doc) > teto; volta++) {
     const moles = primitivas(doc).filter((p) => !poupada(p));
     const sobra = teto - conta(primitivas(doc).filter(poupada));
     if (sobra <= 0 || !moles.length) break;
     const ratio = (sobra / conta(moles)) * 0.9;
-    for (const prim of moles) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio, error: 0.01 });
+    // cada volta que não coube aceita um pouco mais de erro, a partir de 0,4% da peça
+    const error = 0.004 * 2 ** volta;
+    for (const prim of moles) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio, error });
   }
   if (triangulos(doc) > teto) {
     throw new Error(`${contrato.id}: ${triangulos(doc)} triângulos depois de simplificar, e o orçamento é ${teto}`);
   }
   // keepSolidTextures: uma textura de cor única continua textura, senão a fatia `textura_<n>` ficaria sem mapa
-  await doc.transform(prune({ keepSolidTextures: true }));
+  await doc.transform(join(), prune({ keepSolidTextures: true }));
 
   const total = primitivas(doc).length;
   if (total > contrato.orcamento.primitivas) {
@@ -212,6 +216,21 @@ export async function processar(doc, contrato) {
     meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
   );
   return doc;
+}
+
+/**
+ * Um `.gltf` baixado de terceiros aponta para os seus arquivos por caminho, e a leitura os segue
+ * sem conferir. Um caminho absoluto, com `..` ou com esquema faria o pipeline embutir no `.glb`
+ * (que é publicado) um arquivo qualquer desta máquina. Devolve os caminhos que saem da pasta.
+ */
+export function caminhosDeFora(gltf) {
+  return [...(gltf.buffers ?? []), ...(gltf.images ?? [])]
+    .map((r) => r.uri)
+    .filter((uri) => typeof uri === 'string' && !uri.startsWith('data:'))
+    .filter((uri) => {
+      const partes = decodeURIComponent(uri).split(/[\\/]/);
+      return uri.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(uri) || partes.includes('..');
+    });
 }
 
 /** Lista materiais e malhas de um original, para escrever o contrato. */
@@ -251,6 +270,10 @@ async function principal(args) {
       const invalido = validarContrato(contrato);
       if (invalido.length) throw new Error(`${id}: contrato inválido:\n  ${invalido.join('\n  ')}`);
       if (!existsSync(contrato.origem)) throw new Error(`${id}: falta o original em ${contrato.origem}`);
+      if (contrato.origem.endsWith('.gltf')) {
+        const fora = caminhosDeFora(JSON.parse(readFileSync(contrato.origem, 'utf8')));
+        if (fora.length) throw new Error(`${id}: o .gltf aponta para fora da pasta dele:\n  ${fora.join('\n  ')}`);
+      }
       const doc = await processar(await io.read(contrato.origem), contrato);
       const bytes = await io.writeBinary(doc);
       if (bytes.byteLength > contrato.orcamento.bytes) {

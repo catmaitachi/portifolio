@@ -6,15 +6,21 @@
  * Está parado no acostamento, ligado: faróis e lanternas acesos e o tremor do motor.
  */
 import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
   Group,
   Mesh,
   MeshBasicMaterial,
+  Points,
+  ShaderMaterial,
   SphereGeometry,
+  Vector3,
   type Material,
   type MeshStandardMaterial,
   type Object3D,
   type Scene,
-  type ShaderMaterial,
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -51,11 +57,18 @@ export function Carro(url: string): Componente {
   const descartaveis: { dispose(): void }[] = [];
   let baseY = 0;
   let reduzido = false;
+  let fumaca: Points<BufferGeometry, ShaderMaterial> | null = null;
+  let poeira: Points<BufferGeometry, ShaderMaterial> | null = null;
+  // o relógio e a altura da tela em pixels, divididos pela fumaça e pela poeira
+  const tempo = { value: 0 };
+  const tela = { value: 900 };
+  let renderer: Contexto['renderer'] | null = null;
 
   return {
     async montar(cena: Scene, ctx: Contexto) {
       const { hora } = ctx;
       reduzido = ctx.reduzido;
+      renderer = ctx.renderer;
       const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
       const extras = (gltf.asset as { extras?: { pintura?: string } }).extras;
       ctx.creditar(extras);
@@ -122,9 +135,9 @@ export function Carro(url: string): Componente {
       for (const lado of ['e', 'd']) {
         const farol = ancora(`farol_${lado}`);
         if (farol) {
-          const luz = brilho({ cor: FAROL, tamanho: 0.8, forca: hora.farois * 0.75 });
+          const luz = brilho({ cor: FAROL, tamanho: 0.5, forca: hora.farois * 0.45 });
           const feixe = facho({ cor: FAROL, comprimento: 12, abertura: 0.34 });
-          (feixe.material as ShaderMaterial).uniforms.uForca.value = hora.farois * 0.09;
+          (feixe.material as ShaderMaterial).uniforms.uForca.value = hora.farois * 0.05;
           // um pouco para baixo: o facho morre no chão, e não no horizonte
           feixe.rotation.x = 0.045;
           farol.add(luz, feixe);
@@ -132,16 +145,16 @@ export function Carro(url: string): Componente {
         }
         const lanterna = ancora(`lanterna_${lado}`);
         if (lanterna) {
-          const luz = brilho({ cor: LANTERNA, tamanho: 0.85, forca: hora.farois * 0.8 });
+          const luz = brilho({ cor: LANTERNA, tamanho: 0.42, forca: hora.farois * 0.38 });
           lanterna.add(luz);
           aceso.push(luz);
         }
       }
       // a luz dos faróis no chão, à frente do carro, e a das lanternas atrás
-      const clarao = mancha({ cor: FAROL, raio: 1, forca: hora.farois * 0.2, aditiva: true });
+      const clarao = mancha({ cor: FAROL, raio: 1, forca: hora.farois * 0.1, aditiva: true });
       clarao.scale.set(2.8, 5.5, 1);
       clarao.position.set(0, 0.03, 7.4);
-      const rubro = mancha({ cor: LANTERNA, raio: 1, forca: hora.farois * 0.22, aditiva: true });
+      const rubro = mancha({ cor: LANTERNA, raio: 1, forca: hora.farois * 0.09, aditiva: true });
       rubro.scale.set(2.4, 1.8, 1);
       rubro.position.set(0, 0.03, -3.4);
       grupo.add(clarao, rubro);
@@ -151,6 +164,116 @@ export function Carro(url: string): Componente {
         // a geometria de um Sprite é uma só para todos os sprites do three: não é nossa para descartar
         if (m.isMesh) descartaveis.push(m.geometry);
         descartaveis.push(m.material as Material);
+      }
+
+      // ── a fumaça do escapamento e a poeira no facho: pontos animados só no shader ──
+      const escapes = ['e', 'd'].map((l) => ancora(`escape_${l}`)?.position).filter((v) => v !== undefined);
+      if (escapes.length) {
+        const N = 9 * escapes.length;
+        const origem = new Float32Array(N * 3);
+        const fase = new Float32Array(N);
+        for (let i = 0; i < N; i++) {
+          escapes[i % escapes.length].toArray(origem, i * 3);
+          fase[i] = i / N + Math.random() * 0.05;
+        }
+        const g = new BufferGeometry();
+        g.setAttribute('position', new BufferAttribute(origem, 3));
+        g.setAttribute('fase', new BufferAttribute(fase, 1));
+        fumaca = new Points(
+          g,
+          new ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            uniforms: { uTempo: tempo, uTela: tela, uCor: { value: new Color('#cdc4c8') } },
+            vertexShader: /* glsl */ `
+              attribute float fase;
+              uniform float uTempo;
+              uniform float uTela;
+              varying float vVida;
+              void main() {
+                // cada sopro nasce no cano, sobe, vai para trás e se abre
+                vVida = fract(uTempo * 0.2 + fase);
+                vec3 p = position + vec3(sin(fase * 40.0) * 0.08 * vVida, vVida * 0.42, -vVida * 0.95);
+                vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                gl_Position = projectionMatrix * mv;
+                gl_PointSize = (0.1 + 0.5 * vVida) * projectionMatrix[1][1] * uTela * 0.5 / -mv.z;
+              }`,
+            fragmentShader: /* glsl */ `
+              uniform vec3 uCor;
+              varying float vVida;
+              void main() {
+                float disco = 1.0 - smoothstep(0.0, 0.5, length(gl_PointCoord - 0.5));
+                // o mínimo: some antes de virar nuvem
+                gl_FragColor = vec4(uCor, disco * sin(vVida * 3.14159) * 0.085);
+                #include <colorspace_fragment>
+              }`,
+          }),
+        );
+        fumaca.frustumCulled = false;
+        grupo.add(fumaca);
+        descartaveis.push(g, fumaca.material);
+      }
+      const farolE = ancora('farol_e')?.position;
+      if (farolE) {
+        const N = 110;
+        const base = new Float32Array(N * 3);
+        const semente = new Float32Array(N);
+        for (let i = 0; i < N; i++) {
+          base.set([(Math.random() * 2 - 1) * 2.2, 0.15 + Math.random() * 1.3, farolE.z + 0.4 + Math.random() * 8.5], i * 3);
+          semente[i] = Math.random();
+        }
+        const g = new BufferGeometry();
+        g.setAttribute('position', new BufferAttribute(base, 3));
+        g.setAttribute('semente', new BufferAttribute(semente, 1));
+        poeira = new Points(
+          g,
+          new ShaderMaterial({
+            transparent: true,
+            blending: AdditiveBlending,
+            depthWrite: false,
+            uniforms: {
+              uTempo: tempo,
+              uTela: tela,
+              uCor: { value: new Color(FAROL) },
+              uForca: { value: hora.farois },
+              // de onde sai cada facho, e a tangente da meia abertura dele
+              uFarol: { value: new Vector3(Math.abs(farolE.x), farolE.y, farolE.z) },
+            },
+            vertexShader: /* glsl */ `
+              attribute float semente;
+              uniform float uTempo;
+              uniform float uTela;
+              uniform vec3 uFarol;
+              varying float vLuz;
+              void main() {
+                // o vento leva a poeira de lado, devagar, e ela dá a volta na caixa
+                vec3 p = position;
+                p.x = mod(p.x + 2.2 + uTempo * (0.1 + semente * 0.16), 4.4) - 2.2;
+                p.y += sin(uTempo * (0.3 + semente) + semente * 30.0) * 0.06;
+                // só brilha o grão que está dentro de um dos dois fachos
+                float aoLongo = p.z - uFarol.z;
+                float raio = aoLongo * 0.17 + 0.08;
+                float fora = min(length(p.xy - vec2(uFarol.x, uFarol.y)), length(p.xy - vec2(-uFarol.x, uFarol.y)));
+                vLuz = (1.0 - smoothstep(raio * 0.4, raio, fora)) * (1.0 - aoLongo / 9.5);
+                vLuz *= 0.55 + 0.45 * sin(uTempo * (1.5 + semente * 3.0) + semente * 60.0);
+                vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                gl_Position = projectionMatrix * mv;
+                gl_PointSize = max((0.012 + semente * 0.02) * projectionMatrix[1][1] * uTela * 0.5 / -mv.z, 1.0);
+              }`,
+            fragmentShader: /* glsl */ `
+              uniform vec3 uCor;
+              uniform float uForca;
+              varying float vLuz;
+              void main() {
+                float disco = 1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5));
+                gl_FragColor = vec4(uCor * disco * max(vLuz, 0.0) * uForca * 0.5, 1.0);
+                #include <colorspace_fragment>
+              }`,
+          }),
+        );
+        poeira.frustumCulled = false;
+        grupo.add(poeira);
+        descartaveis.push(g, poeira.material);
       }
 
       if (ctx.debug) {
@@ -174,7 +297,12 @@ export function Carro(url: string): Componente {
 
     atualizar(t) {
       if (reduzido) return;
+      tempo.value = t;
       grupo.position.y = baseY + Math.sin(t * TREMOR_HZ * Math.PI * 2) * TREMOR;
+    },
+
+    redimensionar(_largura, altura) {
+      tela.value = altura * (renderer?.getPixelRatio() ?? 1);
     },
 
     aplicarNivel(a: Ajustes) {

@@ -72,6 +72,29 @@ await secao('hora', async (teste) => {
   });
 });
 
+await secao('horas', async (teste) => {
+  const { CREPUSCULO, NOITE, escolherHora } = await carregar('src/banner/hora.ts');
+
+  teste('a noite também tem 4 paradas, de 0 a 1', () => {
+    const alturas = NOITE.ceu.map((p) => p.altura);
+    assert.equal(alturas.length, 4);
+    assert.equal(alturas[0], 0);
+    assert.equal(alturas.at(-1), 1);
+    for (let i = 1; i < 4; i++) assert.ok(alturas[i] > alturas[i - 1]);
+  });
+  teste('só a noite tem Via Láctea e estrelas cadentes', () => {
+    assert.ok(NOITE.viaLactea > 0 && NOITE.cadentes > 0);
+    assert.equal(CREPUSCULO.viaLactea, 0);
+    assert.equal(CREPUSCULO.cadentes, 0);
+  });
+  teste('escolherHora: noite, e o crepúsculo para o resto', () => {
+    assert.equal(escolherHora('noite'), NOITE);
+    assert.equal(escolherHora('crepusculo'), CREPUSCULO);
+    assert.equal(escolherHora('xyz'), CREPUSCULO);
+    assert.equal(escolherHora(null), CREPUSCULO);
+  });
+});
+
 await secao('regua', async (teste) => {
   const { NIVEIS, iniciarRegua, julgarJanela, alvoMs } = await carregar('src/banner/regua.ts');
 
@@ -256,7 +279,7 @@ await secao('contrato', async (teste) => {
   });
 
   teste('nomeValido: as fatias de carro, textura_<n> / neon_<n>, e cor / aceso', () => {
-    for (const n of ['pintura', 'lanterna', 'textura_0', 'neon_12', 'cor', 'aceso']) assert.ok(nomeValido(n), n);
+    for (const n of ['pintura', 'lanterna', 'textura_0', 'neon_12', 'cor', 'esmalte', 'aceso']) assert.ok(nomeValido(n), n);
     for (const n of ['chrome', 'textura', 'neon', 'textura_a', 'Material.001']) assert.ok(!nomeValido(n), n);
   });
 });
@@ -364,6 +387,15 @@ await secao('pipeline', async (teste) => {
     assert.deepEqual(doc.getRoot().listMaterials().map((m) => m.getName()).sort(), ['pintura', 'roda']);
     const { min, max } = getBounds(doc.getRoot().listScenes()[0]);
     assert.ok(Math.abs(max[2] - min[2] - 4.3) < 0.05, `comprimento em z: ${max[2] - min[2]}`);
+  });
+
+  teste('caminhosDeFora: só o que sai da pasta do modelo', async () => {
+    const { caminhosDeFora } = await import('./banner-modelos.mjs');
+    const gltf = {
+      buffers: [{ uri: 'scene.bin' }, { uri: '../../.ssh/id_rsa' }, { uri: 'data:application/octet-stream;base64,AA==' }],
+      images: [{ uri: 'textures/a.png' }, { uri: '/etc/passwd' }, { uri: 'file:///etc/hosts' }, { uri: 'textures/%2e%2e/x.png' }, {}],
+    };
+    assert.deepEqual(caminhosDeFora(gltf), ['../../.ssh/id_rsa', '/etc/passwd', 'file:///etc/hosts', 'textures/%2e%2e/x.png']);
   });
 
   teste('material sem mapa falha, com o nome dele', async () => {

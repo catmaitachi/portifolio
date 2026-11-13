@@ -41,13 +41,13 @@ export function enquadrar(aspecto: number): Enquadramento {
 /**
  * Onde cada coisa fica. O carro está no acostamento oposto, com a frente para −X
  * (o clarão); a estrada corre ao longo de X, entre ele e a câmera, que o vê de lado
- * e um pouco por trás. O posto fica no mesmo acostamento, logo atrás do carro: só a
- * borda dele entra no quadro, à direita.
+ * e um pouco por trás. O posto fica no mesmo acostamento, logo atrás do carro: entra no
+ * quadro a ponta dele, à direita, com a primeira bomba.
  */
 export const PALCO = {
   /** `giro` em radianos em torno de Y: a frente do modelo (+Z) vai para −X */
   carro: { posicao: [0, 0, 0] as [number, number, number], giro: -Math.PI / 2 },
-  posto: { posicao: [11.8, 0, -7] as [number, number, number], giro: 0 },
+  posto: { posicao: [8.9, 0, -7] as [number, number, number], giro: 0 },
   /**
    * As bordas do asfalto, em z: as duas faixas e o acostamento pavimentado de cá, que
    * passa por baixo da câmera. O pé do quadro é sempre asfalto, nos dois enquadramentos,

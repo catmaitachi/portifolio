@@ -13,6 +13,7 @@
 | `src/sections/` | Uma pasta por seção, mais o `SectionProps` e as peças que mais de uma usa (`EstadoRemoto`, `PerfilExterno`) e o botão de passo (`.passo`, em `section.module.css`). | `content`, `i18n`, componentes, `scene/qualidade` (só Projetos, para saber se a máquina aguenta um site ao vivo) |
 | `src/components/` | Peças genéricas (`Figure`). | nada |
 | `src/hooks/` | Hooks transversais (`useReducedMotion`, `useArrowKeys`, `useDecipher`, `useInclinacao`, `useRemoto`). | nada |
+| `src/banner/` | O motor 3D do `/banner/` (three.js) e os componentes da cena: céu, cenário e carro. | nada do projeto (só `three`) |
 
 A dependência só aponta para baixo nessa tabela. **Nenhuma seção importa outra**, e nenhuma sabe qual
 é a sua vizinha nem em que tela mora. Recebe duas coisas (`ativo` e `indice`), e o número vem por
@@ -96,6 +97,15 @@ durante a escrita não segue o link.
   Em outro site que use `intro`, o primeiro clique num botão ou link da página não pode ser engolido.
 - O 1s parado conta do fim do último traço, e não do começo, então com a aba em segundo plano o
   glitch nunca entra antes da hora.
+
+## O banner 3D (`/banner/`)
+
+`/banner/` é a quarta entrada do Vite e mais um redirect sem barra no `vercel.json`: o hero da versão nova,
+uma cena three.js em tela cheia (um carro parado numa estrada do deserto, ao crepúsculo, ao lado de um
+posto). O motor mora em `src/banner/` e **não conhece React nem o resto de `src/`**; os modelos passam por
+um pipeline (`npm run banner:modelos`) que aplica um contrato por modelo; e a lógica pura é conferida por
+`npm run check:banner`. O `three` sai num chunk próprio (`manualChunks`, no `vite.config.ts`). Tudo o mais
+está em `banner.md`, que só carrega quando a sessão toca nesses arquivos.
 
 ## Projetos servidos em subcaminho
 

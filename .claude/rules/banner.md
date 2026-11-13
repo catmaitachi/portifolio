@@ -1,0 +1,203 @@
+---
+paths:
+  - "src/banner/**"
+  - "banner/**"
+  - "scripts/banner*"
+  - "scripts/banner/**"
+  - "scripts/check-banner.mjs"
+---
+
+## O banner 3D (`/banner/`)
+
+O hero da versão nova (branch `nova-direcao`): uma cena three.js em tela cheia. O Lucas, numa viagem
+solo, parou o carro no acostamento de uma estrada no deserto, ao crepúsculo, ao lado de um posto aceso.
+Spec e plano em `docs/superpowers/` (`2026-11-12-banner-3d*`). Esta rodada não tem o personagem.
+
+`/banner/` é a quarta entrada do Vite, com o redirect sem barra no `vercel.json`. O motor não conhece
+React: `criarBanner(canvas, componentes, opções) → { destruir }`, para entrar depois numa ponte como o
+`SpaceCanvas`. `src/banner/` só importa `three` e os addons dele.
+
+### A direção: Your Name, e não cartoon
+
+A primeira versão era toon de três faixas com contorno grosso, e o Lucas a recusou ao ver: "mais Your
+Name, menos cartoon". Hoje **o cenário e a luz são realistas**, e o que fica de anime é a cor, o contraluz
+quente e um traço fino.
+
+- **A paleta monocromática do site não vale aqui**, como não vale na assinatura: a versão nova tem
+  direção própria.
+- **O motor gera um mapa de ambiente do céu da `Hora`** (`ambienteDaHora`, PMREM, uma vez na subida). É
+  o que os materiais refletem, e é por ele que um modelo pega a luz da cena em vez de parecer colado.
+- **Os modelos usam `materialAnime`** (`toon.ts`): `MeshStandardMaterial` com rugosidade e metal por
+  fatia, mais uma borda quente por `onBeforeCompile`. O arquivo se chama `toon.ts` por história.
+- **O contorno é fino e só na pintura e no vidro.** Cada casco redesenha a malha inteira: com o contorno
+  nas partes escuras também, a cena passava do orçamento de triângulos.
+- **Continuam de fora:** luz pontual, shadow map e pós-processamento. A sombra longa do carro, a luz dos
+  faróis no chão e a do neon são manchas (`brilho.ts`).
+
+### Os arquivos
+
+| Arquivo | Papel |
+|---|---|
+| `index.ts` | o motor: laço, régua, pausa, câmera, parallax, entrada e o mapa de ambiente |
+| `tipos.ts` | `Componente`, `Contexto` e `Credito`: o contrato entre o motor e os componentes |
+| `hora.ts` | a `Hora` (cores do céu, luzes, neon, asfalto), `CREPUSCULO`, `NOITE`, `escolherHora` e `gradienteCss`. Puro |
+| `regua.ts` | os três níveis de qualidade e `julgarJanela`. Puro |
+| `camera.ts` | `PAISAGEM`, `RETRATO`, `enquadrar` e o `PALCO` (onde cada coisa fica). Puro |
+| `catalogo.ts` / `carros.ts` | os ids dos carros (puro) e a URL do `.glb` de cada um |
+| `toon.ts` / `brilho.ts` | os materiais e o contorno; brilho, mancha e facho |
+| `ceu.ts`, `cenario.ts`, `carro.ts` | os três componentes. **Nenhum importa outro** |
+| `pagina.ts` | a página: gradiente, `import()` dinâmico do resto, `?carro=`, `?hora=`, `?debug`, créditos |
+
+Os módulos puros são cobertos por `npm run check:banner`, que os empacota com esbuild como o
+`check-qualidade.mjs`. O mesmo check roda o pipeline num modelo sintético e lê os `.glb` prontos.
+
+### O contrato dos modelos
+
+Um original do Sketchfab (glTF, em `assets-src/<id>/`, fora do git) vira um `.glb` em
+`src/banner/modelos/` pelo `npm run banner:modelos`, que aplica `scripts/banner/contratos/<id>.json`.
+A cena lê o `.glb` sem conhecer o modelo: os materiais vêm com o **nome da fatia**, as luzes saem dos nós
+`ancora_*`, e a pintura e o crédito vêm em `asset.extras`.
+
+- **Fatias de carro:** `pintura`, `vidro`, `pneu`, `roda`, `cromo`, `escuro`, `farol`, `lanterna`.
+- **`textura` / `neon`:** mantêm o mapa de origem (o `neon` como emissivo), **um material por atlas**
+  (`textura_<n>`, `neon_<n>`). Valem por material, mesmo num carro em `fatias`: as rodas, os
+  acabamentos e as luzes do Elantra são assim.
+- **`cor` / `esmalte` / `aceso` (modo `cor`):** a cor de cada material vai para o vértice. O que não tem
+  mapa vira `cor` (fosco), os emissivos viram `aceso`, e o contrato aponta o que é `esmalte` (liso: a
+  lataria, as bombas). É o modo do posto, que tem 70 materiais chapados e sai em três primitivas.
+- **`remover`** aceita nome de nó, de malha ou de material, e `*` no fim vale como prefixo.
+- **Convenção:** frente em +Z, topo em +Y, lado esquerdo (motorista) em +X, em metros, origem no chão.
+- **`--nomes <arquivo.gltf>`** lista materiais e malhas de um original, para escrever o contrato.
+
+Seis coisas no pipeline custaram uma tentativa cada:
+
+- **os materiais de origem saem antes do `dedup`**, e ele roda com `keepUniqueNames`: as fatias são
+  iguais a menos do nome, e eram fundidas de volta no material original;
+- **`prune({ keepSolidTextures: true })`**: sem isso uma textura de cor única vira fator, e a fatia
+  `textura_<n>` fica sem mapa;
+- **a simplificação poupa `pintura` e `vidro`.** Simplificada, a lataria ganhava manchas na porta. Quem
+  paga o corte são as outras fatias, e o script falha se nem assim couber no orçamento;
+- **a simplificação é peça por peça e antes do `join`.** O erro tolerado é medido no tamanho da peça.
+  Depois de juntar ele era medido no posto inteiro (20 cm em 20 m), e as colunas da cobertura viraram
+  lascas e os pneus, octógonos;
+- **as âncoras entram por último**, depois do `prune`, que apagaria nós vazios;
+- **o `.gltf` não pode apontar para fora da pasta dele** (`caminhosDeFora`). A leitura segue os caminhos
+  sem conferir, e um original malicioso embutiria no `.glb` publicado um arquivo qualquer da máquina.
+
+**Acrescentar um carro:** baixar o glTF em `assets-src/<id>/`, escrever o contrato (com `--nomes`), rodar
+`npm run banner:modelos`, e pôr o id em `catalogo.ts` e a URL em `carros.ts`. O código da cena não muda,
+e `carros.ts` não compila enquanto faltar a URL de um id. Conferir as âncoras com `?debug`.
+
+### Câmera e palco
+
+- **Dois enquadramentos**, `PAISAGEM` (≥ 16/9) e `RETRATO` (≤ 9/16), interpolados pelo log da proporção.
+- **O carro fica no centro da tela, visto de lado e um pouco por trás** (o lado do motorista). O alvo
+  fica um palmo atrás do meio do carro, porque a traseira está mais perto e aparece maior.
+- **O posto fica colado atrás do carro**: entra no quadro a ponta dele, à direita, com a primeira bomba.
+  No retrato sobra só a beirada.
+- **O canto de cima à esquerda é do texto do hero** (45% × 40% na paisagem, os 40% de cima no retrato).
+- **O pé do quadro é sempre asfalto**: ele passa por baixo da câmera, e a borda de cá da pista não é
+  pintada. É para a página continuar na cor dele (`hora.asfalto`).
+- **O parallax é só translação** (até 0,12 m e 0,06 m, τ = 0,25 s), com `(pointer: fine)` e sem
+  movimento reduzido. A orientação nunca muda, e é por isso que o gradiente do céu pode ser medido na
+  tela.
+
+Esses números foram aprovados pelo Lucas em seis voltas. Não mexer sem ele.
+
+### Céu
+
+- O gradiente vai do horizonte até a borda de cima **da tela**, e não pela elevação: a paisagem só
+  mostra 20° de céu, e o azul-marinho nunca apareceria.
+- **As nuvens são pintadas uma vez numa textura** (azimute × elevação, 2048×768). O shader delas é caro
+  e elas não se mexem. Mexer em `AZ0`, `AZ1` ou `ELEV` muda o trecho de céu coberto.
+- O domo e as estrelas usam `mat3(viewMatrix)` e `z = w`: ficam centrados na câmera e no fundo.
+- **O céu se move de leve**: a textura deriva em azimute, num vaivém de 0,12 rad em 25 minutos. É vaivém
+  porque a textura tem beirada.
+
+### As duas horas
+
+`?hora=noite` troca o crepúsculo pela `NOITE`; qualquer outro valor fica no crepúsculo. A `Hora` é um
+dado, e quem a recebe é o `criarBanner` (`opcoes.hora`).
+
+- **A noite é quase preta**, com a **Via Láctea** pintada na mesma textura das nuvens (a faixa, o miolo
+  quente, as veias de poeira e o pó de estrelas) e três **estrelas cadentes**, cada uma com o seu ritmo.
+- Sem sol, **quem ilumina o carro é o posto**: a luz direcional da noite vem de trás e da direita, na cor
+  do neon.
+- As nuvens quase somem (`nuvens: 0.1`), e as estrelas aparecem desde perto do horizonte.
+
+### O que se mexe
+
+Tudo é animado no shader, sem alocação por quadro, e para com movimento reduzido.
+
+- **Fumaça do escapamento**, mínima, nas âncoras opcionais `escape_e` e `escape_d` do contrato.
+- **Poeira no facho**: pontos que o vento leva de lado e que só brilham dentro de um dos dois fachos.
+- **O neon do posto falha**: alguns trechos do tubo magenta piscam de vez em quando, e outros já
+  morreram. As vidraças não piscam.
+- O tremor do motor (até 2 mm), a cintilação das estrelas e as estrelas cadentes.
+
+### A régua e o orçamento
+
+| Nível | `dprMax` | `escala` | `estrelas` | `contorno` | `fps` |
+|---|---|---|---|---|---|
+| `alto` | 2 | 1 | 1 | sim | 60 |
+| `medio` | 1,5 | 1 | 0,5 | sim | 60 |
+| `baixo` | 1 | 0,85 | 0,5 | não | 30 |
+
+- Desce depois de 3 janelas de 1 s atrasadas (intervalo médio > 1,35 × o alvo). Sobe depois de `espera`
+  segundos estáveis; a espera começa em 20 s e dobra a cada queda, até 160 s.
+- Ignora a janela com um intervalo acima de 250 ms (a volta de uma aba oculta).
+- **O navegador preso a 30 quadros é detectado por uma sondagem na subida** (24 `rAF` sem desenhar), e
+  não pela régua: 33 ms regulares também é o que uma cena pesada faz, e essa precisa descer.
+- O nível fica em `localStorage` (`banner.qualidade`).
+
+**Orçamento:** 50 draw calls, 250 mil triângulos, 3 MB de modelos. Medido em 13/11/2026, 1440×900:
+39 calls, 248 mil triângulos e 60 fps; os modelos somam 1,7 MB (Elantra 1078 kB, posto 597 kB). O chunk
+`three` tem 663 kB (167 kB gzip), e o Vite avisa que passou de 500 kB. **Os triângulos estão no limite**:
+o personagem da rodada 2 pede um corte em outro lugar.
+
+### Entrada, pausa e falha
+
+- O fundo da página é `gradienteCss(CREPUSCULO)`. O canvas sobe de opacidade 0 para 1 só depois de
+  tudo montar, compilar (`compileAsync`) e de um quadro inteiro ter sido desenhado com ele oculto.
+- Pausa com a aba oculta e com o canvas fora da tela. Com movimento reduzido, um quadro por `resize`.
+- **Qualquer falha deixa o gradiente** e um `console.warn`: sem WebGL, modelo que não carrega, contexto
+  perdido (que não é restaurado).
+- `?debug` mostra calls, triângulos, nível e fps, marca as âncoras e expõe `window.__banner.info()`.
+
+### Créditos e licenças
+
+O crédito de cada modelo aparece no rodapé (título com link, autor, licença, "modificado"), lido de
+`asset.extras.credito` pelo `ctx.creditar`.
+
+**Os dois modelos de hoje são não comerciais**, escolhidos pelo Lucas, e são exceção à regra "só CC-BY"
+do plano:
+
+| Modelo | Autor | Licença |
+|---|---|---|
+| 2024 Hyundai Elantra N | Ddiaz Design | CC BY-NC-SA 4.0 (o `.glb` modificado leva a mesma licença) |
+| Retro Gas Station | DEVIZENCE \| ART | CC BY-NC 4.0 |
+
+Publicar com eles é decisão do Lucas (ver *Pendências*, abaixo).
+
+### No ambiente de desenvolvimento
+
+- A porta 5173 em `127.0.0.1` costuma estar com outro projeto. O Vite daqui sobe em
+  `http://[::1]:5173/banner/`.
+- **Com o painel do navegador oculto o `rAF` para**, e a cena fica no gradiente até ele rodar (a
+  sondagem espera 24 quadros). Não é defeito da cena.
+
+### Pendências
+
+- **As licenças.** O Elantra e o posto são não comerciais. Antes de publicar, o Lucas decide se o
+  portfólio cabe nisso ou se os modelos são trocados por CC-BY.
+- **O segundo carro.** `?carro=` só tem o Elantra: um id desconhecido cai nele, mas a troca de verdade
+  só fica provada com outro modelo.
+- **Os arbustos** ainda leem como pedras claras, e são o que mais destoa da direção.
+- **A área do texto** tem nuvens no canto de cima à esquerda. Quando o texto do hero entrar, conferir a
+  leitura.
+- **Não medido:** um celular de verdade, o trace com rede e CPU limitadas, e o Lighthouse.
+- **Não vistos em movimento:** a fumaça, a poeira, o neon que falha e as estrelas cadentes foram
+  conferidos só em quadro parado. O Lucas precisa olhar e dizer se a dose está certa.
+- **`npm audit` aponta o Vite 7.3.6** (servidor de desenvolvimento, e não o site publicado). É do
+  projeto inteiro, e `npm audit fix` resolve.
+- **O personagem** é a rodada 2 (VRoid, VRM, pose do Mixamo), e encosta na âncora `encosto`.
