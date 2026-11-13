@@ -1,39 +1,38 @@
 /**
- * O cel shading de todos os componentes: a rampa de 3 tons, o material toon
- * com a borda quente e o contorno por casco invertido.
+ * Os materiais dos modelos. A direção é a de Your Name: a luz é realista (o
+ * material reflete o céu da cena, pelo mapa de ambiente que o motor gera da
+ * `Hora`), e o que fica de anime é a borda quente do contraluz e um contorno fino.
  */
 import {
   BackSide,
   BufferAttribute,
   BufferGeometry,
   Color,
-  DataTexture,
   Mesh,
-  MeshToonMaterial,
-  NearestFilter,
-  RedFormat,
+  MeshStandardMaterial,
   ShaderMaterial,
   type Texture,
 } from 'three';
 
-let rampaUnica: DataTexture | null = null;
-
-/** Os 3 tons (0,45 / 0,75 / 1,0), sem filtro. Uma textura só para a cena toda, que vive enquanto a página viver. */
-export function rampa(): DataTexture {
-  if (!rampaUnica) {
-    rampaUnica = new DataTexture(new Uint8Array([115, 191, 255]), 3, 1, RedFormat);
-    rampaUnica.minFilter = rampaUnica.magFilter = NearestFilter;
-    rampaUnica.needsUpdate = true;
-  }
-  return rampaUnica;
-}
-
 /**
- * Toon de 3 faixas. `borda` é a cor do clarão: um fresnel que acende a silhueta
- * do lado de onde a luz vem, que é o que faz o modelo pegar a luz do céu.
+ * Um material que pega a luz do céu. `rugosidade` e `metal` dizem como: a pintura
+ * é lisa, o pneu é fosco, o vidro é quase um espelho. `borda` é a cor do clarão, e
+ * acende a silhueta do lado de onde a luz vem.
  */
-export function materialToon(o: { cor?: string; mapa?: Texture; emissivo?: Texture; borda: string }): MeshToonMaterial {
-  const m = new MeshToonMaterial({ color: o.cor ?? '#ffffff', map: o.mapa ?? null, gradientMap: rampa() });
+export function materialAnime(o: {
+  cor?: string;
+  mapa?: Texture;
+  emissivo?: Texture;
+  rugosidade?: number;
+  metal?: number;
+  borda: string;
+}): MeshStandardMaterial {
+  const m = new MeshStandardMaterial({
+    color: o.cor ?? '#ffffff',
+    map: o.mapa ?? null,
+    roughness: o.rugosidade ?? 0.6,
+    metalness: o.metal ?? 0,
+  });
   if (o.emissivo) {
     m.emissive.set('#ffffff');
     m.emissiveMap = o.emissivo;
@@ -46,15 +45,15 @@ export function materialToon(o: { cor?: string; mapa?: Texture; emissivo?: Textu
       .replace(
         '#include <opaque_fragment>',
         /* glsl */ `
-        float bordaToon = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
+        float bordaLuz = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 4.0);
         #if NUM_DIR_LIGHTS > 0
-          bordaToon *= saturate(dot(normal, directionalLights[0].direction) * 0.5 + 0.6);
+          bordaLuz *= saturate(dot(normal, directionalLights[0].direction) * 0.6 + 0.5);
         #endif
-        outgoingLight += uBorda * bordaToon * 0.55;
+        outgoingLight += uBorda * bordaLuz * 0.5;
         #include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'toon-borda';
+  m.customProgramCacheKey = () => 'anime-borda';
   return m;
 }
 
@@ -88,8 +87,9 @@ function normaisSuaves(alvo: Mesh): BufferAttribute {
 }
 
 /**
- * Contorno por casco invertido. Devolve o casco; quem chama o pendura no alvo
- * (`alvo.add(casco)`), para ele herdar a transformação.
+ * Contorno por casco invertido, fino: é o traço do anime, e não a linha grossa do
+ * cartoon. Devolve o casco; quem chama o pendura no alvo (`alvo.add(casco)`), para
+ * ele herdar a transformação.
  *
  * A espessura é no espaço de vista e cresce com a distância, então dá a mesma
  * linha na tela de perto e de longe, e não escala com a quantização do meshopt
@@ -103,7 +103,7 @@ export function contorno(alvo: Mesh, cor: string): Mesh {
   geometria.setAttribute('normalSuave', normaisSuaves(alvo));
   const material = new ShaderMaterial({
     side: BackSide,
-    uniforms: { uCor: { value: new Color(cor) }, uEspessura: { value: 0.0011 } },
+    uniforms: { uCor: { value: new Color(cor) }, uEspessura: { value: 0.00055 } },
     vertexShader: /* glsl */ `
       attribute vec3 normalSuave;
       uniform float uEspessura;

@@ -47,7 +47,7 @@ export function enquadrar(aspecto: number): Enquadramento {
 export const PALCO = {
   /** `giro` em radianos em torno de Y: a frente do modelo (+Z) vai para −X */
   carro: { posicao: [0, 0, 0] as [number, number, number], giro: -Math.PI / 2 },
-  posto: { posicao: [9.9, 0, -7] as [number, number, number], giro: 0 },
+  posto: { posicao: [11.8, 0, -7] as [number, number, number], giro: 0 },
   /**
    * As bordas do asfalto, em z: as duas faixas e o acostamento pavimentado de cá, que
    * passa por baixo da câmera. O pé do quadro é sempre asfalto, nos dois enquadramentos,

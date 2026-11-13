@@ -1,6 +1,6 @@
 /**
  * O carro: um `.glb` do pipeline, lido pelo contrato dele. O componente não sabe
- * que carro é: os materiais vêm com o nome da fatia, as luzes saem das âncoras
+ * que carro é: os materiais vêm com o nome da fatia (e viram materiais que refletem o céu), as luzes saem das âncoras
  * `ancora_*`, e a cor da pintura e o crédito vêm em `asset.extras`.
  *
  * Está parado no acostamento, ligado: faróis e lanternas acesos e o tremor do motor.
@@ -12,7 +12,6 @@ import {
   SphereGeometry,
   type Material,
   type MeshStandardMaterial,
-  type MeshToonMaterial,
   type Object3D,
   type Scene,
   type ShaderMaterial,
@@ -23,20 +22,22 @@ import { brilho, facho, mancha } from './brilho';
 import { PALCO } from './camera';
 import type { Ajustes } from './regua';
 import type { Componente, Contexto } from './tipos';
-import { contorno, materialToon } from './toon';
+import { contorno, materialAnime } from './toon';
 
-/** a cor chapada de cada fatia de carro; a da pintura vem do contrato */
-const CORES: Record<string, string> = {
-  vidro: '#1b2238',
-  pneu: '#17171c',
-  roda: '#9aa0ad',
-  cromo: '#cfd3da',
-  escuro: '#20212a',
-  farol: '#fff1cf',
-  lanterna: '#c8242a',
+/** como cada fatia de carro pega a luz: a cor, e o quanto é lisa e metálica. A cor da pintura vem do contrato. */
+const FATIAS: Record<string, { cor: string; rugosidade: number; metal: number }> = {
+  pintura: { cor: '#dddddd', rugosidade: 0.3, metal: 0.05 },
+  // quase um espelho azulado: é o céu que se vê no vidro
+  vidro: { cor: '#566684', rugosidade: 0.07, metal: 0.9 },
+  pneu: { cor: '#141418', rugosidade: 0.95, metal: 0 },
+  roda: { cor: '#9aa0ad', rugosidade: 0.35, metal: 0.8 },
+  cromo: { cor: '#d6dae0', rugosidade: 0.15, metal: 1 },
+  escuro: { cor: '#17181e', rugosidade: 0.55, metal: 0.1 },
+  farol: { cor: '#fff1cf', rugosidade: 0.2, metal: 0 },
+  lanterna: { cor: '#c8242a', rugosidade: 0.25, metal: 0 },
 };
-/** as fatias que ganham contorno: as grandes, que fazem a silhueta */
-const COM_CONTORNO = new Set(['pintura', 'vidro', 'escuro']);
+/** as fatias que ganham contorno: as que fazem a silhueta (cada casco redesenha a malha inteira) */
+const COM_CONTORNO = new Set(['pintura', 'vidro']);
 
 const FAROL = '#ffe9c2';
 const LANTERNA = '#ff3b2e';
@@ -60,7 +61,7 @@ export function Carro(url: string): Componente {
       ctx.creditar(extras);
 
       const borda = hora.clarao.cor;
-      const feitos = new Map<string, MeshToonMaterial>();
+      const feitos = new Map<string, MeshStandardMaterial>();
       const malhas: Mesh[] = [];
       gltf.scene.traverse((o) => {
         if ((o as Mesh).isMesh) malhas.push(o as Mesh);
@@ -72,13 +73,14 @@ export function Carro(url: string): Componente {
         if (!toon) {
           if (fatia.startsWith('neon_')) {
             // o atlas das luzes: aceso pelo próprio mapa, e escuro por baixo para não estourar
-            toon = materialToon({ cor: '#3a3a40', mapa: origem.map ?? undefined, emissivo: origem.emissiveMap ?? undefined, borda });
+            toon = materialAnime({ cor: '#3a3a40', mapa: origem.map ?? undefined, emissivo: origem.emissiveMap ?? undefined, rugosidade: 0.2, borda });
             toon.emissiveIntensity = hora.farois * 0.9;
           } else if (fatia.startsWith('textura_')) {
-            toon = materialToon({ mapa: origem.map ?? undefined, borda });
+            toon = materialAnime({ mapa: origem.map ?? undefined, rugosidade: 0.5, metal: 0.25, borda });
           } else {
-            const cor = fatia === 'pintura' ? (extras?.pintura ?? '#dddddd') : (CORES[fatia] ?? '#888888');
-            toon = materialToon({ cor, borda });
+            const f = FATIAS[fatia] ?? FATIAS.escuro;
+            const cor = fatia === 'pintura' ? (extras?.pintura ?? f.cor) : f.cor;
+            toon = materialAnime({ cor, rugosidade: f.rugosidade, metal: f.metal, borda });
             if (fatia === 'farol' || fatia === 'lanterna') {
               toon.emissive.set(cor);
               toon.emissiveIntensity = hora.farois * 0.8;
@@ -104,15 +106,19 @@ export function Carro(url: string): Componente {
       }
       grupo.add(gltf.scene);
 
-      // ── a sombra de contato: sem ela o carro parece colado na cena ──
-      const sombra = mancha({ cor: '#0b0912', raio: 1, forca: 0.8, aditiva: false });
-      sombra.scale.set(1.3, 2.75, 1);
+      // ── as sombras: a de contato, debaixo do carro, e a longa do sol baixo, que cai para trás ──
+      // sem elas o carro parece colado na cena; são manchas, e não shadow map
+      const sombra = mancha({ cor: '#0b0912', raio: 1, forca: 0.85, aditiva: false });
+      sombra.scale.set(1.25, 2.7, 1);
       sombra.position.y = 0.025;
-      grupo.add(sombra);
+      const longa = mancha({ cor: '#120e1c', raio: 1, forca: 0.5, aditiva: false });
+      longa.scale.set(1.6, 4.6, 1);
+      longa.position.set(-0.55, 0.02, -3.1);
+      grupo.add(sombra, longa);
 
       // ── as luzes, nas âncoras do contrato ──
       const ancora = (nome: string): Object3D | undefined => gltf.scene.getObjectByName(`ancora_${nome}`);
-      const aceso: Object3D[] = [sombra];
+      const aceso: Object3D[] = [sombra, longa];
       for (const lado of ['e', 'd']) {
         const farol = ancora(`farol_${lado}`);
         if (farol) {

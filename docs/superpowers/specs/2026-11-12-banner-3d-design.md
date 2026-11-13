@@ -55,7 +55,8 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
 
 ## Anti-objetivos (falhou mesmo funcionando)
 
-- A cena parece um jogo PBR genérico ou um render realista, e não anime.
+- A cena parece cartoon ou low-poly: cores chapadas, faixas duras de sombra, contorno grosso.
+- A cena parece um jogo PBR genérico: sem a cor e a luz de anime (céu pintado, contraluz quente, traço fino).
 - O carro parece colado: não pega a luz do céu e não tem sombra de contato.
 - A cena aparece aos pedaços enquanto carrega.
 - O celular engasga ou esquenta, ou a ventoinha do notebook dispara.
@@ -100,7 +101,7 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
     `primitivas`).
 - **Fatias:**
   - Os carros têm `pintura`, `vidro`, `pneu`, `roda`, `cromo`, `escuro`, `farol` e `lanterna`.
-  - `textura` mantém o mapa de cor original sob o toon, para atlas como o das rodas do Elantra e o do posto.
+  - `textura` mantém o mapa de cor original, para atlas como o das rodas do Elantra e o do posto.
     Vale por material, mesmo num carro em `fatias`.
   - `neon` usa o mapa como emissivo.
   - Mapas de normal, rugosidade e metal sempre saem.
@@ -130,8 +131,10 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
     partes escuras em `fatias`, e as rodas, os acabamentos e as luzes com o mapa de origem.
     **A licença é CC BY-NC-SA 4.0, e não CC-BY**: uso não comercial, e o `.glb` modificado leva a mesma
     licença. É uma exceção à regra dos modelos, e publicar com ele é decisão do Lucas;
-  - [Old Gas Station](https://sketchfab.com/3d-models/none-e1d067211c8a4226b2393de0db8dad36):
-    CGMeller, 27k faces, 4 materiais em atlas, `textura` mais `neon`, sem o pedaço de estrada.
+  - [Retro Gas Station](https://sketchfab.com/3d-models/retro-gas-station-55bdaaa124594639871ff1dfe63d155b):
+    DEVIZENCE | ART, escolhido pelo Lucas, 338k faces e 70 materiais de cor chapada. Entra no modo `cor`
+    (a cor de cada material vai para o vértice, e os emissivos viram `aceso`), sem o carro vermelho, sem a
+    rua e sem a laje. **A licença é CC BY-NC 4.0**: uso não comercial, a mesma exceção do Elantra.
 
 ### Cena e componentes
 - **Interface:** `Componente = { montar, atualizar?, redimensionar?, aplicarNivel?, descartar }`.
@@ -142,17 +145,19 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
   - Um `ShaderMaterial` num fundo, com:
     - gradiente vertical de 4 paradas;
     - clarão no horizonte à esquerda, para onde o carro aponta;
-    - nuvens em silhueta com a borda de baixo acesa, como na referência 1.
+    - nuvens pintadas, com volume: miolo escuro e a borda acesa pelo sol baixo, achatadas e menores
+      perto do horizonte, como num céu de verdade.
   - Inclui `colorspace_fragment`, para bater com o gradiente CSS.
-  - É desenhado direto a cada quadro. Só vai para um render target se a medição mostrar que as nuvens
-    custam.
+  - O shader das nuvens é caro e elas não se mexem: são pintadas uma vez numa textura (azimute ×
+    elevação), e o domo só a amostra.
   - As estrelas são `Points` com cintilação, em quantidade igual a `Ajustes.estrelas` × o total.
 - **Cenário:**
-  - O chão do deserto é toon, com cor por vértice.
-  - As montanhas são uma faixa de silhueta que se mistura com a cor do céu.
-  - A estrada fica no primeiro plano, com faixa tracejada no shader.
-  - Arbustos e cactos são de primitivas, em `InstancedMesh`.
-  - O posto vem do pipeline. O neon tem sprites de brilho, e a luz ciano no chão é uma mancha aditiva.
+  - O chão do deserto tem manchas, grão e pedrisco desenhados no shader.
+  - As montanhas são três faixas de mesas, mais claras no pé, que se misturam com a cor do céu.
+  - A estrada fica no primeiro plano: asfalto com grão, remendo, rachadura e tinta gasta no shader, que
+    reflete o céu no ângulo rasante.
+  - Arbustos e cactos são de primitivas, em `InstancedMesh`, com o material que pega a luz do céu.
+  - O posto vem do pipeline. O neon tem sprites de brilho, e a luz dele no chão é uma mancha aditiva.
 - **Carro:**
   - Lê o contrato do `.glb`.
   - Tem contorno por casco invertido. A espessura é no **espaço de vista**, com normais suavizadas, e não
@@ -160,12 +165,17 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
   - A sombra de contato é uma mancha escura.
   - Os fachos são cones aditivos, e os brilhos ficam nas âncoras.
   - A vibração do motor é um tremor de no máximo 2 mm.
-- **Toon:**
-  - `MeshToonMaterial` com `gradientMap` de 3 tons (0,45 / 0,75 / 1,0) e `NearestFilter`.
-  - Uma borda quente por `onBeforeCompile` (fresnel na cor do clarão).
-  - **As luzes são 1 `DirectionalLight` quente, vinda do clarão, que faz as faixas, e 1 `AmbientLight`
-    fria e chapada, para a cor da sombra.**
-  - Sem hemisférica, porque ela entra lisa e apaga as faixas. Sem luz pontual e sem shadow map.
+- **Luz e materiais (direção de Your Name, pedida pelo Lucas depois de ver o toon):** o cenário e a luz
+  são realistas, e o que fica de anime é a cor, o contraluz quente e um traço fino.
+  - O motor gera um **mapa de ambiente** do céu da `Hora` (o gradiente, o clarão e o chão por baixo),
+    uma vez, na subida. É o que os materiais refletem.
+  - Os modelos usam `MeshStandardMaterial`, com rugosidade e metal por fatia (a pintura é lisa, o vidro é
+    quase um espelho, o pneu é fosco), mais uma borda quente por `onBeforeCompile` (fresnel na cor do
+    clarão).
+  - As luzes são 1 `DirectionalLight` quente, vinda do clarão, e 1 `AmbientLight` fraca.
+  - O contorno do carro fica, fino, só na pintura e no vidro.
+  - A sombra longa do carro é uma mancha, e não shadow map.
+  - Continuam de fora: luz pontual, shadow map e pós-processamento. O toon de 3 faixas saiu.
 - **A `Hora`** tem as paradas do céu, o clarão, as estrelas, a luz, a ambiente, o neon, os faróis e o
   contorno.
   - `CREPUSCULO` é amostrado das referências, em `docs/superpowers/refs/banner/`.
@@ -253,8 +263,8 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
 - **A cor do carro é branco gelo**, que pega o laranja do clarão. O cinza do modelo some no crepúsculo.
 - **O parallax é só no desktop.**
 - **Sem grão e sem pós-processamento** nesta rodada.
-- **O posto mantém a textura original sob o toon**, porque ele é um atlas e as cores chapadas
-  apagariam as placas.
+- **O posto leva a cor de cada material para o vértice**, porque são 70 materiais chapados: viram duas
+  primitivas, a sólida e a acesa.
 
 ## Deixado para quem constrói
 

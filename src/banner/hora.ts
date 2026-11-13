@@ -40,8 +40,9 @@ export const CREPUSCULO: Hora = {
   ],
   clarao: { cor: '#ff9a5c', azimute: 1.2, forca: 0.9 },
   estrelas: 0.6,
-  luz: { cor: '#ffb27a', forca: 2.4, direcao: [-0.9, 0.28, 0.2] },
-  ambiente: { cor: '#4c5c9c', forca: 1.7 },
+  luz: { cor: '#ffb27a', forca: 2.6, direcao: [-0.9, 0.28, 0.2] },
+  // fraca: quem ilumina a sombra é o céu, pelo mapa de ambiente
+  ambiente: { cor: '#4c5c9c', forca: 0.35 },
   neon: 1,
   farois: 1,
   contorno: '#1a1830',

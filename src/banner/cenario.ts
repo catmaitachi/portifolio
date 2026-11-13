@@ -1,6 +1,10 @@
 /**
  * O cenário: o chão do deserto, as montanhas no horizonte, a estrada no primeiro
- * plano, os arbustos e os cactos, e o posto (quando o modelo dele existir).
+ * plano, os arbustos, os cactos e o posto.
+ *
+ * A direção é a de Your Name: o cenário é realista. O chão e o asfalto têm grão,
+ * remendo e rachadura desenhados no shader, o asfalto reflete o céu no ângulo
+ * rasante, e a vegetação e o posto pegam a luz do céu pelo mapa de ambiente.
  *
  * Tudo é semeado: a composição aprovada não muda de uma visita para a outra.
  */
@@ -10,23 +14,28 @@ import {
   Color,
   CylinderGeometry,
   Fog,
+  Group,
   IcosahedronGeometry,
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
-  MeshToonMaterial,
   Object3D,
   PlaneGeometry,
   ShaderMaterial,
+  SphereGeometry,
   UniformsLib,
   UniformsUtils,
+  Vector3,
   type Material,
   type Scene,
 } from 'three';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { brilho, mancha } from './brilho';
 import { PALCO } from './camera';
 import type { Componente, Contexto } from './tipos';
-import { rampa } from './toon';
+import { materialAnime } from './toon';
 
 /**
  * As linhas da pista, em z: a borda de lá e o eixo tracejado. A borda de cá não é
@@ -35,6 +44,41 @@ import { rampa } from './toon';
  */
 const LINHA_LONGE = PALCO.estrada.longe + 0.25;
 const EIXO = PALCO.estrada.longe + 3.6;
+
+/** a cor do neon do posto, para os brilhos e a luz que ele joga no chão */
+const NEON = '#ff5fc8';
+
+/** o ruído dos shaders do chão e do asfalto, e a atenuação que o apaga antes de virar chuvisco ao longe */
+const RUIDO = /* glsl */ `
+  float ruido(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec2 h = vec2(127.1, 311.7);
+    float a = fract(sin(dot(i, h)) * 43758.5453);
+    float b = fract(sin(dot(i + vec2(1.0, 0.0), h)) * 43758.5453);
+    float c = fract(sin(dot(i + vec2(0.0, 1.0), h)) * 43758.5453);
+    float d = fract(sin(dot(i + vec2(1.0, 1.0), h)) * 43758.5453);
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    return ruido(p) * 0.5 + ruido(p * 2.03 + 17.1) * 0.25 + ruido(p * 4.07 + 5.3) * 0.15 + ruido(p * 8.11 + 9.7) * 0.1;
+  }
+  // 1 de perto e 0 quando um ciclo do detalhe cabe em menos de dois pixels
+  float nitidez(vec2 p, float frequencia) {
+    return 1.0 - smoothstep(0.25, 0.6, max(fwidth(p.x), fwidth(p.y)) * frequencia);
+  }`;
+
+const VERTICE = /* glsl */ `
+  #include <fog_pars_vertex>
+  varying vec3 vMundo;
+  void main() {
+    vec4 mundo = modelMatrix * vec4(position, 1.0);
+    vMundo = mundo.xyz;
+    vec4 mvPosition = viewMatrix * mundo;
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }`;
 
 /** gerador semeado (mulberry32) */
 function semeado(semente: number): () => number {
@@ -66,11 +110,12 @@ const degrau = (a: number, b: number, x: number) => {
 /** dentro do pátio do posto (e da frente dele) nada cresce */
 function noPatio(x: number, z: number): boolean {
   const [px, , pz] = PALCO.posto.posicao;
-  return Math.abs(x - px) < 9 && z > pz - 7 && z < PALCO.estrada.longe;
+  return Math.abs(x - px) < 11.5 && z > pz - 9 && z < PALCO.estrada.longe;
 }
 
-export function Cenario(): Componente {
-  const malhas: Mesh[] = [];
+export function Cenario(urlPosto: string): Componente {
+  const objetos: Object3D[] = [];
+  const descartaveis: { dispose(): void }[] = [];
   let cena: Scene | null = null;
 
   return {
@@ -78,177 +123,242 @@ export function Cenario(): Componente {
       cena = c;
       const { hora } = ctx;
       const acaso = semeado(930);
-      // a névoa do horizonte: o chão distante derrete na cor do pé do céu
-      const nevoa = new Color(hora.ceu[0].cor).lerp(new Color(hora.ceu[1].cor), 0.55).multiplyScalar(0.82);
-      c.fog = new Fog(nevoa, 80, 520);
-
-      // ── o chão: toon, com manchas de cor por vértice ──
-      const chao = new PlaneGeometry(1300, 1300, 64, 64);
-      chao.rotateX(-Math.PI / 2);
-      const pos = chao.getAttribute('position');
-      const cores = new Float32Array(pos.count * 3);
-      const tons = ['#6f5650', '#5f4a4b', '#7c6055'].map((t) => new Color(t));
-      const cor = new Color();
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const z = pos.getZ(i);
-        const a = ruido1(x * 0.021 + z * 0.013, 1) * 0.6 + ruido1(z * 0.034 - x * 0.008, 2) * 0.4;
-        cor.copy(tons[0]).lerp(tons[1], degrau(0.3, 0.7, a)).lerp(tons[2], degrau(0.55, 0.9, ruido1(x * 0.05, 3)) * 0.5);
-        cores.set([cor.r, cor.g, cor.b], i * 3);
-      }
-      chao.setAttribute('color', new BufferAttribute(cores, 3));
-      malhas.push(new Mesh(chao, new MeshToonMaterial({ vertexColors: true, gradientMap: rampa() })));
-
-      // ── as montanhas: duas faixas de silhueta, com mesas, que se misturam com o céu ──
+      const az = hora.clarao.azimute;
+      const claraoDir = new Vector3(-Math.sin(az), 0, -Math.cos(az));
+      const clarao = new Color(hora.clarao.cor);
       const ceuBaixo = new Color(hora.ceu[1].cor);
+      // a névoa do horizonte: o chão distante derrete na cor do pé do céu
+      const nevoa = new Color(hora.ceu[0].cor).lerp(ceuBaixo, 0.55).multiplyScalar(0.8);
+      c.fog = new Fog(nevoa, 70, 520);
+      // o que um chão plano recebe: o sol rasante (quente) e o céu por cima (frio)
+      const luzChao = new Color(hora.luz.cor)
+        .multiplyScalar(hora.luz.forca * 0.29)
+        .add(new Color(hora.ceu[2].cor).multiplyScalar(0.9))
+        .multiplyScalar(1 / Math.PI);
+      const malha = (geometria: BufferGeometry, material: Material) => {
+        const m = new Mesh(geometria, material);
+        objetos.push(m);
+        descartaveis.push(geometria, material);
+        return m;
+      };
+
+      // ── o chão: terra batida com manchas, grão e pedrisco, tudo no shader ──
+      const chao = new PlaneGeometry(1300, 1300);
+      chao.rotateX(-Math.PI / 2);
+      malha(
+        chao,
+        new ShaderMaterial({
+          fog: true,
+          uniforms: {
+            ...UniformsUtils.clone(UniformsLib.fog),
+            uLuz: { value: luzChao },
+            uTerra: { value: ['#a07862', '#835f51', '#b08768'].map((t) => new Color(t)) },
+            uCascalho: { value: new Color('#a08d80') },
+            uClarao: { value: clarao },
+            uClaraoDir: { value: claraoDir },
+          },
+          vertexShader: VERTICE,
+          fragmentShader: /* glsl */ `
+            #include <fog_pars_fragment>
+            uniform vec3 uLuz;
+            uniform vec3 uTerra[3];
+            uniform vec3 uCascalho;
+            uniform vec3 uClarao;
+            uniform vec3 uClaraoDir;
+            varying vec3 vMundo;
+            ${RUIDO}
+            void main() {
+              vec2 p = vMundo.xz;
+              // manchas largas de terra mais clara e mais escura
+              vec3 cor = mix(uTerra[0], uTerra[1], smoothstep(0.35, 0.65, fbm(p * 0.035)));
+              cor = mix(cor, uTerra[2], smoothstep(0.5, 0.8, fbm(p * 0.21 + 31.0)) * 0.55);
+              // o cascalho mais claro que acompanha a beira do asfalto
+              float beira = smoothstep(${(PALCO.estrada.longe - 2.6).toFixed(2)}, ${(PALCO.estrada.longe - 0.3).toFixed(2)}, p.y);
+              cor = mix(cor, uCascalho, beira * (0.35 + 0.3 * ruido(p * 1.7)));
+              // grão fino e pedrisco, que somem antes de virar chuvisco
+              float grao = (ruido(p * 11.0) + ruido(p * 29.0)) * 0.5;
+              cor *= 1.0 + (grao - 0.5) * 0.42 * nitidez(p, 29.0);
+              float pedra = smoothstep(0.8, 0.86, ruido(p * 4.3 + 3.0)) * nitidez(p, 4.3);
+              cor *= 1.0 - pedra * 0.45;
+              cor *= uLuz;
+              // de frente para o clarão, o chão rasante devolve a luz dele
+              vec3 v = normalize(cameraPosition - vMundo);
+              float rasante = pow(1.0 - v.y, 6.0);
+              float lado = max(dot(normalize(-v.xz), uClaraoDir.xz), 0.0);
+              cor += uClarao * rasante * (0.03 + 0.18 * lado * lado);
+              gl_FragColor = vec4(cor, 1.0);
+              #include <colorspace_fragment>
+              #include <fog_fragment>
+            }`,
+        }),
+      );
+
+      // ── as montanhas: três faixas de mesas, mais claras no pé (a névoa) e mais longe ──
       const escuro = new Color(hora.contorno);
+      const corFaixa = new Color();
       for (const [raio, altura, mistura, semente] of [
-        [560, 21, 0.42, 11],
-        [430, 13, 0.62, 23],
+        [620, 26, 0.3, 11],
+        [500, 18, 0.46, 23],
+        [390, 9, 0.6, 37],
       ]) {
-        const N = 220;
+        const N = 260;
         const vertices = new Float32Array((N + 1) * 6);
+        const cores = new Float32Array((N + 1) * 6);
         const indices: number[] = [];
+        const topo = ceuBaixo.clone().lerp(escuro, mistura);
+        const pe = topo.clone().lerp(nevoa, 0.7);
         for (let i = 0; i <= N; i++) {
           // um arco de 250° em torno de −Z, que cobre os dois enquadramentos e o parallax
-          const az = (i / N - 0.5) * 4.4;
-          const serra = ruido1(az * 9, semente) * 0.5 + ruido1(az * 23, semente + 1) * 0.2;
-          const mesa = degrau(0.56, 0.64, ruido1(az * 5.5, semente + 2)) * (0.75 + 0.25 * ruido1(az * 3, semente + 3));
-          const h = altura * (0.12 + serra * 0.45 + mesa * 0.7);
-          const x = Math.sin(az) * raio;
-          const z = -Math.cos(az) * raio;
+          const a = (i / N - 0.5) * 4.4;
+          const serra = ruido1(a * 9, semente) * 0.45 + ruido1(a * 23, semente + 1) * 0.2 + ruido1(a * 61, semente + 4) * 0.07;
+          const mesa = degrau(0.56, 0.63, ruido1(a * 5.5, semente + 2)) * (0.75 + 0.25 * ruido1(a * 3, semente + 3));
+          const h = altura * (0.1 + serra * 0.45 + mesa * 0.7);
+          const x = Math.sin(a) * raio;
+          const z = -Math.cos(a) * raio;
           vertices.set([x, -3, z, x, h, z], i * 6);
+          // o topo pega um resto de luz do lado do clarão
+          corFaixa.copy(topo).lerp(clarao, 0.12 * Math.max(0, Math.cos(a + az)));
+          cores.set([pe.r, pe.g, pe.b, corFaixa.r, corFaixa.g, corFaixa.b], i * 6);
           if (i < N) indices.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
         }
         const faixa = new BufferGeometry();
         faixa.setAttribute('position', new BufferAttribute(vertices, 3));
+        faixa.setAttribute('color', new BufferAttribute(cores, 3));
         faixa.setIndex(indices);
-        malhas.push(
-          new Mesh(faixa, new MeshBasicMaterial({ color: ceuBaixo.clone().lerp(escuro, mistura), fog: false })),
-        );
+        malha(faixa, new MeshBasicMaterial({ vertexColors: true, fog: false }));
       }
 
-      // ── a estrada: asfalto até debaixo da câmera, com as linhas desenhadas no shader ──
+      // ── a estrada: asfalto gasto até debaixo da câmera, que reflete o céu no ângulo rasante ──
       const { perto, longe } = PALCO.estrada;
       const pista = new PlaneGeometry(1300, perto - longe);
       pista.rotateX(-Math.PI / 2);
       pista.translate(0, 0.02, (perto + longe) / 2);
-      malhas.push(
-        new Mesh(
-          pista,
-          new ShaderMaterial({
-            fog: true,
-            polygonOffset: true,
-            polygonOffsetFactor: -2,
-            polygonOffsetUnits: -2,
-            uniforms: {
-              ...UniformsUtils.clone(UniformsLib.fog),
-              uAsfalto: { value: new Color(hora.asfalto) },
-              uBranca: { value: new Color('#b9b3c2') },
-              uAmarela: { value: new Color('#c89a4e') },
-            },
-            vertexShader: /* glsl */ `
-              #include <fog_pars_vertex>
-              varying vec2 vMundo;
-              void main() {
-                vec4 mundo = modelMatrix * vec4(position, 1.0);
-                vMundo = mundo.xz;
-                vec4 mvPosition = viewMatrix * mundo;
-                gl_Position = projectionMatrix * mvPosition;
-                #include <fog_vertex>
-              }`,
-            fragmentShader: /* glsl */ `
-              #include <fog_pars_fragment>
-              uniform vec3 uAsfalto;
-              uniform vec3 uBranca;
-              uniform vec3 uAmarela;
-              varying vec2 vMundo;
+      malha(
+        pista,
+        new ShaderMaterial({
+          fog: true,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+          uniforms: {
+            ...UniformsUtils.clone(UniformsLib.fog),
+            uAsfalto: { value: new Color(hora.asfalto) },
+            uBranca: { value: new Color('#bdb6c6') },
+            uAmarela: { value: new Color('#cfa052') },
+            uCeu: { value: ceuBaixo },
+            uClarao: { value: clarao },
+            uClaraoDir: { value: claraoDir },
+          },
+          vertexShader: VERTICE,
+          fragmentShader: /* glsl */ `
+            #include <fog_pars_fragment>
+            uniform vec3 uAsfalto;
+            uniform vec3 uBranca;
+            uniform vec3 uAmarela;
+            uniform vec3 uCeu;
+            uniform vec3 uClarao;
+            uniform vec3 uClaraoDir;
+            varying vec3 vMundo;
+            ${RUIDO}
+            // uma linha de 12 cm ao longo da pista, suavizada pela derivada
+            float linha(float centro) {
+              float d = abs(vMundo.z - centro);
+              float a = fwidth(vMundo.z);
+              return 1.0 - smoothstep(0.06 - a, 0.06 + a, d);
+            }
+            void main() {
+              vec2 p = vMundo.xz;
+              // remendos largos, o grão da brita e as rachaduras
+              float remendo = smoothstep(0.45, 0.6, fbm(p * vec2(0.07, 0.3)));
+              vec3 cor = uAsfalto * (0.9 + 0.16 * remendo);
+              float grao = (ruido(p * 17.0) + ruido(p * 43.0)) * 0.5;
+              cor *= 1.0 + (grao - 0.5) * 0.5 * nitidez(p, 43.0);
+              float racha = 1.0 - smoothstep(0.0, 0.014, abs(fbm(p * 0.6 + 4.0) - 0.5));
+              cor *= 1.0 - racha * 0.4 * nitidez(p, 6.0);
 
-              float ruido(vec2 p) {
-                vec2 i = floor(p);
-                vec2 f = fract(p);
-                f = f * f * (3.0 - 2.0 * f);
-                vec2 h = vec2(127.1, 311.7);
-                float a = fract(sin(dot(i, h)) * 43758.5453);
-                float b = fract(sin(dot(i + vec2(1.0, 0.0), h)) * 43758.5453);
-                float c = fract(sin(dot(i + vec2(0.0, 1.0), h)) * 43758.5453);
-                float d = fract(sin(dot(i + vec2(1.0, 1.0), h)) * 43758.5453);
-                return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-              }
-              // uma linha de 12 cm ao longo da pista, suavizada pela derivada
-              float linha(float centro) {
-                float d = abs(vMundo.y - centro);
-                float a = fwidth(vMundo.y);
-                return 1.0 - smoothstep(0.06 - a, 0.06 + a, d);
-              }
+              // a tinta, gasta em manchas
+              float gasto = 0.5 + 0.5 * smoothstep(0.3, 0.7, fbm(p * vec2(0.9, 3.5) + 8.0));
+              float borda = linha(${LINHA_LONGE.toFixed(2)});
+              // 3 m de traço e 9 m de vão
+              float ax = fwidth(p.x) / 12.0;
+              float fase = fract(p.x / 12.0);
+              float traco = smoothstep(0.0, ax, fase) * (1.0 - smoothstep(0.25, 0.25 + ax, fase));
+              cor = mix(cor, uBranca, borda * 0.7 * gasto);
+              cor = mix(cor, uAmarela, linha(${EIXO.toFixed(2)}) * traco * 0.85 * gasto);
 
-              void main() {
-                // remendos largos, em duas faixas de tom: o asfalto também é toon
-                float remendo = step(0.55, ruido(vMundo * vec2(0.09, 0.4)));
-                vec3 cor = uAsfalto * (0.95 + 0.1 * remendo);
-                float bordas = linha(${LINHA_LONGE.toFixed(2)});
-                // 3 m de traço e 9 m de vão
-                float ax = fwidth(vMundo.x) / 12.0;
-                float fase = fract(vMundo.x / 12.0);
-                float traco = smoothstep(0.0, ax, fase) * (1.0 - smoothstep(0.25, 0.25 + ax, fase));
-                cor = mix(cor, uBranca, bordas * 0.75);
-                cor = mix(cor, uAmarela, linha(${EIXO.toFixed(2)}) * traco * 0.85);
-                gl_FragColor = vec4(cor, 1.0);
-                #include <colorspace_fragment>
-                #include <fog_fragment>
-              }`,
-          }),
-        ),
+              // o reflexo rasante: de longe o asfalto espelha o céu, mais quente do lado do clarão
+              vec3 v = normalize(cameraPosition - vMundo);
+              float fresnel = pow(1.0 - v.y, 5.0);
+              float lado = max(dot(normalize(-v.xz), uClaraoDir.xz), 0.0);
+              vec3 reflexo = mix(uCeu, uClarao, lado * lado * 0.8);
+              cor = mix(cor, reflexo, fresnel * (0.3 + 0.15 * grao));
+              gl_FragColor = vec4(cor, 1.0);
+              #include <colorspace_fragment>
+              #include <fog_fragment>
+            }`,
+        }),
       );
 
-      // ── arbustos: icosaedros achatados (sem subdivisão as normais já são por face) ──
-      const ARBUSTOS = 90;
-      const arbustos = new InstancedMesh(
-        new IcosahedronGeometry(1, 0),
-        new MeshToonMaterial({ color: '#ffffff', gradientMap: rampa() }),
-        ARBUSTOS,
-      );
+      // ── arbustos: moitas baixas de duas bolas, muitas e pequenas, que leem como vegetação rasteira ──
+      const bolas = [
+        [0, 0.42, 0, 1],
+        [0.8, 0.3, 0.25, 0.68],
+      ].map(([x, y, z, r]) => {
+        const g = new IcosahedronGeometry(r, 1);
+        g.scale(1, 0.6, 1);
+        g.translate(x, y, z);
+        return g;
+      });
+      const moita = mergeGeometries(bolas);
+      for (const g of bolas) g.dispose();
+      const ARBUSTOS = 170;
+      const arbustos = new InstancedMesh(moita, materialAnime({ rugosidade: 1, borda: hora.clarao.cor }), ARBUSTOS);
       const molde = new Object3D();
-      const verdes = ['#6d6b52', '#5d6350', '#7a6f55'].map((t) => new Color(t));
+      const verdes = ['#8f8f5e', '#7a865c', '#a39766', '#6b7a55'].map((t) => new Color(t));
       for (let i = 0; i < ARBUSTOS; ) {
         // mais densos perto, ralos longe; nunca na pista nem no pátio do posto
-        const z = longe - 1.2 - Math.pow(acaso(), 1.8) * 110;
-        const x = (acaso() * 2 - 1) * (40 + -z * 0.9);
-        const largura = 0.45 + acaso() * 0.75;
-        const alto = largura * (0.5 + acaso() * 0.35);
-        const giro = acaso() * Math.PI;
+        const z = longe - 2.4 - Math.pow(acaso(), 1.9) * 150;
+        const x = (acaso() * 2 - 1) * (36 + -z * 0.95);
+        const largura = 0.25 + acaso() * 0.4;
+        const giro = acaso() * Math.PI * 2;
         const tom = verdes[Math.floor(acaso() * verdes.length)];
-        if (noPatio(x, z) || (Math.abs(x) < 3.5 && z > -2.5)) continue;
-        molde.position.set(x, alto * 0.55, z);
-        molde.scale.set(largura, alto, largura * (0.8 + acaso() * 0.4));
+        if (noPatio(x, z) || (Math.abs(x) < 3.6 && z > -2.6)) continue;
+        molde.position.set(x, 0, z);
+        molde.scale.set(largura, largura * (0.7 + acaso() * 0.5), largura);
         molde.rotation.set(0, giro, 0);
         molde.updateMatrix();
         arbustos.setMatrixAt(i, molde.matrix);
         arbustos.setColorAt(i, tom);
         i++;
       }
-      malhas.push(arbustos);
+      objetos.push(arbustos);
+      descartaveis.push(moita, arbustos.material as Material);
 
-      // ── cactos: um saguaro de cilindros (tronco e dois braços), numa malha só ──
-      const braco = (lado: number, base: number, alto: number) => {
-        const cotovelo = new CylinderGeometry(0.13, 0.13, 0.55, 6);
-        cotovelo.rotateZ(Math.PI / 2);
-        cotovelo.translate(lado * 0.4, base, 0);
-        const haste = new CylinderGeometry(0.12, 0.14, alto, 6);
-        haste.translate(lado * 0.66, base + alto / 2 - 0.08, 0);
-        return [cotovelo, haste];
+      // ── cactos: um saguaro de tronco e dois braços, com as pontas arredondadas, numa malha só ──
+      const haste = (raio: number, alto: number, x: number, base: number) => {
+        const corpo = new CylinderGeometry(raio * 0.92, raio, alto, 10);
+        corpo.translate(x, base + alto / 2, 0);
+        const ponta = new SphereGeometry(raio * 0.92, 10, 6);
+        ponta.translate(x, base + alto, 0);
+        return [corpo, ponta];
       };
-      const tronco = new CylinderGeometry(0.19, 0.24, 3.4, 7);
-      tronco.translate(0, 1.7, 0);
-      const pecas = [tronco, ...braco(1, 1.5, 1.3), ...braco(-1, 1.15, 0.9)];
+      const cotovelo = (lado: number, base: number) => {
+        const g = new CylinderGeometry(0.12, 0.12, 0.5, 8);
+        g.rotateZ(Math.PI / 2);
+        g.translate(lado * 0.38, base, 0);
+        return g;
+      };
+      const pecas = [
+        ...haste(0.23, 3.4, 0, 0),
+        cotovelo(1, 1.5),
+        ...haste(0.13, 1.25, 0.62, 1.44),
+        cotovelo(-1, 1.15),
+        ...haste(0.13, 0.9, -0.62, 1.09),
+      ];
       const saguaro = mergeGeometries(pecas);
       for (const p of pecas) p.dispose();
       const CACTOS = 11;
-      const cactos = new InstancedMesh(
-        saguaro,
-        new MeshToonMaterial({ color: '#66755a', gradientMap: rampa() }),
-        CACTOS,
-      );
+      const cactos = new InstancedMesh(saguaro, materialAnime({ cor: '#5d6f55', rugosidade: 0.9, borda: hora.clarao.cor }), CACTOS);
       for (let i = 0; i < CACTOS; ) {
         const z = -14 - acaso() * 75;
         const x = (acaso() * 2 - 1) * (30 + -z * 0.8);
@@ -263,18 +373,52 @@ export function Cenario(): Componente {
         cactos.setMatrixAt(i, molde.matrix);
         i++;
       }
-      malhas.push(cactos);
+      objetos.push(cactos);
+      descartaveis.push(saguaro, cactos.material as Material);
 
-      c.add(...malhas);
+      // ── o posto: do pipeline, com a cor por vértice e o neon aceso ──
+      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(urlPosto);
+      ctx.creditar((gltf.asset as { extras?: unknown }).extras);
+      const posto = new Group().add(gltf.scene);
+      const solido = materialAnime({ rugosidade: 0.75, borda: hora.clarao.cor });
+      solido.vertexColors = true;
+      // o neon é a própria cor, sem luz por cima
+      const aceso = new MeshBasicMaterial({ vertexColors: true, fog: false });
+      aceso.color.setScalar(0.75 + hora.neon * 0.25);
+      descartaveis.push(solido, aceso);
+      gltf.scene.traverse((o) => {
+        const m = o as Mesh;
+        if (!m.isMesh) return;
+        const origem = m.material as Material;
+        m.material = origem.name === 'aceso' ? aceso : solido;
+        origem.dispose();
+        descartaveis.push(m.geometry);
+      });
+      // o brilho do neon nas âncoras `brilho_*`, e a luz que ele joga no chão em `chao`
+      gltf.scene.traverse((o) => {
+        if (o.name.startsWith('ancora_brilho')) {
+          const luz = brilho({ cor: NEON, tamanho: 4.5, forca: hora.neon * 0.32 });
+          o.add(luz);
+          descartaveis.push(luz.material);
+        } else if (o.name === 'ancora_chao') {
+          const poca = mancha({ cor: NEON, raio: 1, forca: hora.neon * 0.3, aditiva: true });
+          poca.scale.set(7, 9, 1);
+          poca.position.y = 0.04;
+          o.add(poca);
+          descartaveis.push(poca.geometry, poca.material as Material);
+        }
+      });
+      posto.position.set(...PALCO.posto.posicao);
+      posto.rotation.y = PALCO.posto.giro;
+      objetos.push(posto);
+
+      c.add(...objetos);
     },
 
     descartar() {
       if (cena) cena.fog = null;
-      for (const m of malhas) {
-        m.removeFromParent();
-        m.geometry.dispose();
-        (m.material as Material).dispose();
-      }
+      for (const o of objetos) o.removeFromParent();
+      for (const d of descartaveis) d.dispose();
     },
   };
 }
