@@ -27,8 +27,6 @@ export interface Hora {
   asfalto: string;
   /** 0 a 1: o quanto as nuvens aparecem */
   nuvens: number;
-  /** 0 a 1: a força da Via Láctea */
-  viaLactea: number;
   /** estrelas cadentes por minuto, mais ou menos; 0 desliga */
   cadentes: number;
 }
@@ -54,12 +52,11 @@ export const CREPUSCULO: Hora = {
   contorno: '#1a1830',
   asfalto: '#2e2b39',
   nuvens: 1,
-  viaLactea: 0,
   cadentes: 0,
 };
 
 /**
- * A noite fechada: o céu quase preto, a Via Láctea atravessando e estrelas cadentes.
+ * A noite fechada: o céu em preto profundo, estrelado, com estrelas cadentes.
  * Sem sol, quem ilumina o carro é o posto, de trás e da direita, e a luz é a do neon.
  */
 export const NOITE: Hora = {
@@ -77,9 +74,8 @@ export const NOITE: Hora = {
   farois: 1.4,
   contorno: '#05050a',
   asfalto: '#0c0c12',
-  // sem nuvens: translúcidas na frente da Via Láctea, elas liam como uma camada errada
+  // sem nuvens: é um céu limpo e estrelado
   nuvens: 0,
-  viaLactea: 1,
   cadentes: 7,
 };
 

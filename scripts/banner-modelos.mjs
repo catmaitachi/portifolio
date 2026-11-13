@@ -44,6 +44,15 @@ const primitivas = (doc) => doc.getRoot().listMeshes().flatMap((m) => m.listPrim
 const triangulos = (doc) =>
   primitivas(doc).reduce((s, p) => s + (p.getIndices() ?? p.getAttribute('POSITION')).getCount() / 3, 0);
 
+/** quantos nós desenham cada primitiva: uma malha dividida por dois nós conta duas vezes na cena */
+function usos(doc) {
+  const vezes = new Map();
+  for (const no of doc.getRoot().listNodes()) {
+    for (const prim of no.getMesh()?.listPrimitives() ?? []) vezes.set(prim, (vezes.get(prim) ?? 0) + 1);
+  }
+  return vezes;
+}
+
 /** graus, na ordem XYZ, para quaternion */
 function quaternion([x, y, z]) {
   const [cx, cy, cz] = [x, y, z].map((g) => Math.cos((g * Math.PI) / 360));
@@ -101,6 +110,7 @@ export async function processar(doc, contrato) {
     return fatias.get(nome);
   };
   // um material de duas faces (um teto de chapa fina, visto por baixo) continua de duas faces na fatia
+  const vestidas = new Set();
   const vestir = (prim, origem, fatia) => {
     if (origem?.getDoubleSided()) fatia.setDoubleSided(true);
     prim.setMaterial(fatia);
@@ -109,6 +119,9 @@ export async function processar(doc, contrato) {
     const malha = no.getMesh();
     if (!malha) continue;
     for (const prim of malha.listPrimitives()) {
+      // uma malha dividida por dois nós passa aqui duas vezes: na segunda o material já é a fatia
+      if (vestidas.has(prim)) continue;
+      vestidas.add(prim);
       const origem = prim.getMaterial();
       const nomeMaterial = origem?.getName() ?? '';
       const emissivo = origem?.getEmissiveFactor().some((v) => v > 0);
@@ -187,22 +200,26 @@ export async function processar(doc, contrato) {
   // não tem o que cortar (uma caixa) estoura a conta, então repete até caber.
   const teto = contrato.orcamento.triangulos;
   const poupada = (prim) => ['pintura', 'vidro'].includes(prim.getMaterial().getName());
-  const conta = (prims) => prims.reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
+  // o que a cena desenha: cada primitiva vezes os nós que a usam (o join vai desdobrá-las)
+  const vezes = usos(doc);
+  const conta = (prims) => prims.reduce((n, p) => n + (p.getIndices().getCount() / 3) * (vezes.get(p) ?? 0), 0);
+  const naCena = () => conta([...vezes.keys()]);
   await MeshoptSimplifier.ready;
-  for (let volta = 0; volta < 6 && triangulos(doc) > teto; volta++) {
-    const moles = primitivas(doc).filter((p) => !poupada(p));
-    const sobra = teto - conta(primitivas(doc).filter(poupada));
+  for (let volta = 0; volta < 6 && naCena() > teto; volta++) {
+    const moles = [...vezes.keys()].filter((p) => !poupada(p));
+    const sobra = teto - conta([...vezes.keys()].filter(poupada));
     if (sobra <= 0 || !moles.length) break;
     const ratio = (sobra / conta(moles)) * 0.9;
     // cada volta que não coube aceita um pouco mais de erro, a partir de 0,4% da peça
     const error = 0.004 * 2 ** volta;
     for (const prim of moles) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio, error });
   }
-  if (triangulos(doc) > teto) {
-    throw new Error(`${contrato.id}: ${triangulos(doc)} triângulos depois de simplificar, e o orçamento é ${teto}`);
-  }
+  const estouro = (n) => new Error(`${contrato.id}: ${Math.round(n)} triângulos depois de simplificar, e o orçamento é ${teto}`);
+  if (naCena() > teto) throw estouro(naCena());
   // keepSolidTextures: uma textura de cor única continua textura, senão a fatia `textura_<n>` ficaria sem mapa
   await doc.transform(join(), prune({ keepSolidTextures: true }));
+  // de novo, no que de fato vai para o arquivo
+  if (triangulos(doc) > teto) throw estouro(triangulos(doc));
 
   const total = primitivas(doc).length;
   if (total > contrato.orcamento.primitivas) {
@@ -235,8 +252,14 @@ export function caminhosDeFora(gltf) {
     .map((r) => r.uri)
     .filter((uri) => typeof uri === 'string' && !uri.startsWith('data:'))
     .filter((uri) => {
-      const partes = decodeURIComponent(uri).split(/[\\/]/);
-      return uri.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(uri) || partes.includes('..');
+      // a leitura decodifica o caminho antes de abrir, então a conferência é no caminho decodificado
+      let caminho;
+      try {
+        caminho = decodeURIComponent(uri);
+      } catch {
+        return true;
+      }
+      return /^[\\/]/.test(caminho) || /^[a-z][a-z0-9+.-]*:/i.test(caminho) || caminho.split(/[\\/]/).includes('..');
     });
 }
 

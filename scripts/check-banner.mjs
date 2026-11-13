@@ -82,10 +82,10 @@ await secao('horas', async (teste) => {
     assert.equal(alturas.at(-1), 1);
     for (let i = 1; i < 4; i++) assert.ok(alturas[i] > alturas[i - 1]);
   });
-  teste('só a noite tem Via Láctea e estrelas cadentes', () => {
-    assert.ok(NOITE.viaLactea > 0 && NOITE.cadentes > 0);
-    assert.equal(CREPUSCULO.viaLactea, 0);
+  teste('só a noite tem estrelas cadentes, e nenhuma hora tem Via Láctea', () => {
+    assert.ok(NOITE.cadentes > 0);
     assert.equal(CREPUSCULO.cadentes, 0);
+    assert.ok(!('viaLactea' in NOITE) && !('viaLactea' in CREPUSCULO));
   });
   teste('escolherHora: noite, e o crepúsculo para o resto', () => {
     assert.equal(escolherHora('noite'), NOITE);
@@ -396,6 +396,26 @@ await secao('pipeline', async (teste) => {
       images: [{ uri: 'textures/a.png' }, { uri: '/etc/passwd' }, { uri: 'file:///etc/hosts' }, { uri: 'textures/%2e%2e/x.png' }, {}],
     };
     assert.deepEqual(caminhosDeFora(gltf), ['../../.ssh/id_rsa', '/etc/passwd', 'file:///etc/hosts', 'textures/%2e%2e/x.png']);
+    // a leitura decodifica o caminho antes de abrir: o absoluto escondido em %2F também sai da pasta
+    assert.deepEqual(caminhosDeFora({ images: [{ uri: '%2FUsers%2Falguem%2Fprivado.png' }, { uri: 'C%3A%5Cx.png' }] }).length, 2);
+  });
+
+  teste('uma malha dividida por dois nós: a cor não se perde e o orçamento conta as duas', async () => {
+    const montar = () => {
+      const doc = new Document();
+      const vermelho = doc.createMaterial('Parede').setBaseColorFactor([1, 0, 0, 1]);
+      const a = caixa(doc, 'Coluna', vermelho, [1, 4, 1], [0, 2, 0]);
+      doc.getRoot().listScenes()[0].addChild(doc.createNode('Coluna2').setMesh(a.getMesh()).setTranslation([5, 0, 0]));
+      return doc;
+    };
+    const c = { ...contratoCarro(), tipo: 'cenario', modo: 'cor', remover: [], ajuste: { comprimento: 1 }, ancoras: {}, pintura: undefined };
+    delete c.mapa;
+    c.orcamento = { triangulos: 1000, bytes: 100000, primitivas: 2 };
+    const pronto = await processar(montar(), c);
+    const cor = pronto.getRoot().listMeshes().flatMap((m) => m.listPrimitives())[0].getAttribute('COLOR_0');
+    for (let i = 0; i < cor.getCount(); i++) assert.deepEqual(cor.getElement(i, []).slice(0, 3), [1, 0, 0]);
+    // 12 triângulos na malha, 24 na cena: um teto de 20 tem que recusar
+    await assert.rejects(processar(montar(), { ...c, orcamento: { triangulos: 20, bytes: 100000, primitivas: 2 } }), /triângulos/);
   });
 
   teste('a fatia herda as duas faces do material de origem', async () => {

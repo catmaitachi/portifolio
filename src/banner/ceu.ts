@@ -35,8 +35,8 @@ import {
 import type { Ajustes } from './regua';
 import type { Componente, Contexto } from './tipos';
 
-const ESTRELAS = 2600;
-/** o céu inteiro gira devagar: a amplitude (rad) e o período (s) do vaivém das nuvens e da Via Láctea */
+const ESTRELAS = 4200;
+/** as nuvens derivam devagar: a amplitude (rad) e o período (s) do vaivém */
 const DERIVA = 0.12;
 const DERIVA_PERIODO = 1500;
 
@@ -70,22 +70,11 @@ const ALTURA = /* glsl */ `
     return clamp((vClip.y / vClip.w - vHorizonte) / (1.0 - vHorizonte), 0.0, 1.0);
   }`;
 
-/**
- * A Via Láctea é um círculo máximo: um eixo ao longo da faixa e a normal do plano dela.
- * A faixa sobe da esquerda do horizonte para o alto, à direita, cruzando o meio do quadro.
- */
-function viaLactea(): { eixo: Vector3; normal: Vector3 } {
-  const direcao = (a: number, e: number) => new Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
-  const eixo = direcao(-0.8, 0.02);
-  return { eixo, normal: eixo.clone().cross(direcao(-0.2, 0.34)).normalize() };
-}
-
 /** Pinta as nuvens uma vez, numa textura de azimute × elevação. */
 function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
   const { hora, renderer } = ctx;
   const az = hora.clarao.azimute;
   const clarao = new Color(hora.clarao.cor);
-  const { eixo: viaEixo, normal: viaNormal } = viaLactea();
   const alvo = new WebGLRenderTarget(2048, 768, { depthBuffer: false });
   alvo.texture.generateMipmaps = true;
   alvo.texture.minFilter = LinearMipmapLinearFilter;
@@ -101,10 +90,6 @@ function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
         uHorizonte: { value: new Color(hora.ceu[0].cor).lerp(new Color(hora.ceu[1].cor), 0.5) },
         uSol: { value: new Vector2(-Math.sin(az), -Math.cos(az)) },
         uNuvens: { value: hora.nuvens },
-        uVia: { value: hora.viaLactea },
-        // a Via Láctea é um círculo máximo: a normal do plano dela e um eixo ao longo da faixa
-        uViaNormal: { value: viaNormal },
-        uViaEixo: { value: viaEixo },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -118,9 +103,6 @@ function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
         uniform vec3 uHorizonte;
         uniform vec2 uSol;
         uniform float uNuvens;
-        uniform float uVia;
-        uniform vec3 uViaNormal;
-        uniform vec3 uViaEixo;
         varying vec2 vUv;
 
         float ruido(vec2 p) {
@@ -185,27 +167,9 @@ function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
           aCumulo *= uNuvens;
           aCirro *= uNuvens;
 
-          // a Via Láctea: a faixa, o miolo mais quente, as veias de poeira escura e o pó de estrelas
-          vec3 d = vec3(sin(az) * cos(elev), sin(elev), -cos(az) * cos(elev));
-          float lat = dot(d, uViaNormal);
-          float lon = atan(dot(d, cross(uViaNormal, uViaEixo)), dot(d, uViaEixo));
-          float faixa = exp(-lat * lat / 0.005);
-          float nucleo = exp(-(lon - 0.42) * (lon - 0.42) / 0.2) * exp(-lat * lat / 0.0026);
-          float nevoa = fbm(vec2(lon * 7.0, lat * 16.0) + 2.0);
-          float veia = smoothstep(0.46, 0.62, fbm(vec2(lon * 5.0 + 3.0, lat * 26.0 + 1.7))) * exp(-lat * lat / 0.002);
-          float brilhoVia = (faixa * (0.25 + 0.9 * nevoa) * 0.5 + nucleo * (0.5 + nevoa)) * (1.0 - 0.8 * veia);
-          vec3 corVia = mix(vec3(0.5, 0.58, 0.85), vec3(1.0, 0.8, 0.62), clamp(nucleo * 1.6, 0.0, 1.0));
-          corVia = mix(corVia, vec3(0.85, 0.5, 0.7), 0.25 * nevoa * faixa);
-          // só a névoa da faixa vai para a textura, que é ampliada na tela e aguenta porque é macia.
-          // As estrelas são pontos de verdade (Points), nítidos em qualquer resolução.
-          // a potência apaga o halo largo e deixa só o miolo: em volta dele o céu fica preto
-          float aVia = clamp(pow(brilhoVia, 1.7) * 0.028 * uVia * smoothstep(0.02, 0.2, elev), 0.0, 1.0);
-
-          // as nuvens passam na frente dos cirros, e os dois na frente da Via Láctea
-          float aNuvem = aCumulo + aCirro * (1.0 - aCumulo);
-          vec3 corNuvem = aNuvem > 0.002 ? (cor * aCumulo + corCirro * aCirro * (1.0 - aCumulo)) / aNuvem : cor;
-          float a = aNuvem + aVia * (1.0 - aNuvem);
-          vec3 rgb = a > 0.002 ? (corNuvem * aNuvem + corVia * aVia * (1.0 - aNuvem)) / a : corNuvem;
+          // as nuvens passam na frente dos cirros
+          float a = aCumulo + aCirro * (1.0 - aCumulo);
+          vec3 rgb = a > 0.002 ? (cor * aCumulo + corCirro * aCirro * (1.0 - aCumulo)) / a : cor;
           // guardado em gama: 8 bits lineares fariam degraus no escuro
           gl_FragColor = vec4(pow(rgb, vec3(1.0 / 2.2)), a);
         }`,
@@ -315,25 +279,15 @@ export function Ceu(): Componente {
       // as estrelas: direções num leque à frente da câmera, acima do horizonte
       const direcoes = new Float32Array(ESTRELAS * 3);
       const semente = new Float32Array(ESTRELAS);
-      const { eixo, normal } = viaLactea();
-      const lado = normal.clone().cross(eixo);
-      const d = new Vector3();
       for (let i = 0; i < ESTRELAS; i++) {
-        if (Math.random() < hora.viaLactea * 0.4) {
-          // de noite, a maior parte das estrelas mora na faixa da Via Láctea, mais densas no meio dela
-          const lon = -0.4 + Math.random() * 1.9;
-          const lat = (Math.random() + Math.random() + Math.random() - 1.5) * 0.11;
-          d.copy(eixo).multiplyScalar(Math.cos(lon)).addScaledVector(lado, Math.sin(lon)).multiplyScalar(Math.cos(lat));
-          d.addScaledVector(normal, Math.sin(lat));
-          // as da faixa são miúdas: é o pó dela
-          semente[i] = Math.random() * 0.9;
-        } else {
-          const azimute = (Math.random() * 2 - 1) * 1.7;
-          const elev = 0.08 + Math.random() * 1.0;
-          d.set(Math.sin(azimute) * Math.cos(elev), Math.sin(elev), -Math.cos(azimute) * Math.cos(elev));
-          semente[i] = Math.random();
-        }
-        d.toArray(direcoes, i * 3);
+        // só no trecho de céu que os dois enquadramentos alcançam, para a densidade render
+        const azimute = AZ0 + 0.1 + Math.random() * (AZ1 - AZ0 - 0.2);
+        const elev = 0.02 + Math.random() * 0.72;
+        direcoes.set(
+          [Math.sin(azimute) * Math.cos(elev), Math.sin(elev), -Math.cos(azimute) * Math.cos(elev)],
+          i * 3,
+        );
+        semente[i] = Math.random();
       }
       const geometria = new BufferGeometry();
       geometria.setAttribute('position', new BufferAttribute(direcoes, 3));
@@ -376,7 +330,7 @@ export function Ceu(): Componente {
               float disco = 1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5));
               // só onde o céu já escureceu
               float escuro = smoothstep(uDe + 0.03, uDe + 0.5, alturaNaTela());
-              gl_FragColor = vec4(vec3(0.9, 0.93, 1.0) * disco * vBrilho * escuro * uForca * 1.4, 1.0);
+              gl_FragColor = vec4(vec3(0.9, 0.93, 1.0) * disco * vBrilho * escuro * uForca * 1.8, 1.0);
               #include <colorspace_fragment>
             }`,
         }),

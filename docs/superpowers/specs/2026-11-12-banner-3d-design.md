@@ -47,8 +47,8 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
 
 - **O personagem.** A rodada 2 usa VRoid, VRM com MToon e pose do Mixamo. A âncora `encosto` já sai no
   contrato.
-- **Anoitecer animado.** Existem duas horas paradas, `CREPUSCULO` e `NOITE` (`?hora=noite`, com a Via
-  Láctea e estrelas cadentes, pedida pelo Lucas). A passagem de uma para a outra não é animada.
+- **Anoitecer animado.** Existem duas horas paradas, `CREPUSCULO` e `NOITE` (`?hora=noite`: preto
+  profundo, estrelado, com estrelas cadentes, pedida pelo Lucas). A passagem de uma para a outra não é animada.
 - **O texto do hero e a ponte React.**
 - **A troca de carro pelo visitante.** Nesta rodada só existe `?carro=`, para teste.
 - **Efeitos:** som, grão de filme, sombras dinâmicas e passes de pós-processamento.

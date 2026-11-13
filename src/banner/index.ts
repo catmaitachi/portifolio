@@ -349,7 +349,11 @@ export async function criarBanner(
   try {
     // a sondagem corre enquanto os componentes montam; parado, não há régua para alimentar
     const sondagem = reduzido ? Promise.resolve(false) : sondarPreso30();
-    await Promise.all(componentes.map((c) => c.montar(cena, ctx)));
+    // espera todos, mesmo com um já rejeitado: destruir com um componente ainda montando deixaria
+    // para trás o que ele criasse depois do descarte
+    const montagens = await Promise.allSettled(componentes.map((c) => c.montar(cena, ctx)));
+    const falha = montagens.find((m) => m.status === 'rejected');
+    if (falha) throw falha.reason;
     regua = iniciarRegua(salvo, performance.now() / 1000, await sondagem);
     redimensionar();
     await renderer.compileAsync(cena, camera);
