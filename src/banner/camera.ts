@@ -12,11 +12,15 @@ export interface Enquadramento {
   fov: number;
 }
 
-/** proporção ≥ 16/9: o carro no centro, nos 45% de baixo; o canto de cima à esquerda livre */
-export const PAISAGEM: Enquadramento = { posicao: [6.5, 1.5, 14.5], alvo: [0, 1.92, 0], fov: 25 };
+/**
+ * Proporção ≥ 16/9: o carro no centro, nos 45% de baixo; o canto de cima à esquerda livre.
+ * O alvo fica um palmo atrás do meio do carro: a traseira está mais perto da câmera e
+ * aparece maior, então é assim que a silhueta cai no centro da tela.
+ */
+export const PAISAGEM: Enquadramento = { posicao: [6.5, 1.5, 14.5], alvo: [0.15, 1.92, 0], fov: 25 };
 
 /** proporção ≤ 9/16: o carro no centro, e os 40% de cima livres (o posto não cabe nesta largura) */
-export const RETRATO: Enquadramento = { posicao: [6.5, 1.5, 13], alvo: [0, 2.72, 0], fov: 60 };
+export const RETRATO: Enquadramento = { posicao: [6.5, 1.5, 13], alvo: [0.22, 2.72, 0], fov: 60 };
 
 const LN_RETRATO = Math.log(9 / 16);
 const LN_PAISAGEM = Math.log(16 / 9);
