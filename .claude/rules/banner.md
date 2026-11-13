@@ -60,9 +60,13 @@ A cena lê o `.glb` sem conhecer o modelo: os materiais vêm com o **nome da fat
 
 - **Fatias de carro:** `pintura`, `vidro`, `pneu`, `roda`, `cromo`, `escuro`, `farol`, `lanterna`, `detalhe`.
   A `detalhe` são os frisos (saia, splitter, difusor), e a cor dela vem do `detalhe` do contrato, como a
-  da pintura. No Elantra o original é vermelho; aqui é azul vivo (`#1463ff`) sobre grafite (`#2a2c31`).
-- **`cores` (modo `cor`):** troca a cor de um material pelo nome, apagado ou aceso. É como o posto ganhou
-  o vermelho e o amarelo da Shell (`#dd1d21`, `#fbce07`) sem tocar no modelo; a marca não aparece, só a paleta.
+  da pintura. No Elantra o original é vermelho; aqui é azul vivo (`#1463ff`) sobre o branco gelo. O grafite
+  foi testado em 13/11/2026 e recusado.
+- **`cores` (modo `cor`):** troca a cor de um material ou de um nó pelo nome (o nó vale mais), apagado ou
+  aceso. Com `{ corte, abaixo, acima }` a peça leva duas cores, divididas por essa altura no espaço dela.
+  É como o posto ganhou a paleta da Shell sem tocar no modelo: quase todo branco, as bombas e o LED
+  vermelhos (`#dd1d21`), e a cobertura amarela (`#fbce07`) no relevo de baixo e branca no de cima. A marca
+  não aparece, só a paleta.
 - **`textura` / `neon`:** mantêm o mapa de origem (o `neon` como emissivo), **um material por atlas**
   (`textura_<n>`, `neon_<n>`). Valem por material, mesmo num carro em `fatias`: as rodas, os
   acabamentos e as luzes do Elantra são assim.

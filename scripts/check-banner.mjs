@@ -276,6 +276,8 @@ await secao('contrato', async (teste) => {
     assert.deepEqual(validarContrato(c), []);
     assert.ok(validarContrato({ ...c, cores: { Body: 'vermelho' } }).some((e) => e.includes('cores.Body')));
     assert.ok(validarContrato({ ...c, detalhe: 'azul' }).some((e) => e.includes('detalhe')));
+    assert.deepEqual(validarContrato({ ...c, cores: { Laje: { corte: 0, abaixo: '#ffffff', acima: '#000000' } } }), []);
+    assert.ok(validarContrato({ ...c, cores: { Laje: { corte: 0, abaixo: '#ffffff' } } }).some((e) => e.includes('cores.Laje')));
   });
 
   teste('fatiaDe: porMalha vale mais que porMaterial, e sem mapa é null', () => {
@@ -533,6 +535,22 @@ await secao('pipeline', async (teste) => {
     };
     assert.deepEqual(cor('cor'), [1, 1, 0]);
     assert.deepEqual(cor('aceso'), [0, 1, 0]);
+  });
+
+  teste('modo cor: `cores` por nó vale mais que por material, e corta a cor pela altura', async () => {
+    const doc = new Document();
+    const parede = doc.createMaterial('Parede').setBaseColorFactor([1, 0, 0, 1]);
+    caixa(doc, 'Casa', parede, [8, 4, 12], [0, 2, 0]);
+    caixa(doc, 'Laje', parede, [9, 2, 13], [0, 5, 0]);
+    const c = { ...contratoCarro(), tipo: 'cenario', modo: 'cor', remover: [], ajuste: { comprimento: 13 }, ancoras: {}, pintura: undefined };
+    delete c.mapa;
+    c.cores = { Parede: '#ffffff', Laje: { corte: 5, abaixo: '#ffff00', acima: '#0000ff' } };
+    const { doc: pronto } = await idaEVolta(await processar(doc, c));
+    const q = pronto.getRoot().listMeshes().flatMap((m) => m.listPrimitives())[0];
+    const vistas = new Set();
+    const a = q.getAttribute('COLOR_0');
+    for (let i = 0; i < a.getCount(); i++) vistas.add(a.getElement(i, []).slice(0, 3).map((v) => Math.round(v)).join(''));
+    assert.deepEqual([...vistas].sort(), ['001', '110', '111']);
   });
 
   teste('detalhe: a fatia dos frisos, com a cor nos extras', async () => {

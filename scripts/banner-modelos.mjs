@@ -143,11 +143,16 @@ export async function processar(doc, contrato) {
       }
       if (fatia === 'cor' || fatia === 'esmalte' || fatia === 'aceso') {
         // a cor do material vai para o vértice: dezenas de materiais chapados viram uma primitiva
-        const trocada = contrato.cores?.[nomeMaterial];
-        const [r, g, b] = trocada ? linear(trocada) : fatia === 'aceso' && emissivo ? origem.getEmissiveFactor() : origem.getBaseColorFactor();
-        const n = prim.getAttribute('POSITION').getCount();
+        // o nó vale mais que o material; com `corte`, a peça leva uma cor abaixo e outra acima dessa altura
+        const trocada = contrato.cores?.[no.getName()] ?? contrato.cores?.[nomeMaterial];
+        const deOrigem = fatia === 'aceso' && emissivo ? origem.getEmissiveFactor() : origem.getBaseColorFactor();
+        const pos = prim.getAttribute('POSITION');
+        const n = pos.getCount();
         const cores = new Float32Array(n * 3);
-        for (let i = 0; i < n; i++) cores.set([r, g, b], i * 3);
+        for (let i = 0; i < n; i++) {
+          const hex = typeof trocada === 'object' ? (pos.getElement(i, [])[1] < trocada.corte ? trocada.abaixo : trocada.acima) : trocada;
+          cores.set(hex ? linear(hex) : deOrigem.slice(0, 3), i * 3);
+        }
         prim.setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(cores).setBuffer(raiz.listBuffers()[0]));
         vestir(prim, origem, material(fatia, (m) => m));
         continue;

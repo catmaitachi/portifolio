@@ -46,7 +46,7 @@ const LINHA_LONGE = PALCO.estrada.longe + 0.25;
 const EIXO = PALCO.estrada.longe + 3.6;
 
 /** a cor do neon do posto, para os brilhos e a luz que ele joga no chão */
-const NEON = '#ffc928';
+const NEON = '#ff4a3d';
 
 /** o ruído dos shaders do chão e do asfalto, e a atenuação que o apaga antes de virar chuvisco ao longe */
 const RUIDO = /* glsl */ `

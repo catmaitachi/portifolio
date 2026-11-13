@@ -85,16 +85,21 @@
     }
   },
   "cores": {
-    "Material.006": "#fbce07",
+    "Material.006": "#f2efe8",
+    "Material.003": "#f2efe8",
+    "Material.008": "#f2efe8",
+    "Material.005": "#f2efe8",
+    "Object_76": {
+      "corte": -0.03,
+      "abaixo": "#fbce07",
+      "acima": "#f2efe8"
+    },
     "Material.007": "#dd1d21",
     "Material.058": "#dd1d21",
     "Material.019": "#dd1d21",
     "Material.024": "#dd1d21",
-    "Material.005": "#fbce07",
-    "Material.008": "#fbce07",
-    "Material.003": "#fbce07",
-    "Material.015": "#fbce07",
-    "Material.013": "#ffe9a8",
-    "Material.060": "#dd1d21"
+    "Material.015": "#dd1d21",
+    "Material.060": "#dd1d21",
+    "Material.013": "#ffe9a8"
   }
 }

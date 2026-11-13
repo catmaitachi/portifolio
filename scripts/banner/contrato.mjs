@@ -47,9 +47,13 @@ export function validarContrato(c) {
     erros.push('remover: tem que ser uma lista de nomes de nó, malha ou material (com * no fim, um prefixo)');
   }
 
-  // `cores` troca a cor de um material no modo cor; `detalhe` é a cor da fatia de mesmo nome
+  // `cores` troca a cor de um material ou de um nó no modo cor (com `corte`, uma cor abaixo e outra acima
+  // dessa altura, no espaço da peça); `detalhe` é a cor da fatia de mesmo nome
   for (const [nome, cor] of Object.entries(c.cores ?? {})) {
-    if (!ehCor(cor)) erros.push(`cores.${nome}: tem que ser #rrggbb`);
+    const corte = typeof cor === 'object' && cor !== null;
+    if (corte ? !(Number.isFinite(cor.corte) && ehCor(cor.abaixo) && ehCor(cor.acima)) : !ehCor(cor)) {
+      erros.push(`cores.${nome}: tem que ser #rrggbb, ou { corte, abaixo, acima }`);
+    }
   }
   if (c.detalhe !== undefined && !ehCor(c.detalhe)) erros.push('detalhe: tem que ser #rrggbb');
 
