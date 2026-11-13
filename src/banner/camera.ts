@@ -12,11 +12,11 @@ export interface Enquadramento {
   fov: number;
 }
 
-/** proporção ≥ 16/9: o carro nos 45% de baixo, o canto de cima à esquerda livre */
-export const PAISAGEM: Enquadramento = { posicao: [6.5, 1.5, 14.5], alvo: [1.21, 2.32, 0], fov: 29 };
+/** proporção ≥ 16/9: o carro no centro, nos 45% de baixo; o canto de cima à esquerda livre */
+export const PAISAGEM: Enquadramento = { posicao: [6.5, 1.5, 14.5], alvo: [0, 1.92, 0], fov: 25 };
 
-/** proporção ≤ 9/16: os 40% de cima livres */
-export const RETRATO: Enquadramento = { posicao: [6.5, 1.5, 13], alvo: [1.82, 2.81, 0], fov: 68 };
+/** proporção ≤ 9/16: o carro no centro, e os 40% de cima livres (o posto não cabe nesta largura) */
+export const RETRATO: Enquadramento = { posicao: [6.5, 1.5, 13], alvo: [0, 2.72, 0], fov: 60 };
 
 const LN_RETRATO = Math.log(9 / 16);
 const LN_PAISAGEM = Math.log(16 / 9);
@@ -43,7 +43,7 @@ export function enquadrar(aspecto: number): Enquadramento {
 export const PALCO = {
   /** `giro` em radianos em torno de Y: a frente do modelo (+Z) vai para −X */
   carro: { posicao: [0, 0, 0] as [number, number, number], giro: -Math.PI / 2 },
-  posto: { posicao: [10.9, 0, -7] as [number, number, number], giro: 0 },
+  posto: { posicao: [9.9, 0, -7] as [number, number, number], giro: 0 },
   /**
    * As bordas do asfalto, em z: as duas faixas e o acostamento pavimentado de cá, que
    * passa por baixo da câmera. O pé do quadro é sempre asfalto, nos dois enquadramentos,

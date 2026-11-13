@@ -38,8 +38,8 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
   animar esse dado.
 - **Três componentes independentes**, controlados pelo motor: céu, cenário e carro. O personagem é o
   quarto e entra na rodada 2.
-- **O carro é intercambiável por contrato.** O primeiro é o Porsche 911 (930), e o Lexus IS300 prova a
-  troca.
+- **O carro é intercambiável por contrato.** O primeiro é o Hyundai Elantra N 2024, escolhido pelo Lucas.
+  A troca fica provada quando entrar um segundo carro.
 - **O motor não conhece React.** Ele expõe `criarBanner(canvas, opções) → { destruir }`, para entrar
   depois numa ponte como o `SpaceCanvas`.
 
@@ -100,7 +100,8 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
     `primitivas`).
 - **Fatias:**
   - Os carros têm `pintura`, `vidro`, `pneu`, `roda`, `cromo`, `escuro`, `farol` e `lanterna`.
-  - `textura` mantém o mapa de cor original sob o toon, para atlas como o do Lexus e o do posto.
+  - `textura` mantém o mapa de cor original sob o toon, para atlas como o das rodas do Elantra e o do posto.
+    Vale por material, mesmo num carro em `fatias`.
   - `neon` usa o mapa como emissivo.
   - Mapas de normal, rugosidade e metal sempre saem.
 - **O script `scripts/banner-modelos.mjs`** usa `@gltf-transform/core`, `functions` e `extensions`. Por
@@ -123,11 +124,12 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
   `lanterna_d`.
 - **Troca de carro:** é preciso um contrato, rodar `npm run banner:modelos` e uma linha em `CARROS`. O
   código da cena não muda.
-- **Modelos desta rodada** (todos CC-BY):
-  - [Porsche 911 (930) Turbo 1975](https://sketchfab.com/3d-models/none-de1ffd344c41481892511f7fd332c136):
-    Lexyc16, 61k faces, 13 materiais, `fatias`;
-  - [Lexus IS300 (2003)](https://sketchfab.com/3d-models/none-5cb4c8e258854fdb86082247e488acb8):
-    thcyrax, 4k faces, 1 material e 1 textura. Fica em `textura` se for uma malha só;
+- **Modelos desta rodada:**
+  - [2024 Hyundai Elantra N](https://sketchfab.com/3d-models/2024-hyundai-elantra-n-4ba1b1b0eb844e318cc708ada1f2f51f):
+    Ddiaz Design, 258k faces, 26 materiais. Sai sem interior nem motor, com a pintura, o vidro e as
+    partes escuras em `fatias`, e as rodas, os acabamentos e as luzes com o mapa de origem.
+    **A licença é CC BY-NC-SA 4.0, e não CC-BY**: uso não comercial, e o `.glb` modificado leva a mesma
+    licença. É uma exceção à regra dos modelos, e publicar com ele é decisão do Lucas;
   - [Old Gas Station](https://sketchfab.com/3d-models/none-e1d067211c8a4226b2393de0db8dad36):
     CGMeller, 27k faces, 4 materiais em atlas, `textura` mais `neon`, sem o pedaço de estrada.
 
@@ -172,9 +174,9 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
 ### Câmera
 - **Dois enquadramentos**, `PAISAGEM` (proporção ≥ 16/9) e `RETRATO` (≤ 9/16), interpolados pelo log da
   proporção.
-  - Na paisagem, o carro fica nos 45% de baixo. O posto, de perto, sobe além disso, mas só na borda
-    direita. O canto de cima à esquerda (45% da largura × 40% da altura) fica livre para o texto.
-  - No retrato, os 40% de cima ficam livres.
+  - Na paisagem, o carro fica no centro, nos 45% de baixo. O posto, de perto, sobe além disso, mas só
+    na borda direita. O canto de cima à esquerda (45% da largura × 40% da altura) fica livre para o texto.
+  - No retrato, o carro fica no centro e os 40% de cima ficam livres. O posto não cabe nessa largura.
   - Os números saem de um esboço com caixas, aprovado pelo Lucas.
 - **Parallax:**
   - É **só translação**: a posição e o alvo andam juntos, e a orientação não muda.
@@ -248,8 +250,7 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
 - **A estrada no primeiro plano**, com o carro no acostamento oposto. Para a câmera ver o lado do
   motorista, numa estrada americana, a estrada tem que passar entre os dois. O tracejado no chão, como na
   referência 2, também ajuda a composição.
-- **A cor do 911 é creme ou branco gelo**, que pega o laranja do clarão. O cinza do modelo some no
-  crepúsculo.
+- **A cor do carro é branco gelo**, que pega o laranja do clarão. O cinza do modelo some no crepúsculo.
 - **O parallax é só no desktop.**
 - **Sem grão e sem pós-processamento** nesta rodada.
 - **O posto mantém a textura original sob o toon**, porque ele é um atlas e as cores chapadas
@@ -267,7 +268,8 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
 
 - **Composição:** `/banner/` em 1440×900 e em 390×844 aprovado pelo Lucas ao lado das referências, com a
   área do texto livre.
-- **Troca:** `?carro=lexus-is300` troca o carro sem mudar o código da cena, e os brilhos caem nos faróis.
+- **Troca:** um segundo id em `?carro=` troca o carro sem mudar o código da cena, e os brilhos caem nos
+  faróis. Com um carro só, o que está provado é que um id desconhecido cai no padrão.
 - **Orçamento:** no `?debug`, no máximo 50 calls e 250k triângulos. Os modelos somam no máximo 3 MB, e o
   tamanho do chunk fica anotado.
 - **Velocidade:**
