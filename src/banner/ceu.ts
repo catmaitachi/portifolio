@@ -199,7 +199,7 @@ function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
           // só a névoa da faixa vai para a textura, que é ampliada na tela e aguenta porque é macia.
           // As estrelas são pontos de verdade (Points), nítidos em qualquer resolução.
           // a potência apaga o halo largo e deixa só o miolo: em volta dele o céu fica preto
-          float aVia = clamp(pow(brilhoVia, 1.7) * 0.24 * uVia * smoothstep(0.02, 0.2, elev), 0.0, 1.0);
+          float aVia = clamp(pow(brilhoVia, 1.7) * 0.028 * uVia * smoothstep(0.02, 0.2, elev), 0.0, 1.0);
 
           // as nuvens passam na frente dos cirros, e os dois na frente da Via Láctea
           float aNuvem = aCumulo + aCirro * (1.0 - aCumulo);
@@ -319,7 +319,7 @@ export function Ceu(): Componente {
       const lado = normal.clone().cross(eixo);
       const d = new Vector3();
       for (let i = 0; i < ESTRELAS; i++) {
-        if (Math.random() < hora.viaLactea * 0.6) {
+        if (Math.random() < hora.viaLactea * 0.4) {
           // de noite, a maior parte das estrelas mora na faixa da Via Láctea, mais densas no meio dela
           const lon = -0.4 + Math.random() * 1.9;
           const lat = (Math.random() + Math.random() + Math.random() - 1.5) * 0.11;
