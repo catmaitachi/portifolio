@@ -7,11 +7,13 @@ import { AmbientLight, DirectionalLight, PerspectiveCamera, Scene, SRGBColorSpac
 import { enquadrar } from './camera';
 import { CREPUSCULO } from './hora';
 import { NIVEIS, iniciarRegua, julgarJanela, type Nivel } from './regua';
-import type { Componente, Contexto } from './tipos';
+import type { Componente, Contexto, Credito } from './tipos';
 
 export interface OpcoesBanner {
   reduzido?: boolean;
   debug?: boolean;
+  /** chamado uma vez por modelo carregado, com o crédito dele */
+  aoCreditar?(credito: Credito): void;
 }
 
 export interface Banner {
@@ -94,7 +96,18 @@ export async function criarBanner(
   luz.position.set(...hora.luz.direcao);
   cena.add(luz, new AmbientLight(hora.ambiente.cor, hora.ambiente.forca));
 
-  const ctx: Contexto = { renderer, hora, ajustes: NIVEIS[salvo ?? 'medio'], reduzido, debug };
+  const ctx: Contexto = {
+    renderer,
+    hora,
+    ajustes: NIVEIS[salvo ?? 'medio'],
+    reduzido,
+    debug,
+    creditar(extras) {
+      const c = (extras as { credito?: Partial<Credito> } | undefined)?.credito;
+      if (c?.titulo && c.autor && c.url && c.licenca) opcoes.aoCreditar?.(c as Credito);
+      else console.warn('banner: modelo sem crédito em asset.extras');
+    },
+  };
 
   let vivo = true;
   let perdido = false;

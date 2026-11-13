@@ -5,6 +5,7 @@
 import {
   BackSide,
   BufferAttribute,
+  BufferGeometry,
   Color,
   DataTexture,
   Mesh,
@@ -95,7 +96,10 @@ function normaisSuaves(alvo: Mesh): BufferAttribute {
  * (que põe uma escala na matriz do nó).
  */
 export function contorno(alvo: Mesh, cor: string): Mesh {
-  const geometria = alvo.geometry.clone();
+  // divide a posição e os índices com o alvo: o casco só acrescenta as normais suaves
+  const geometria = new BufferGeometry();
+  geometria.setAttribute('position', alvo.geometry.getAttribute('position'));
+  geometria.setIndex(alvo.geometry.getIndex());
   geometria.setAttribute('normalSuave', normaisSuaves(alvo));
   const material = new ShaderMaterial({
     side: BackSide,

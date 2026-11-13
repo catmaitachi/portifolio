@@ -3,6 +3,14 @@ import type { Scene, WebGLRenderer } from 'three';
 import type { Hora } from './hora';
 import type { Ajustes } from './regua';
 
+/** o crédito de um modelo, como o pipeline grava em `asset.extras.credito` */
+export interface Credito {
+  titulo: string;
+  autor: string;
+  url: string;
+  licenca: string;
+}
+
 export interface Contexto {
   renderer: WebGLRenderer;
   hora: Hora;
@@ -10,6 +18,8 @@ export interface Contexto {
   ajustes: Ajustes;
   reduzido: boolean;
   debug: boolean;
+  /** quem carrega um modelo entrega os `asset.extras` dele: o crédito vai para o rodapé da página */
+  creditar(extras: unknown): void;
 }
 
 export interface Componente {
