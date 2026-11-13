@@ -100,6 +100,7 @@ export function Carro(url: string): Componente {
             }
           }
           toon.name = fatia;
+          toon.side = origem.side;
           feitos.set(fatia, toon);
           descartaveis.push(toon);
           if (origem.map) descartaveis.push(origem.map);
@@ -143,20 +144,15 @@ export function Carro(url: string): Componente {
           farol.add(luz, feixe);
           aceso.push(luz, feixe);
         }
-        const lanterna = ancora(`lanterna_${lado}`);
-        if (lanterna) {
-          const luz = brilho({ cor: LANTERNA, tamanho: 0.42, forca: hora.farois * 0.38 });
-          lanterna.add(luz);
-          aceso.push(luz);
-        }
       }
       // a luz dos faróis no chão, à frente do carro, e a das lanternas atrás
       const clarao = mancha({ cor: FAROL, raio: 1, forca: hora.farois * 0.1, aditiva: true });
       clarao.scale.set(2.8, 5.5, 1);
       clarao.position.set(0, 0.03, 7.4);
-      const rubro = mancha({ cor: LANTERNA, raio: 1, forca: hora.farois * 0.09, aditiva: true });
-      rubro.scale.set(2.4, 1.8, 1);
-      rubro.position.set(0, 0.03, -3.4);
+      const rubro = mancha({ cor: LANTERNA, raio: 1, forca: hora.farois * 0.06, aditiva: true });
+      // colada no para-choque: mais longe, lia como uma bola de luz solta atrás do carro
+      rubro.scale.set(1.7, 0.9, 1);
+      rubro.position.set(0, 0.03, -2.75);
       grupo.add(clarao, rubro);
       aceso.push(clarao, rubro);
       for (const o of aceso) {

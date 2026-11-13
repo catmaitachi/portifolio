@@ -64,12 +64,12 @@ export const CREPUSCULO: Hora = {
  */
 export const NOITE: Hora = {
   ceu: [
-    { altura: 0, cor: '#1b1522' },
-    { altura: 0.12, cor: '#0c0c17' },
-    { altura: 0.45, cor: '#05060c' },
-    { altura: 1, cor: '#020205' },
+    { altura: 0, cor: '#0c0a11' },
+    { altura: 0.1, cor: '#050509' },
+    { altura: 0.4, cor: '#020204' },
+    { altura: 1, cor: '#000001' },
   ],
-  clarao: { cor: '#6b4257', azimute: 1.2, forca: 0.3 },
+  clarao: { cor: '#6b4257', azimute: 1.2, forca: 0.1 },
   estrelas: 1,
   luz: { cor: '#ff9bd6', forca: 1.5, direcao: [0.8, 0.38, -0.35] },
   ambiente: { cor: '#232c4f', forca: 0.45 },
@@ -77,7 +77,8 @@ export const NOITE: Hora = {
   farois: 1.4,
   contorno: '#05050a',
   asfalto: '#0c0c12',
-  nuvens: 0.1,
+  // sem nuvens: translúcidas na frente da Via Láctea, elas liam como uma camada errada
+  nuvens: 0,
   viaLactea: 1,
   cadentes: 7,
 };

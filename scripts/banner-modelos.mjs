@@ -100,6 +100,11 @@ export async function processar(doc, contrato) {
     if (!fatias.has(nome)) fatias.set(nome, montar(doc.createMaterial(nome)));
     return fatias.get(nome);
   };
+  // um material de duas faces (um teto de chapa fina, visto por baixo) continua de duas faces na fatia
+  const vestir = (prim, origem, fatia) => {
+    if (origem?.getDoubleSided()) fatia.setDoubleSided(true);
+    prim.setMaterial(fatia);
+  };
   for (const no of raiz.listNodes()) {
     const malha = no.getMesh();
     if (!malha) continue;
@@ -122,11 +127,11 @@ export async function processar(doc, contrato) {
         const cores = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) cores.set([r, g, b], i * 3);
         prim.setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(cores).setBuffer(raiz.listBuffers()[0]));
-        prim.setMaterial(material(fatia, (m) => m));
+        vestir(prim, origem, material(fatia, (m) => m));
         continue;
       }
       if (fatia !== 'textura' && fatia !== 'neon') {
-        prim.setMaterial(material(fatia, (m) => m));
+        vestir(prim, origem, material(fatia, (m) => m));
         continue;
       }
       // um material por atlas de origem: juntar atlas diferentes embaralharia as UVs
@@ -138,7 +143,9 @@ export async function processar(doc, contrato) {
       }
       const numero = numeros[fatia];
       if (!numero.has(mapa)) numero.set(mapa, numero.size);
-      prim.setMaterial(
+      vestir(
+        prim,
+        origem,
         material(`${fatia}_${numero.get(mapa)}`, (m) =>
           fatia === 'neon'
             ? m.setBaseColorTexture(cor ?? mapa).setEmissiveTexture(mapa).setEmissiveFactor([1, 1, 1])

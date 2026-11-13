@@ -407,11 +407,16 @@ export function Cenario(urlPosto: string): Componente {
             // alguns trechos do tubo de neon (o que é magenta, e não as vidraças) estão falhando:
             // uns piscam de vez em quando, outros já morreram
             float tubo = step(vColor.g, 0.45);
-            float celula = fract(sin(dot(floor(vMundoNeon * 0.9), vec3(12.99, 78.23, 37.72))) * 43758.5453);
-            float relogio = uTempo * (2.0 + celula * 7.0) + celula * 50.0;
-            float pisca = step(0.3, fract(sin(floor(relogio)) * 43758.5453));
-            float falha = step(0.87, celula) * tubo;
-            float vivo = mix(1.0, pisca * step(celula, 0.97) * 0.92 + 0.06, falha);
+            // trechos longos (3 m), e poucos: um tubo de neon falha inteiro, e não aos pedacinhos
+            float celula = fract(sin(dot(floor(vMundoNeon * 0.33), vec3(12.99, 78.23, 37.72))) * 43758.5453);
+            float falha = step(0.9, celula) * tubo;
+            // quase sempre aceso. De vez em quando (uma janela de 3 s a cada meio minuto, mais ou menos)
+            // o trecho engasga: treme depressa, sem apagar de todo, e volta
+            float janela = floor(uTempo / 3.0 + celula * 20.0);
+            float engasga = step(0.9, fract(sin(janela * 91.7 + celula * 13.0) * 43758.5453));
+            float treme = 0.45 + 0.55 * step(0.45, fract(sin(floor(uTempo * 22.0) * 37.1 + celula * 7.0) * 43758.5453));
+            float zumbido = 0.97 + 0.03 * sin(uTempo * 50.0 + celula * 40.0);
+            float vivo = mix(1.0, mix(zumbido, treme, engasga), falha);
             totalEmissiveRadiance *= vColor.rgb * vivo * uNeon;`,
           );
       };
@@ -423,6 +428,8 @@ export function Cenario(urlPosto: string): Componente {
         if (!m.isMesh) return;
         const origem = m.material as Material;
         m.material = origem.name === 'aceso' ? aceso : origem.name === 'esmalte' ? esmalte : fosco;
+        // as chapas finas do posto (o teto da cobertura) são de duas faces
+        m.material.side = origem.side;
         origem.dispose();
         descartaveis.push(m.geometry);
       });

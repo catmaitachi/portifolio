@@ -398,6 +398,14 @@ await secao('pipeline', async (teste) => {
     assert.deepEqual(caminhosDeFora(gltf), ['../../.ssh/id_rsa', '/etc/passwd', 'file:///etc/hosts', 'textures/%2e%2e/x.png']);
   });
 
+  teste('a fatia herda as duas faces do material de origem', async () => {
+    const doc = carroSintetico();
+    doc.getRoot().listMaterials().find((m) => m.getName() === 'Glass').setDoubleSided(true);
+    const pronto = await processar(doc, contratoCarro());
+    const lados = Object.fromEntries(pronto.getRoot().listMaterials().map((m) => [m.getName(), m.getDoubleSided()]));
+    assert.deepEqual(lados, { pintura: false, vidro: true, roda: false });
+  });
+
   teste('material sem mapa falha, com o nome dele', async () => {
     const c = contratoCarro();
     delete c.mapa.porMaterial.Glass;

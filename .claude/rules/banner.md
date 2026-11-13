@@ -69,7 +69,7 @@ A cena lê o `.glb` sem conhecer o modelo: os materiais vêm com o **nome da fat
 - **Convenção:** frente em +Z, topo em +Y, lado esquerdo (motorista) em +X, em metros, origem no chão.
 - **`--nomes <arquivo.gltf>`** lista materiais e malhas de um original, para escrever o contrato.
 
-Seis coisas no pipeline custaram uma tentativa cada:
+Sete coisas no pipeline custaram uma tentativa cada:
 
 - **os materiais de origem saem antes do `dedup`**, e ele roda com `keepUniqueNames`: as fatias são
   iguais a menos do nome, e eram fundidas de volta no material original;
@@ -80,6 +80,8 @@ Seis coisas no pipeline custaram uma tentativa cada:
 - **a simplificação é peça por peça e antes do `join`.** O erro tolerado é medido no tamanho da peça.
   Depois de juntar ele era medido no posto inteiro (20 cm em 20 m), e as colunas da cobertura viraram
   lascas e os pneus, octógonos;
+- **a fatia herda as duas faces do material de origem** (`doubleSided`), e a cena copia o `side`. Sem
+  isso o teto da cobertura do posto, que é chapa fina, sumia visto de baixo;
 - **as âncoras entram por último**, depois do `prune`, que apagaria nós vazios;
 - **o `.gltf` não pode apontar para fora da pasta dele** (`caminhosDeFora`). A leitura segue os caminhos
   sem conferir, e um original malicioso embutiria no `.glb` publicado um arquivo qualquer da máquina.
@@ -119,20 +121,25 @@ Esses números foram aprovados pelo Lucas em seis voltas. Não mexer sem ele.
 `?hora=noite` troca o crepúsculo pela `NOITE`; qualquer outro valor fica no crepúsculo. A `Hora` é um
 dado, e quem a recebe é o `criarBanner` (`opcoes.hora`).
 
-- **A noite é quase preta**, com a **Via Láctea** pintada na mesma textura das nuvens (a faixa, o miolo
-  quente, as veias de poeira e o pó de estrelas) e três **estrelas cadentes**, cada uma com o seu ritmo.
+- **A noite é preto profundo**, com a **Via Láctea** e três **estrelas cadentes**, cada uma com o seu
+  ritmo. Só a névoa da faixa vai para a textura (ela é ampliada na tela, e o que é macio aguenta); as
+  estrelas são `Points`, nítidos em qualquer resolução, e de noite 60% deles moram na faixa. O pó de
+  estrelas pintado na textura foi recusado: saía borrado.
 - Sem sol, **quem ilumina o carro é o posto**: a luz direcional da noite vem de trás e da direita, na cor
   do neon.
-- As nuvens quase somem (`nuvens: 0.1`), e as estrelas aparecem desde perto do horizonte.
+- **Sem nuvens** (`nuvens: 0`): translúcidas na frente da Via Láctea, elas liam como uma camada errada.
+  As estrelas aparecem desde perto do horizonte.
 
 ### O que se mexe
 
 Tudo é animado no shader, sem alocação por quadro, e para com movimento reduzido.
 
+- As lanternas não têm brilho solto (a bola de luz foi recusada): quem as acende é o atlas das luzes.
 - **Fumaça do escapamento**, mínima, nas âncoras opcionais `escape_e` e `escape_d` do contrato.
 - **Poeira no facho**: pontos que o vento leva de lado e que só brilham dentro de um dos dois fachos.
-- **O neon do posto falha**: alguns trechos do tubo magenta piscam de vez em quando, e outros já
-  morreram. As vidraças não piscam.
+- **O neon do posto falha**: poucos trechos longos do tubo magenta engasgam de vez em quando (tremem
+  depressa, sem apagar, e voltam). A primeira versão piscava em cubinhos, com trechos mortos, e foi
+  recusada por parecer artificial. As vidraças não piscam.
 - O tremor do motor (até 2 mm), a cintilação das estrelas e as estrelas cadentes.
 
 ### A régua e o orçamento
