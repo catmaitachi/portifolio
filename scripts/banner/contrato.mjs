@@ -6,16 +6,20 @@
  * Puro, sem dependência: é lido pelo `banner-modelos.mjs` e pelo `check-banner.mjs`.
  */
 
-/** As oito primeiras são as fatias de um carro; `textura` e `neon` mantêm o mapa de origem. */
-export const FATIAS = ['pintura', 'vidro', 'pneu', 'roda', 'cromo', 'escuro', 'farol', 'lanterna', 'textura', 'neon'];
+/**
+ * As oito primeiras são as fatias de um carro; `textura` e `neon` mantêm o mapa de origem;
+ * `cor` e `aceso` levam a cor de cada material para o vértice (um modelo de dezenas de
+ * materiais chapados vira duas primitivas).
+ */
+export const FATIAS = ['pintura', 'vidro', 'pneu', 'roda', 'cromo', 'escuro', 'farol', 'lanterna', 'textura', 'neon', 'cor', 'aceso'];
 
 const FATIAS_CARRO = FATIAS.slice(0, 8);
 
 export const ANCORAS_CARRO = ['encosto', 'farol_e', 'farol_d', 'lanterna_e', 'lanterna_d'];
 
-/** O nome de um material no `.glb` pronto: uma fatia de carro, ou `textura_<n>` / `neon_<n>` (um por atlas). */
+/** O nome de um material no `.glb` pronto: uma fatia de carro, `textura_<n>` / `neon_<n>` (um por atlas), `cor` ou `aceso`. */
 export function nomeValido(nome) {
-  return FATIAS_CARRO.includes(nome) || /^(textura|neon)_\d+$/.test(nome);
+  return FATIAS_CARRO.includes(nome) || nome === 'cor' || nome === 'aceso' || /^(textura|neon)_\d+$/.test(nome);
 }
 
 const ehTrio = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n));
@@ -28,14 +32,15 @@ export function validarContrato(c) {
   if (!ehTexto(c.id)) erros.push('id: falta');
   if (c.tipo !== 'carro' && c.tipo !== 'cenario') erros.push(`tipo: "${c.tipo}" não é carro nem cenario`);
   if (!ehTexto(c.origem)) erros.push('origem: falta');
-  if (c.modo !== 'fatias' && c.modo !== 'textura') erros.push(`modo: "${c.modo}" não é fatias nem textura`);
+  if (!['fatias', 'textura', 'cor'].includes(c.modo)) erros.push(`modo: "${c.modo}" não é fatias, textura nem cor`);
 
   for (const grupo of ['porMaterial', 'porMalha']) {
     for (const [nome, fatia] of Object.entries(c.mapa?.[grupo] ?? {})) {
       if (!FATIAS.includes(fatia)) erros.push(`mapa.${grupo}.${nome}: a fatia "${fatia}" não existe`);
     }
   }
-  if (!c.mapa?.porMaterial && !c.mapa?.porMalha) erros.push('mapa: falta porMaterial ou porMalha');
+  // no modo cor o que não tem mapa vira `cor` (ou `aceso`, se o material é emissivo)
+  if (c.modo !== 'cor' && !c.mapa?.porMaterial && !c.mapa?.porMalha) erros.push('mapa: falta porMaterial ou porMalha');
 
   if (c.remover !== undefined && !(Array.isArray(c.remover) && c.remover.every(ehTexto))) {
     erros.push('remover: tem que ser uma lista de nomes de nó, malha ou material (com * no fim, um prefixo)');

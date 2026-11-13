@@ -242,6 +242,12 @@ await secao('contrato', async (teste) => {
     assert.deepEqual(validarContrato(c), []);
   });
 
+  teste('modo cor não precisa de mapa', () => {
+    const c = { ...carro(), tipo: 'cenario', modo: 'cor', ancoras: {} };
+    delete c.mapa;
+    assert.deepEqual(validarContrato(c), []);
+  });
+
   teste('fatiaDe: porMalha vale mais que porMaterial, e sem mapa é null', () => {
     const c = carro();
     assert.equal(fatiaDe(c, { material: 'Body', malha: 'Wheel_FL' }), 'roda');
@@ -249,8 +255,8 @@ await secao('contrato', async (teste) => {
     assert.equal(fatiaDe(c, { material: 'Sem', malha: 'Mapa' }), null);
   });
 
-  teste('nomeValido: as fatias de carro e textura_<n> / neon_<n>', () => {
-    for (const n of ['pintura', 'lanterna', 'textura_0', 'neon_12']) assert.ok(nomeValido(n), n);
+  teste('nomeValido: as fatias de carro, textura_<n> / neon_<n>, e cor / aceso', () => {
+    for (const n of ['pintura', 'lanterna', 'textura_0', 'neon_12', 'cor', 'aceso']) assert.ok(nomeValido(n), n);
     for (const n of ['chrome', 'textura', 'neon', 'textura_a', 'Material.001']) assert.ok(!nomeValido(n), n);
   });
 });
@@ -419,6 +425,31 @@ await secao('pipeline', async (teste) => {
     const c = contratoCarro();
     c.orcamento.triangulos = 20;
     await assert.rejects(processar(carroSintetico(), c), /triângulos/);
+  });
+
+  teste('modo cor: a cor de cada material vai para o vértice, e os emissivos para aceso', async () => {
+    const doc = new Document();
+    const vermelho = doc.createMaterial('Parede').setBaseColorFactor([1, 0, 0, 1]);
+    const azul = doc.createMaterial('Teto').setBaseColorFactor([0, 0, 1, 1]);
+    const tubo = doc.createMaterial('Tubo').setEmissiveFactor([1, 0.2, 1]);
+    caixa(doc, 'Casa', vermelho, [8, 4, 12], [0, 2, 0]);
+    caixa(doc, 'Laje', azul, [9, 0.3, 13], [0, 4.2, 0]);
+    caixa(doc, 'Neon', tubo, [9, 0.1, 0.1], [0, 4.5, 6]);
+    const c = { ...contratoCarro(), tipo: 'cenario', modo: 'cor', remover: [], ajuste: { comprimento: 13 }, ancoras: {}, pintura: undefined };
+    delete c.mapa;
+    c.orcamento = { triangulos: 1000, bytes: 100000, primitivas: 2 };
+    const { doc: pronto } = await idaEVolta(await processar(doc, c));
+    const prims = pronto.getRoot().listMeshes().flatMap((m) => m.listPrimitives());
+    const porNome = Object.fromEntries(prims.map((q) => [q.getMaterial().getName(), q]));
+    assert.deepEqual(Object.keys(porNome).sort(), ['aceso', 'cor']);
+    const cores = (q) => {
+      const a = q.getAttribute('COLOR_0');
+      const vistas = new Set();
+      for (let i = 0; i < a.getCount(); i++) vistas.add(a.getElement(i, []).slice(0, 3).map((v) => Math.round(v * 10) / 10).join(','));
+      return [...vistas].sort();
+    };
+    assert.deepEqual(cores(porNome.cor), ['0,0,1', '1,0,0']);
+    assert.deepEqual(cores(porNome.aceso), ['1,0.2,1']);
   });
 
   teste('textura e neon: um material por atlas de origem, com o mapa certo', async () => {

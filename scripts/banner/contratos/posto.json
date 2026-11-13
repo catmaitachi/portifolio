@@ -1,0 +1,64 @@
+{
+  "id": "posto",
+  "tipo": "cenario",
+  "origem": "assets-src/posto/scene.gltf",
+  "modo": "cor",
+  "remover": [
+    "Material.069",
+    "Material.055",
+    "Material.016",
+    "Material.042",
+    "Material.014",
+    "Material.052",
+    "Material.047",
+    "Material.057",
+    "Material.053",
+    "Material.032",
+    "Material.017",
+    "Material.028",
+    "Material.070",
+    "Material.067",
+    "Material.071",
+    "Material",
+    "Material.025",
+    "Material.034",
+    "Material.026",
+    "Material.002"
+  ],
+  "ajuste": {
+    "rotacao": [
+      0,
+      0,
+      0
+    ],
+    "comprimento": 14
+  },
+  "ancoras": {
+    "brilho_1": [
+      -6.6,
+      4.2,
+      1.4
+    ],
+    "brilho_2": [
+      -6.6,
+      4.2,
+      -3.5
+    ],
+    "chao": [
+      -8.6,
+      0,
+      -0.5
+    ]
+  },
+  "credito": {
+    "titulo": "Retro Gas Station",
+    "autor": "DEVIZENCE | ART",
+    "url": "https://sketchfab.com/3d-models/retro-gas-station-55bdaaa124594639871ff1dfe63d155b",
+    "licenca": "CC-BY-NC-4.0"
+  },
+  "orcamento": {
+    "triangulos": 60000,
+    "bytes": 1000000,
+    "primitivas": 2
+  }
+}

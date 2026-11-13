@@ -106,11 +106,23 @@ export async function processar(doc, contrato) {
     for (const prim of malha.listPrimitives()) {
       const origem = prim.getMaterial();
       const nomeMaterial = origem?.getName() ?? '';
+      const emissivo = origem?.getEmissiveFactor().some((v) => v > 0);
       const fatia =
         fatiaDe(contrato, { material: nomeMaterial, malha: no.getName() }) ??
-        fatiaDe(contrato, { material: nomeMaterial, malha: malha.getName() });
+        fatiaDe(contrato, { material: nomeMaterial, malha: malha.getName() }) ??
+        (contrato.modo === 'cor' ? (emissivo ? 'aceso' : 'cor') : null);
       if (!fatia) {
         semMapa.add(`material "${nomeMaterial}" (malha "${malha.getName()}", nó "${no.getName()}")`);
+        continue;
+      }
+      if (fatia === 'cor' || fatia === 'aceso') {
+        // a cor do material vai para o vértice: dezenas de materiais chapados viram uma primitiva
+        const [r, g, b] = fatia === 'aceso' && emissivo ? origem.getEmissiveFactor() : origem.getBaseColorFactor();
+        const n = prim.getAttribute('POSITION').getCount();
+        const cores = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) cores.set([r, g, b], i * 3);
+        prim.setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(cores).setBuffer(raiz.listBuffers()[0]));
+        prim.setMaterial(material(fatia, (m) => m));
         continue;
       }
       if (fatia !== 'textura' && fatia !== 'neon') {
@@ -146,9 +158,15 @@ export async function processar(doc, contrato) {
 
   // 4. tira os atributos que a fatia não usa: sem eles o join junta mais, e o arquivo encolhe
   for (const prim of primitivas(doc)) {
-    const comTextura = /^(textura|neon)_/.test(prim.getMaterial().getName());
+    const nome = prim.getMaterial().getName();
+    const comTextura = /^(textura|neon)_/.test(nome);
+    const comCor = nome === 'cor' || nome === 'aceso';
     for (const semantica of prim.listSemantics()) {
-      const fica = semantica === 'POSITION' || semantica === 'NORMAL' || (comTextura && semantica === 'TEXCOORD_0');
+      const fica =
+        semantica === 'POSITION' ||
+        semantica === 'NORMAL' ||
+        (comTextura && semantica === 'TEXCOORD_0') ||
+        (comCor && semantica === 'COLOR_0');
       if (!fica) prim.setAttribute(semantica, null);
     }
   }
