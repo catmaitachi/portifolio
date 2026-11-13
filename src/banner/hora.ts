@@ -23,6 +23,8 @@ export interface Hora {
   neon: number;
   farois: number;
   contorno: string;
+  /** a cor do asfalto já iluminado: é nela que a página continua, abaixo do banner */
+  asfalto: string;
 }
 
 /**
@@ -43,6 +45,7 @@ export const CREPUSCULO: Hora = {
   neon: 1,
   farois: 1,
   contorno: '#1a1830',
+  asfalto: '#2e2b39',
 };
 
 /** o fundo da página e o que fica na tela quando a cena não sobe */

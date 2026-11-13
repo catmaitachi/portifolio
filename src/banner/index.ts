@@ -89,7 +89,7 @@ export async function criarBanner(
   renderer.setClearColor(hora.ceu[hora.ceu.length - 1].cor);
 
   const cena = new Scene();
-  const camera = new PerspectiveCamera(40, 1, 0.1, 1200);
+  const camera = new PerspectiveCamera(40, 1, 0.5, 1400);
   const luz = new DirectionalLight(hora.luz.cor, hora.luz.forca);
   luz.position.set(...hora.luz.direcao);
   cena.add(luz, new AmbientLight(hora.ambiente.cor, hora.ambiente.forca));
