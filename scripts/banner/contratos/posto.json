@@ -83,5 +83,21 @@
       "Material.001": "esmalte",
       "Material.020": "esmalte"
     }
+  },
+  "cores": {
+    "Material.006": "#d6cfbf",
+    "Material.003": "#d6cfbf",
+    "Material.008": "#d6cfbf",
+    "Material.005": "#d6cfbf",
+    "Material.007": "#1f4fa8",
+    "Object_76": "#1f4fa8",
+    "Material.015": "#ffffff",
+    "Material.043": "#ffe2b0",
+    "Material.044": "#ffe2b0",
+    "Material.022": "#ffe2b0",
+    "Material.013": "#ffe2b0",
+    "Material.012": "#ffe2b0",
+    "Material.040": "#ffe2b0",
+    "Material.023": "#ffe2b0"
   }
 }

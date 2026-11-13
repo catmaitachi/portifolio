@@ -64,8 +64,9 @@ A cena lê o `.glb` sem conhecer o modelo: os materiais vêm com o **nome da fat
   foi testado em 13/11/2026 e recusado.
 - **`cores` (modo `cor`):** troca a cor de um material ou de um nó pelo nome (o nó vale mais), apagado ou
   aceso. Com `{ corte, abaixo, acima }` a peça leva duas cores, divididas por essa altura no espaço dela.
-  Nenhum modelo usa hoje: a paleta da Shell no posto foi testada em 13/11/2026 e recusada, e ele voltou
-  às cores do original.
+  É como o posto ganhou as cores dele sem tocar no modelo: a fachada em branco desgastado (`#d6cfbf`), as
+  coberturas em azul (`#1f4fa8`), as luzes em branco quente (`#ffe2b0`) e o LED em branco puro. As bombas
+  ficam no vermelho do original. A paleta da Shell foi testada em 13/11/2026 e recusada.
 - **`textura` / `neon`:** mantêm o mapa de origem (o `neon` como emissivo), **um material por atlas**
   (`textura_<n>`, `neon_<n>`). Valem por material, mesmo num carro em `fatias`: as rodas, os
   acabamentos e as luzes do Elantra são assim.
@@ -146,7 +147,7 @@ Tudo é animado no shader, sem alocação por quadro, e para com movimento reduz
 - As lanternas não têm brilho solto (a bola de luz foi recusada): quem as acende é o atlas das luzes.
 - **Fumaça do escapamento**, mínima, nas âncoras opcionais `escape_e` e `escape_d` do contrato.
 - **Poeira no facho**: pontos que o vento leva de lado e que só brilham dentro de um dos dois fachos.
-- **O neon do posto falha**: poucos trechos longos do tubo magenta engasgam de vez em quando (tremem
+- **O neon do posto falha**: poucos trechos longos do tubo de LED (o branco puro; as vidraças, de branco quente, não) engasgam de vez em quando (tremem
   depressa, sem apagar, e voltam). A primeira versão piscava em cubinhos, com trechos mortos, e foi
   recusada por parecer artificial. As vidraças não piscam.
 - O tremor do motor (até 2 mm), a cintilação das estrelas e as estrelas cadentes.
