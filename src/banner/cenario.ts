@@ -417,7 +417,7 @@ export function Cenario(urlPosto: string): Componente {
             float treme = 0.45 + 0.55 * step(0.45, fract(sin(floor(uTempo * 22.0) * 37.1 + celula * 7.0) * 43758.5453));
             float zumbido = 0.97 + 0.03 * sin(uTempo * 50.0 + celula * 40.0);
             float vivo = mix(1.0, mix(zumbido, treme, engasga), falha);
-            totalEmissiveRadiance *= vColor.rgb * vivo * uNeon;`,
+            totalEmissiveRadiance *= vColor.rgb * vivo * uNeon * 0.62;`,
           );
       };
       aceso.customProgramCacheKey = () => 'anime-aceso';
@@ -436,11 +436,11 @@ export function Cenario(urlPosto: string): Componente {
       // o brilho do neon nas âncoras `brilho_*`, e a luz que ele joga no chão em `chao`
       gltf.scene.traverse((o) => {
         if (o.name.startsWith('ancora_brilho')) {
-          const luz = brilho({ cor: NEON, tamanho: 3.5, forca: hora.neon * 0.22 });
+          const luz = brilho({ cor: NEON, tamanho: 2.6, forca: hora.neon * 0.08 });
           o.add(luz);
           descartaveis.push(luz.material);
         } else if (o.name === 'ancora_chao') {
-          const poca = mancha({ cor: NEON, raio: 1, forca: hora.neon * 0.22, aditiva: true });
+          const poca = mancha({ cor: NEON, raio: 1, forca: hora.neon * 0.08, aditiva: true });
           poca.scale.set(6, 6, 1);
           poca.position.y = 0.04;
           o.add(poca);

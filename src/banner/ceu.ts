@@ -35,7 +35,7 @@ import {
 import type { Ajustes } from './regua';
 import type { Componente, Contexto } from './tipos';
 
-const ESTRELAS = 4200;
+const ESTRELAS = 3400;
 /** as nuvens derivam devagar: a amplitude (rad) e o período (s) do vaivém */
 const DERIVA = 0.12;
 const DERIVA_PERIODO = 1500;
