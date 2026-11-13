@@ -208,7 +208,8 @@ O que não é detalhe:
   para a tela e só a fita fica. `renderer.info.autoReset` é falso, e o motor zera a conta por quadro,
   senão ela mostraria só o último passe.
 - **O grão não usa `mix-blend-mode`**: é um ladrilho de pontos brancos e pretos de alfa baixo, numa
-  camada maior que a tela que se desloca por `transform`, em passos (só composição).
+  camada maior que a tela que se desloca por `transform`, em 4 passos por segundo (só composição). A
+  dose 1 varia a claridade em 0,7%: o Lucas achou 1,5% a 12 passos por segundo intenso e agitado demais.
 - **O play é um SVG**, e não o caractere `▶`, que no iOS e no Android vira emoji.
 - **Com movimento reduzido** o grão para e a hora perde os segundos.
 - **Doses pela URL**, de 0 a 2: `?grao=`, `?vinheta=`, `?veu=`, `?foco=`, `?halo=`, `?cor=`; `?filtro=0`

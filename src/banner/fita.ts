@@ -36,8 +36,11 @@ export function relogio(data: Date, reduzido: boolean): string {
   return reduzido ? hm : `${hm}:${dois(data.getSeconds())}`;
 }
 
-/** o grão da dose 1: a claridade varia 1,5% (desvio padrão), como na ponta fraca das referências */
-const ALFA_GRAO = 13;
+/**
+ * O grão da dose 1: a claridade varia 0,7% (desvio padrão). As referências medem de 1,4 a 3,5%, e a
+ * ponta fraca delas (1,5%) já ficou intensa demais na cena em movimento.
+ */
+const ALFA_GRAO = 6;
 const LADO = 128;
 
 /** Um ladrilho de ruído: pontos brancos e pretos de alfa baixo, para clarear e escurecer sem `mix-blend-mode`. */

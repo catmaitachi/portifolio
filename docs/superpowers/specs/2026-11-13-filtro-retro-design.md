@@ -20,7 +20,7 @@ meios-tons azul e violeta, luzes rosa e laranja. Nenhuma tem borda dura.
 
 ## Decisões
 
-- **Dose inicial na ponta fraca** ("sutil"): grão de 1,5%, cantos a 60% do centro, preto levantado a
+- **Dose inicial abaixo da ponta fraca**: grão de 0,7% (1,5% ficou intenso demais em movimento), cantos a 60% do centro, preto levantado a
   6%. Tudo regulável pela URL, de 0 a 2 vezes a dose: `?grao=`, `?vinheta=`, `?veu=`, `?foco=`, `?halo=`,
   `?cor=`; `?filtro=0` desliga tudo.
 - **Nítido no banner:** o carro, o personagem e a primeira bomba (de 11 a 24 m da câmera). Desfocam as
@@ -79,7 +79,7 @@ Um bloco `#fita`, `aria-hidden`, fixo sobre tudo, sem capturar clique:
 - **véu:** uma cor chapada translúcida, que levanta o preto e abaixa o branco;
 - **grão:** um ladrilho de ruído gerado uma vez num canvas pequeno, com pontos pretos e brancos de
   alfa baixo (sem `mix-blend-mode`), numa camada maior que a tela que se desloca por `transform`, em
-  passos, 12 vezes por segundo: só composição, sem repintura;
+  passos, 4 vezes por segundo (a 12 ele fervia): só composição, sem repintura;
 - **vinheta:** um `radial-gradient`;
 - **marcas:** `▶ PLAY` e a hora, na fonte VT323 (OFL, do Google Fonts, que o projeto já usa), brancas
   com sombra escura.
@@ -95,7 +95,7 @@ folga: o próximo que precisar de draw call corta em outro lugar. Triângulos: +
 ## Acessibilidade
 
 - as marcas são decoração: `aria-hidden`, e o `aria-label` do canvas não muda;
-- nada pisca: o grão varia 1,5% de claridade (3% na dose 2), longe dos 10% que a WCAG 2.3.1 conta
+- nada pisca: o grão varia 0,7% de claridade (1,4% na dose 2), longe dos 10% que a WCAG 2.3.1 conta
   como flash, e o play é fixo;
 - os créditos do rodapé continuam legíveis sobre a cena com véu (conferir contraste).
 
