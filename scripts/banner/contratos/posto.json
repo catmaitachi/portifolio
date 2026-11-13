@@ -83,5 +83,18 @@
       "Material.001": "esmalte",
       "Material.020": "esmalte"
     }
+  },
+  "cores": {
+    "Material.006": "#fbce07",
+    "Material.007": "#dd1d21",
+    "Material.058": "#dd1d21",
+    "Material.019": "#dd1d21",
+    "Material.024": "#dd1d21",
+    "Material.005": "#fbce07",
+    "Material.008": "#fbce07",
+    "Material.003": "#fbce07",
+    "Material.015": "#fbce07",
+    "Material.013": "#ffe9a8",
+    "Material.060": "#dd1d21"
   }
 }

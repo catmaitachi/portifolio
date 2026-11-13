@@ -7,13 +7,13 @@
  */
 
 /**
- * As oito primeiras são as fatias de um carro; `textura` e `neon` mantêm o mapa de origem;
+ * As nove primeiras são as fatias de um carro (`detalhe` são os frisos, na cor `detalhe` do contrato); `textura` e `neon` mantêm o mapa de origem;
  * `cor`, `esmalte` e `aceso` levam a cor de cada material para o vértice (um modelo de dezenas de
  * materiais chapados vira três primitivas): fosco, liso e emissivo.
  */
-export const FATIAS = ['pintura', 'vidro', 'pneu', 'roda', 'cromo', 'escuro', 'farol', 'lanterna', 'textura', 'neon', 'cor', 'esmalte', 'aceso'];
+export const FATIAS = ['pintura', 'vidro', 'pneu', 'roda', 'cromo', 'escuro', 'farol', 'lanterna', 'detalhe', 'textura', 'neon', 'cor', 'esmalte', 'aceso'];
 
-const FATIAS_CARRO = FATIAS.slice(0, 8);
+const FATIAS_CARRO = FATIAS.slice(0, 9);
 
 export const ANCORAS_CARRO = ['encosto', 'farol_e', 'farol_d', 'lanterna_e', 'lanterna_d'];
 
@@ -25,6 +25,7 @@ export function nomeValido(nome) {
 const ehTrio = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n));
 const ehTexto = (v) => typeof v === 'string' && v.length > 0;
 const ehPositivo = (v) => Number.isFinite(v) && v > 0;
+const ehCor = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 
 /** Devolve a lista de erros do contrato; vazia quando ele vale. */
 export function validarContrato(c) {
@@ -45,6 +46,12 @@ export function validarContrato(c) {
   if (c.remover !== undefined && !(Array.isArray(c.remover) && c.remover.every(ehTexto))) {
     erros.push('remover: tem que ser uma lista de nomes de nó, malha ou material (com * no fim, um prefixo)');
   }
+
+  // `cores` troca a cor de um material no modo cor; `detalhe` é a cor da fatia de mesmo nome
+  for (const [nome, cor] of Object.entries(c.cores ?? {})) {
+    if (!ehCor(cor)) erros.push(`cores.${nome}: tem que ser #rrggbb`);
+  }
+  if (c.detalhe !== undefined && !ehCor(c.detalhe)) erros.push('detalhe: tem que ser #rrggbb');
 
   if (!ehPositivo(c.ajuste?.comprimento)) erros.push('ajuste.comprimento: tem que ser um número positivo, em metros');
   if (c.ajuste?.rotacao !== undefined && !ehTrio(c.ajuste.rotacao)) erros.push('ajuste.rotacao: três ângulos em graus');

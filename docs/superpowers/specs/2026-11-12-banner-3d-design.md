@@ -261,7 +261,7 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
 - **A estrada no primeiro plano**, com o carro no acostamento oposto. Para a câmera ver o lado do
   motorista, numa estrada americana, a estrada tem que passar entre os dois. O tracejado no chão, como na
   referência 2, também ajuda a composição.
-- **A cor do carro é branco gelo**, que pega o laranja do clarão. O cinza do modelo some no crepúsculo.
+- **A cor do carro é grafite escuro, com os frisos em azul vivo** (pedido do Lucas em 13/11/2026; antes era branco gelo). O posto usa o vermelho e o amarelo da Shell, e o neon dele é âmbar.
 - **O parallax é só no desktop.**
 - **Sem grão e sem pós-processamento** nesta rodada.
 - **O posto leva a cor de cada material para o vértice**, porque são 70 materiais chapados: viram duas

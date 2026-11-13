@@ -41,6 +41,8 @@ const FATIAS: Record<string, { cor: string; rugosidade: number; metal: number }>
   escuro: { cor: '#17181e', rugosidade: 0.55, metal: 0.1 },
   farol: { cor: '#fff1cf', rugosidade: 0.2, metal: 0 },
   lanterna: { cor: '#c8242a', rugosidade: 0.25, metal: 0 },
+  // os frisos (saia, difusor): a cor vem do contrato
+  detalhe: { cor: '#c8242a', rugosidade: 0.35, metal: 0.1 },
 };
 /** as fatias que ganham contorno: as que fazem a silhueta (cada casco redesenha a malha inteira) */
 const COM_CONTORNO = new Set(['pintura', 'vidro']);
@@ -70,7 +72,7 @@ export function Carro(url: string): Componente {
       reduzido = ctx.reduzido;
       renderer = ctx.renderer;
       const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
-      const extras = (gltf.asset as { extras?: { pintura?: string } }).extras;
+      const extras = (gltf.asset as { extras?: { pintura?: string; detalhe?: string } }).extras;
       ctx.creditar(extras);
 
       const borda = hora.clarao.cor;
@@ -92,7 +94,7 @@ export function Carro(url: string): Componente {
             toon = materialAnime({ mapa: origem.map ?? undefined, rugosidade: 0.5, metal: 0.25, borda });
           } else {
             const f = FATIAS[fatia] ?? FATIAS.escuro;
-            const cor = fatia === 'pintura' ? (extras?.pintura ?? f.cor) : f.cor;
+            const cor = (fatia === 'pintura' ? extras?.pintura : fatia === 'detalhe' ? extras?.detalhe : undefined) ?? f.cor;
             toon = materialAnime({ cor, rugosidade: f.rugosidade, metal: f.metal, borda });
             if (fatia === 'farol' || fatia === 'lanterna') {
               toon.emissive.set(cor);

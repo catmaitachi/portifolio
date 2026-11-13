@@ -271,6 +271,13 @@ await secao('contrato', async (teste) => {
     assert.deepEqual(validarContrato(c), []);
   });
 
+  teste('cores e detalhe: só cor em #rrggbb', () => {
+    const c = { ...carro(), cores: { Body: '#dd1d21' }, detalhe: '#0a5cff' };
+    assert.deepEqual(validarContrato(c), []);
+    assert.ok(validarContrato({ ...c, cores: { Body: 'vermelho' } }).some((e) => e.includes('cores.Body')));
+    assert.ok(validarContrato({ ...c, detalhe: 'azul' }).some((e) => e.includes('detalhe')));
+  });
+
   teste('fatiaDe: porMalha vale mais que porMaterial, e sem mapa é null', () => {
     const c = carro();
     assert.equal(fatiaDe(c, { material: 'Body', malha: 'Wheel_FL' }), 'roda');
@@ -510,6 +517,32 @@ await secao('pipeline', async (teste) => {
     };
     assert.deepEqual(cores(porNome.cor), ['0,0,1', '1,0,0']);
     assert.deepEqual(cores(porNome.aceso), ['1,0.2,1']);
+  });
+
+  teste('modo cor: `cores` troca a cor de um material, apagado ou aceso', async () => {
+    const doc = new Document();
+    caixa(doc, 'Casa', doc.createMaterial('Parede').setBaseColorFactor([1, 0, 0, 1]), [8, 4, 12], [0, 2, 0]);
+    caixa(doc, 'Neon', doc.createMaterial('Tubo').setEmissiveFactor([1, 0.2, 1]), [9, 0.1, 0.1], [0, 4.5, 6]);
+    const c = { ...contratoCarro(), tipo: 'cenario', modo: 'cor', remover: [], ajuste: { comprimento: 13 }, ancoras: {}, pintura: undefined };
+    delete c.mapa;
+    c.cores = { Parede: '#ffff00', Tubo: '#00ff00' };
+    const { doc: pronto } = await idaEVolta(await processar(doc, c));
+    const cor = (nome) => {
+      const q = pronto.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).find((x) => x.getMaterial().getName() === nome);
+      return q.getAttribute('COLOR_0').getElement(0, []).slice(0, 3).map((v) => Math.round(v * 10) / 10);
+    };
+    assert.deepEqual(cor('cor'), [1, 1, 0]);
+    assert.deepEqual(cor('aceso'), [0, 1, 0]);
+  });
+
+  teste('detalhe: a fatia dos frisos, com a cor nos extras', async () => {
+    const c = contratoCarro();
+    c.mapa.porMalha.Corpo2 = 'detalhe';
+    c.detalhe = '#1463ff';
+    c.orcamento.primitivas = 4;
+    const { doc } = await idaEVolta(await processar(carroSintetico(), c));
+    assert.ok(doc.getRoot().listMaterials().some((m) => m.getName() === 'detalhe'));
+    assert.equal(doc.getRoot().getAsset().extras.detalhe, '#1463ff');
   });
 
   teste('textura e neon: um material por atlas de origem, com o mapa certo', async () => {

@@ -13,7 +13,7 @@
       "HHyundai_ElantraNRewardRecycled_2022LightA_Material1": "neon",
       "HHyundai_ElantraNRewardRecycled_2022ManufacturerPlateA_Material1": "cromo",
       "HHyundai_ElantraNRewardRecycled_2022_CallipersCalliperA_Zone_Mat1": "escuro",
-      "HHyundai_ElantraNRewardRecycled_2022TexturedA_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022TexturedA_Material1": "detalhe",
       "HHyundai_ElantraNRewardRecycled_2022Base_Material1": "escuro",
       "HHyundai_ElantraNRewardRecycled_2022Carbon1_Material1": "escuro",
       "HHyundai_ElantraNRewardRecycled_2022Grille1A_Material1": "escuro",
@@ -80,7 +80,7 @@
       -2.36
     ]
   },
-  "pintura": "#eceae4",
+  "pintura": "#2a2c31",
   "credito": {
     "titulo": "2024 Hyundai Elantra N",
     "autor": "Ddiaz Design",
@@ -90,6 +90,7 @@
   "orcamento": {
     "triangulos": 110000,
     "bytes": 1500000,
-    "primitivas": 8
-  }
+    "primitivas": 9
+  },
+  "detalhe": "#1463ff"
 }

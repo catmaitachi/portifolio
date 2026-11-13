@@ -60,6 +60,14 @@ function quaternion([x, y, z]) {
   return [sx * cy * cz + cx * sy * sz, cx * sy * cz - sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz];
 }
 
+/** `#rrggbb` (sRGB) nos três canais lineares que o glTF guarda */
+function linear(hex) {
+  return [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+}
+
 /**
  * Aplica o contrato a um documento glTF. A ordem importa: as âncoras entram por
  * último (o `prune` apagaria nós vazios), e a compressão fecha.
@@ -135,7 +143,8 @@ export async function processar(doc, contrato) {
       }
       if (fatia === 'cor' || fatia === 'esmalte' || fatia === 'aceso') {
         // a cor do material vai para o vértice: dezenas de materiais chapados viram uma primitiva
-        const [r, g, b] = fatia === 'aceso' && emissivo ? origem.getEmissiveFactor() : origem.getBaseColorFactor();
+        const trocada = contrato.cores?.[nomeMaterial];
+        const [r, g, b] = trocada ? linear(trocada) : fatia === 'aceso' && emissivo ? origem.getEmissiveFactor() : origem.getBaseColorFactor();
         const n = prim.getAttribute('POSITION').getCount();
         const cores = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) cores.set([r, g, b], i * 3);
@@ -231,8 +240,8 @@ export async function processar(doc, contrato) {
     cena.addChild(doc.createNode(`ancora_${nome}`).setTranslation(ponto));
   }
 
-  // 7. o que a cena lê do arquivo: a cor da pintura e o crédito
-  raiz.getAsset().extras = { ...(contrato.pintura ? { pintura: contrato.pintura } : {}), credito: contrato.credito };
+  // 7. o que a cena lê do arquivo: a cor da pintura, a dos detalhes e o crédito
+  raiz.getAsset().extras = { ...(contrato.pintura ? { pintura: contrato.pintura } : {}), ...(contrato.detalhe ? { detalhe: contrato.detalhe } : {}), credito: contrato.credito };
 
   // 8. comprime: texturas em WebP de no máximo 1024 px, geometria em meshopt
   await doc.transform(
