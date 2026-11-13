@@ -45,8 +45,8 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
 
 ## Fora do escopo (rodada 1)
 
-- **O personagem.** A rodada 2 usa VRoid, VRM com MToon e pose do Mixamo. A âncora `encosto` já sai no
-  contrato.
+- **O personagem.** É a rodada 2, com spec própria (`2026-11-13-banner-personagem-design.md`): um VRM do
+  VRoid com a pose assada no pipeline, sem MToon nem Mixamo. A âncora `encosto` já sai no contrato.
 - **Anoitecer animado.** Existem duas horas paradas, `CREPUSCULO` e `NOITE` (`?hora=noite`: preto
   profundo, estrelado, com estrelas cadentes, pedida pelo Lucas). A passagem de uma para a outra não é animada.
 - **O texto do hero e a ponte React.**
@@ -69,7 +69,7 @@ real, e o Lucas quer poder trocá-lo por outros: Lexus IS300, Elantra N, Audi R8
 
 1. **three.js puro num motor pequeno de componentes, numa página própria.** ← escolhida
    - Segue a `/abertura/` e a regra de que o motor não conhece React.
-   - O ecossistema de que a rodada 2 precisa (`gltf-transform`, `three-vrm`) é de three.
+   - O ecossistema de que a rodada 2 precisa (`gltf-transform`) é de three; o `three-vrm` previsto aqui acabou não entrando.
    - O resto da versão nova será React e entra por uma ponte.
 2. React Three Fiber + drei: soma o React por quadro e duas dependências, e exige um app React que ainda
    não existe.

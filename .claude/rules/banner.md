@@ -217,4 +217,5 @@ Publicar com eles é decisão do Lucas (ver *Pendências*, abaixo).
   conferidos só em quadro parado. O Lucas precisa olhar e dizer se a dose está certa.
 - **`npm audit` aponta o Vite 7.3.6** (servidor de desenvolvimento, e não o site publicado). É do
   projeto inteiro, e `npm audit fix` resolve.
-- **O personagem** é a rodada 2 (VRoid, VRM, pose do Mixamo), e encosta na âncora `encosto`.
+- **O personagem** é a rodada 2, em andamento: um VRM 1.0 do VRoid com a pose no contrato, assada no
+  pipeline (spec e plano em `docs/superpowers/`, `2026-11-13-banner-personagem*`). Encosta na âncora `encosto`.
