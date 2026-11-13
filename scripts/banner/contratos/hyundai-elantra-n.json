@@ -1,0 +1,85 @@
+{
+  "id": "hyundai-elantra-n",
+  "tipo": "carro",
+  "origem": "assets-src/hyundai-elantra-n/scene.gltf",
+  "modo": "fatias",
+  "mapa": {
+    "porMaterial": {
+      "HHyundai_ElantraNRewardRecycled_2022Paint_Material1": "pintura",
+      "HHyundai_ElantraNRewardRecycled_2022Window_Material1": "vidro",
+      "red_glass": "lanterna",
+      "HHyundai_ElantraNRewardRecycled_2022Coloured_Material1": "textura",
+      "HHyundai_ElantraNRewardRecycled_2022_Wheel2A_3D_3DWheel1A_Materi1": "textura",
+      "HHyundai_ElantraNRewardRecycled_2022LightA_Material1": "neon",
+      "HHyundai_ElantraNRewardRecycled_2022ManufacturerPlateA_Material1": "cromo",
+      "HHyundai_ElantraNRewardRecycled_2022_CallipersCalliperA_Zone_Mat1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022TexturedA_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Base_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Carbon1_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Grille1A_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Grille2A_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Grille3A_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Grille4A_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Grille5A_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Grille6A_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Grille7A_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Grille8A_Material1": "escuro",
+      "HHyundai_ElantraNRewardRecycled_2022Grille9A_Material1": "escuro"
+    }
+  },
+  "remover": [
+    "H:Interior*",
+    "H:Engine_*",
+    "H:SeatBelt_*",
+    "H:WindowInside_*",
+    "H:Badge_*",
+    "HHyundai_ElantraNRewardRecycled_2022_CallipersCalliperBadgeA_Mat1"
+  ],
+  "ajuste": {
+    "rotacao": [
+      0,
+      0,
+      0
+    ],
+    "comprimento": 4.71
+  },
+  "ancoras": {
+    "encosto": [
+      0.93,
+      0.8,
+      1.45
+    ],
+    "farol_e": [
+      0.74,
+      0.66,
+      2.18
+    ],
+    "farol_d": [
+      -0.74,
+      0.66,
+      2.18
+    ],
+    "lanterna_e": [
+      0.72,
+      0.88,
+      -2.28
+    ],
+    "lanterna_d": [
+      -0.72,
+      0.88,
+      -2.28
+    ]
+  },
+  "pintura": "#eceae4",
+  "credito": {
+    "titulo": "2024 Hyundai Elantra N",
+    "autor": "Ddiaz Design",
+    "url": "https://sketchfab.com/3d-models/2024-hyundai-elantra-n-4ba1b1b0eb844e318cc708ada1f2f51f",
+    "licenca": "CC-BY-NC-SA-4.0"
+  },
+  "orcamento": {
+    "triangulos": 110000,
+    "bytes": 1500000,
+    "primitivas": 8
+  }
+}

@@ -350,6 +350,16 @@ await secao('pipeline', async (teste) => {
     assert.deepEqual(raiz.getAsset().extras, { pintura: c.pintura, credito: c.credito });
   });
 
+  teste('remover aceita prefixo com * e nome de material', async () => {
+    const c = contratoCarro();
+    c.remover = ['Pla*', 'Glass'];
+    delete c.mapa.porMaterial.Glass;
+    const doc = await processar(carroSintetico(), c);
+    assert.deepEqual(doc.getRoot().listMaterials().map((m) => m.getName()).sort(), ['pintura', 'roda']);
+    const { min, max } = getBounds(doc.getRoot().listScenes()[0]);
+    assert.ok(Math.abs(max[2] - min[2] - 4.3) < 0.05, `comprimento em z: ${max[2] - min[2]}`);
+  });
+
   teste('material sem mapa falha, com o nome dele', async () => {
     const c = contratoCarro();
     delete c.mapa.porMaterial.Glass;
@@ -362,8 +372,9 @@ await secao('pipeline', async (teste) => {
     await assert.rejects(processar(carroSintetico(), c), /primitivas/);
   });
 
-  teste('acima do orçamento de triângulos, simplifica', async () => {
-    // um capô plano de 20×20 quadrados (800 triângulos), que a simplificação reduz sem erro
+  teste('acima do orçamento de triângulos, simplifica o que não é pintura nem vidro', async () => {
+    // duas chapas de 20×20 quadrados (800 triângulos cada, que a simplificação reduz sem erro):
+    // uma na pintura e uma numa fatia qualquer
     const doc = carroSintetico();
     const n = 20;
     const p = [];
@@ -377,19 +388,37 @@ await secao('pipeline', async (teste) => {
       }
     }
     const buffer = doc.getRoot().listBuffers()[0];
-    const prim = doc
-      .createPrimitive()
-      .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(p)).setBuffer(buffer))
-      .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(nor)).setBuffer(buffer))
-      .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint16Array(idx)).setBuffer(buffer))
-      .setMaterial(doc.getRoot().listMaterials()[0]);
-    doc.getRoot().listScenes()[0].addChild(doc.createNode('Capo').setMesh(doc.createMesh('Capo').addPrimitive(prim)));
+    const chapa = (nome, material, y) => {
+      const pos = new Float32Array(p.map((v, k) => (k % 3 === 1 ? y : v)));
+      const prim = doc
+        .createPrimitive()
+        .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(pos).setBuffer(buffer))
+        .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(nor)).setBuffer(buffer))
+        .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint16Array(idx)).setBuffer(buffer))
+        .setMaterial(material);
+      doc.getRoot().listScenes()[0].addChild(doc.createNode(nome).setMesh(doc.createMesh(nome).addPrimitive(prim)));
+    };
+    chapa('Capo', doc.getRoot().listMaterials().find((m) => m.getName() === 'Body'), 4.6);
+    chapa('Calota', doc.createMaterial('Aro'), 4.8);
 
     const c = contratoCarro();
-    c.orcamento.triangulos = 200;
+    c.mapa.porMaterial.Aro = 'roda';
+    c.orcamento.triangulos = 1000;
     const pronto = await processar(doc, c);
-    const tris = pronto.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, q) => s + q.getIndices().getCount() / 3, 0);
-    assert.ok(tris <= 200, `${tris} triângulos`);
+    const porFatia = Object.fromEntries(
+      pronto.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).map((q) => [q.getMaterial().getName(), q.getIndices().getCount() / 3]),
+    );
+    const tris = Object.values(porFatia).reduce((a, b) => a + b, 0);
+    assert.ok(tris <= 1000, `${tris} triângulos`);
+    // a lataria e o vidro fazem a silhueta: quem paga o corte é o resto
+    assert.equal(porFatia.pintura, 824, 'a pintura foi simplificada');
+    assert.equal(porFatia.vidro, 12, 'o vidro foi simplificado');
+  });
+
+  teste('se só a pintura já passa do orçamento, falha', async () => {
+    const c = contratoCarro();
+    c.orcamento.triangulos = 20;
+    await assert.rejects(processar(carroSintetico(), c), /triângulos/);
   });
 
   teste('textura e neon: um material por atlas de origem, com o mapa certo', async () => {
@@ -423,6 +452,75 @@ await secao('pipeline', async (teste) => {
       assert.equal(m.getNormalTexture(), null, 'o mapa de normal sai');
     }
     assert.ok(pronto.getRoot().listTextures().every((t) => t.getMimeType() === 'image/webp'), 'texturas em WebP');
+  });
+});
+
+await secao('modelos', async (teste) => {
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const { criarIO } = await import('./banner-modelos.mjs');
+  const { getBounds } = await import('@gltf-transform/functions');
+  const { nomeValido, ANCORAS_CARRO } = await import('./banner/contrato.mjs');
+  const io = await criarIO();
+
+  const contratos = readdirSync('scripts/banner/contratos')
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => JSON.parse(readFileSync(`scripts/banner/contratos/${f}`, 'utf8')));
+  teste('há pelo menos um contrato', () => assert.ok(contratos.length > 0));
+
+  for (const c of contratos) {
+    const arquivo = `src/banner/modelos/${c.id}.glb`;
+    teste(`${c.id}: materiais, texturas e orçamento`, async () => {
+      const raiz = (await io.read(arquivo)).getRoot();
+      const materiais = raiz.listMaterials();
+      for (const m of materiais) {
+        assert.ok(nomeValido(m.getName()), `material "${m.getName()}"`);
+        if (m.getName().startsWith('textura_')) assert.ok(m.getBaseColorTexture(), `${m.getName()} sem mapa de cor`);
+        if (m.getName().startsWith('neon_')) assert.ok(m.getEmissiveTexture(), `${m.getName()} sem mapa emissivo`);
+      }
+      const atlas = materiais.filter((m) => m.getName().startsWith('textura_')).map((m) => m.getBaseColorTexture());
+      assert.equal(new Set(atlas).size, atlas.length, 'dois materiais textura_ dividem um atlas');
+
+      const prims = raiz.listMeshes().flatMap((m) => m.listPrimitives());
+      const tris = prims.reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
+      assert.ok(prims.length <= c.orcamento.primitivas, `${prims.length} primitivas`);
+      assert.ok(tris <= c.orcamento.triangulos, `${tris} triângulos`);
+      assert.ok(statSync(arquivo).size <= c.orcamento.bytes, `${statSync(arquivo).size} bytes`);
+      for (const campo of ['titulo', 'autor', 'url', 'licenca']) assert.equal(raiz.getAsset().extras.credito[campo], c.credito[campo]);
+    });
+
+    if (c.tipo !== 'carro') continue;
+    teste(`${c.id}: medida, chão e âncoras`, async () => {
+      const raiz = (await io.read(arquivo)).getRoot();
+      const ancora = (nome) => raiz.listNodes().find((n) => n.getName() === `ancora_${nome}`)?.getTranslation();
+      for (const nome of ANCORAS_CARRO) assert.ok(ancora(nome), `falta ancora_${nome}`);
+      // a caixa só das malhas: as âncoras não contam
+      const malhas = raiz.listNodes().filter((n) => n.getMesh());
+      const caixas = malhas.map((n) => getBounds(n));
+      const min = [0, 1, 2].map((i) => Math.min(...caixas.map((k) => k.min[i])));
+      const max = [0, 1, 2].map((i) => Math.max(...caixas.map((k) => k.max[i])));
+      const comprimento = max[2] - min[2];
+      assert.ok(Math.abs(comprimento / c.ajuste.comprimento - 1) < 0.05, `comprimento ${comprimento}`);
+      assert.ok(Math.abs(min[1]) < 0.02, `chão em ${min[1]}`);
+      assert.ok(ancora('farol_e')[2] > ancora('lanterna_e')[2], 'a frente não está em +Z');
+      assert.ok(ancora('encosto')[0] > 0, 'o lado esquerdo não está em +X');
+    });
+  }
+});
+
+await secao('carros', async (teste) => {
+  const { IDS, CARRO_PADRAO, escolherCarro } = await carregar('src/banner/catalogo.ts');
+  const { existsSync } = await import('node:fs');
+
+  teste('um id conhecido é ele mesmo', () => {
+    for (const id of IDS) assert.equal(escolherCarro(id), id);
+  });
+  teste('um id desconhecido cai no padrão', () => assert.equal(escolherCarro('xyz'), CARRO_PADRAO));
+  teste('sem pedido, o padrão', () => assert.equal(escolherCarro(null), CARRO_PADRAO));
+  teste('todo id tem contrato e .glb', () => {
+    for (const id of IDS) {
+      assert.ok(existsSync(`scripts/banner/contratos/${id}.json`), `falta o contrato de ${id}`);
+      assert.ok(existsSync(`src/banner/modelos/${id}.glb`), `falta o .glb de ${id}`);
+    }
   });
 });
 

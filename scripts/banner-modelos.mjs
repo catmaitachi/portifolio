@@ -20,7 +20,7 @@ import {
   join,
   meshopt,
   prune,
-  simplify,
+  simplifyPrimitive,
   textureCompress,
   weld,
 } from '@gltf-transform/functions';
@@ -60,16 +60,21 @@ export async function processar(doc, contrato) {
   const raiz = doc.getRoot();
   const cena = raiz.getDefaultScene() ?? raiz.listScenes()[0];
 
-  // 1. remove as malhas listadas, com tudo o que pende delas
-  const remover = new Set(contrato.remover ?? []);
+  // 1. remove o que o contrato lista: um nó ou uma malha (com tudo o que pende deles) ou
+  //    as primitivas de um material. Um nome terminado em * vale como prefixo.
+  const padroes = contrato.remover ?? [];
+  const sai = (nome) => nome != null && padroes.some((p) => (p.endsWith('*') ? nome.startsWith(p.slice(0, -1)) : p === nome));
   for (const no of raiz.listNodes()) {
-    if (!remover.has(no.getName()) && !remover.has(no.getMesh()?.getName())) continue;
+    if (!sai(no.getName()) && !sai(no.getMesh()?.getName())) continue;
     const galho = [];
     no.traverse((n) => galho.push(n));
     for (const n of galho) {
       n.getMesh()?.dispose();
       n.dispose();
     }
+  }
+  for (const malha of raiz.listMeshes()) {
+    for (const prim of malha.listPrimitives()) if (sai(prim.getMaterial()?.getName())) prim.dispose();
   }
 
   // 2. o ajuste: gira, leva o comprimento (em z) à medida da ficha técnica, e põe a
@@ -150,11 +155,19 @@ export async function processar(doc, contrato) {
 
   // 5. achata, junta por material, solda, simplifica só se passar do orçamento, e limpa
   await doc.transform(dedup({ keepUniqueNames: true }), flatten(), join(), weld());
-  // a razão vale por primitiva, e o que não tem o que cortar (uma caixa) estoura a conta: repete até caber
+  // a pintura e o vidro fazem a silhueta, e simplificados ganham manchas na faixa do toon:
+  // quem paga o corte é o resto (rodas, luzes, pinças). A razão vale por primitiva, e o que
+  // não tem o que cortar (uma caixa) estoura a conta, então repete até caber.
   const teto = contrato.orcamento.triangulos;
+  const poupada = (prim) => ['pintura', 'vidro'].includes(prim.getMaterial().getName());
+  const conta = (prims) => prims.reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
   await MeshoptSimplifier.ready;
   for (let volta = 0; volta < 4 && triangulos(doc) > teto; volta++) {
-    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: (teto / triangulos(doc)) * 0.9, error: 0.01 }));
+    const moles = primitivas(doc).filter((p) => !poupada(p));
+    const sobra = teto - conta(primitivas(doc).filter(poupada));
+    if (sobra <= 0 || !moles.length) break;
+    const ratio = (sobra / conta(moles)) * 0.9;
+    for (const prim of moles) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio, error: 0.01 });
   }
   if (triangulos(doc) > teto) {
     throw new Error(`${contrato.id}: ${triangulos(doc)} triângulos depois de simplificar, e o orçamento é ${teto}`);

@@ -38,7 +38,7 @@ export function validarContrato(c) {
   if (!c.mapa?.porMaterial && !c.mapa?.porMalha) erros.push('mapa: falta porMaterial ou porMalha');
 
   if (c.remover !== undefined && !(Array.isArray(c.remover) && c.remover.every(ehTexto))) {
-    erros.push('remover: tem que ser uma lista de nomes de malha');
+    erros.push('remover: tem que ser uma lista de nomes de nó, malha ou material (com * no fim, um prefixo)');
   }
 
   if (!ehPositivo(c.ajuste?.comprimento)) erros.push('ajuste.comprimento: tem que ser um número positivo, em metros');
