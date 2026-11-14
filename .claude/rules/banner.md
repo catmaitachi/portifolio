@@ -187,7 +187,7 @@ e as marcas de VHS. Soa como fita de viagem, não como defeito. Spec e plano em 
 - **Dentro da cena (`filtro.ts`):** a cena vai para uma textura, e três passes de tela cheia fazem o
   foco por profundidade (`FOCO`, em `camera.ts`: nítido de 11 a 24 m no eixo da câmera), o halo
   alaranjado das luzes e a cor (mais saturada, sombra fria, luz quente).
-- **Por cima da página (`fita.ts`, `#fita` no `banner/index.html`):** véu, grão, vinheta e as marcas
+- **Por cima da página (`fita.ts`, `#fita` no `banner/index.html`):** véu, vinheta e as marcas
   (`▶ PLAY` e a hora real, em IBM Plex Mono, a fonte do site; a VT323, de pixel, foi testada e recusada). Não depende da cena: se o WebGL falhar, a fita fica sobre o gradiente.
 
 O que não é detalhe:
@@ -207,12 +207,11 @@ O que não é detalhe:
 - **A régua:** os passes rodam no alto e no médio (`passes`, em `regua.ts`); no baixo a cena vai direto
   para a tela e só a fita fica. `renderer.info.autoReset` é falso, e o motor zera a conta por quadro,
   senão ela mostraria só o último passe.
-- **O grão não usa `mix-blend-mode`**: é um ladrilho de pontos brancos e pretos de alfa baixo, numa
-  camada maior que a tela que se desloca por `transform`, em 4 passos por segundo (só composição). A
-  dose 1 varia a claridade em 0,7%: o Lucas achou 1,5% a 12 passos por segundo intenso e agitado demais.
+- **Sem grão.** Entrou (um ladrilho de ruído animado por `transform`) e saiu em 14/11/2026: a 1,5% e
+  12 passos por segundo o Lucas achou intenso e agitado; a 0,7% e 4 passos, pediu para tirar.
 - **O play é um SVG**, e não o caractere `▶`, que no iOS e no Android vira emoji.
-- **Com movimento reduzido** o grão para e a hora perde os segundos.
-- **Doses pela URL**, de 0 a 2: `?grao=`, `?vinheta=`, `?veu=`, `?foco=`, `?halo=`, `?cor=`; `?filtro=0`
+- **Com movimento reduzido** a hora perde os segundos.
+- **Doses pela URL**, de 0 a 2: `?vinheta=`, `?veu=`, `?foco=`, `?halo=`, `?cor=`; `?filtro=0`
   desliga tudo, inclusive as marcas.
 
 Recusados, por ora: defeitos de fita (tracking, tremor, chiado), que foi o que pesou no VHS da

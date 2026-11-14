@@ -20,8 +20,10 @@ meios-tons azul e violeta, luzes rosa e laranja. Nenhuma tem borda dura.
 
 ## Decisões
 
-- **Dose inicial abaixo da ponta fraca**: grão de 0,7% (1,5% ficou intenso demais em movimento), cantos a 60% do centro, preto levantado a
-  6%. Tudo regulável pela URL, de 0 a 2 vezes a dose: `?grao=`, `?vinheta=`, `?veu=`, `?foco=`, `?halo=`,
+- **Sem grão** (14/11/2026): a 1,5% ficou intenso e agitado, a 0,7% o Lucas pediu para tirar. As
+  referências têm grão; o filtro fica com o desbotado, a vinheta, o foco e o halo.
+- **Dose inicial:** cantos a 60% do centro, preto levantado a 6%. Tudo regulável pela URL, de 0 a 2
+  vezes a dose: `?vinheta=`, `?veu=`, `?foco=`, `?halo=`,
   `?cor=`; `?filtro=0` desliga tudo.
 - **Nítido no banner:** o carro, o personagem e a primeira bomba (de 11 a 24 m da câmera). Desfocam as
   mesas, as moitas distantes e o asfalto perto da câmera. O céu não desfoca: as estrelas são pontos de
@@ -37,9 +39,9 @@ meios-tons azul e violeta, luzes rosa e laranja. Nenhuma tem borda dura.
 
 1. **Duas camadas (escolhida).** Dentro da cena, o que depende de distância e de luz: foco, halo e cor,
    em até três passes de shader escritos à mão. Por cima da página, o que vale também para HTML: véu,
-   grão, vinheta e marcas, em CSS. No nível baixo, com WebGL perdido ou com a cena parada, a camada de
+   vinheta e marcas, em CSS. No nível baixo, com WebGL perdido ou com a cena parada, a camada de
    cima continua dando o ar de fita.
-2. **Tudo no shader.** O grão ficaria exato, mas o filtro sumiria junto com a cena e não cobriria o
+2. **Tudo no shader.** O filtro sumiria junto com a cena e não cobriria o
    HTML das próximas páginas. Recusada.
 3. **Biblioteca `postprocessing`.** Resolve os passes, e traz uma dependência para o que são três
    shaders pequenos; o chunk do `three` já tem 663 kB. Recusada.
@@ -77,15 +79,12 @@ O contador de draw calls passa a somar os passes (`renderer.info.autoReset = fal
 Um bloco `#fita`, `aria-hidden`, fixo sobre tudo, sem capturar clique:
 
 - **véu:** uma cor chapada translúcida, que levanta o preto e abaixa o branco;
-- **grão:** um ladrilho de ruído gerado uma vez num canvas pequeno, com pontos pretos e brancos de
-  alfa baixo (sem `mix-blend-mode`), numa camada maior que a tela que se desloca por `transform`, em
-  passos, 4 vezes por segundo (a 12 ele fervia): só composição, sem repintura;
 - **vinheta:** um `radial-gradient`;
 - **marcas:** `▶ PLAY` e a hora, em IBM Plex Mono 500 (a fonte do site, do Google Fonts), brancas com
   sombra escura. A VT323, de pixel, foi a primeira tentativa e o Lucas recusou; ele escolheu esta entre
   cinco (`docs/superpowers/refs/banner/esboco/fontes-vhs.jpg`).
 
-Com movimento reduzido o grão fica parado e a hora mostra só `19:42`, que muda uma vez por minuto.
+Com movimento reduzido a hora mostra só `19:42`, que muda uma vez por minuto.
 
 ## Orçamento
 
@@ -96,8 +95,7 @@ folga: o próximo que precisar de draw call corta em outro lugar. Triângulos: +
 ## Acessibilidade
 
 - as marcas são decoração: `aria-hidden`, e o `aria-label` do canvas não muda;
-- nada pisca: o grão varia 0,7% de claridade (1,4% na dose 2), longe dos 10% que a WCAG 2.3.1 conta
-  como flash, e o play é fixo;
+- nada pisca: o play é fixo, e só a hora muda, uma vez por segundo;
 - os créditos do rodapé continuam legíveis sobre a cena com véu (conferir contraste).
 
 ## O que estou supondo

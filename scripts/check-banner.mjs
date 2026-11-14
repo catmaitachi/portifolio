@@ -215,15 +215,15 @@ await secao('fita', async (teste) => {
   const { NIVEIS } = await carregar('src/banner/regua.ts');
   const { readFileSync } = await import('node:fs');
   const dose = (texto) => lerDose(new URLSearchParams(texto));
-  const TODAS = ['grao', 'vinheta', 'veu', 'foco', 'halo', 'cor'];
+  const TODAS = ['vinheta', 'veu', 'foco', 'halo', 'cor'];
 
   teste('sem parâmetro, toda dose vale 1', () => {
     assert.deepEqual(dose(''), Object.fromEntries(TODAS.map((d) => [d, 1])));
   });
 
   teste('a URL regula cada dose, presa entre 0 e 2', () => {
-    assert.equal(dose('grao=0.5').grao, 0.5);
-    assert.equal(dose('grao=0.5').halo, 1);
+    assert.equal(dose('vinheta=0.5').vinheta, 0.5);
+    assert.equal(dose('vinheta=0.5').halo, 1);
     assert.equal(dose('halo=9').halo, 2);
     assert.equal(dose('cor=-1').cor, 0);
     assert.equal(dose('veu=muito').veu, 1);
@@ -231,7 +231,7 @@ await secao('fita', async (teste) => {
   });
 
   teste('?filtro=0 zera todas, e vale mais que as outras', () => {
-    assert.deepEqual(dose('filtro=0&grao=2'), Object.fromEntries(TODAS.map((d) => [d, 0])));
+    assert.deepEqual(dose('filtro=0&halo=2'), Object.fromEntries(TODAS.map((d) => [d, 0])));
   });
 
   teste('relogio: a hora real com zero à esquerda, e sem segundos com movimento reduzido', () => {

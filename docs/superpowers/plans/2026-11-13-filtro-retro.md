@@ -1,5 +1,8 @@
 # O filtro retrô (plano)
 
+> Executado em 13/11/2026. O grão saiu depois, em 14/11/2026, a pedido do Lucas: as menções a ele
+> abaixo são do plano original.
+
 Spec: `docs/superpowers/specs/2026-11-13-filtro-retro-design.md`. Cada tarefa com teste primeiro onde
 há lógica pura; commits `feat(banner): …`.
 
