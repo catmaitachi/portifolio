@@ -183,7 +183,8 @@ await secao('regua', async (teste) => {
 });
 
 await secao('camera', async (teste) => {
-  const { PAISAGEM, RETRATO, enquadrar } = await carregar('src/banner/camera.ts');
+  const { PAISAGEM, RETRATO, PALCO, enquadrar } = await carregar('src/banner/camera.ts');
+  const { readFileSync } = await import('node:fs');
 
   teste('de 16/9 para cima é a paisagem', () => {
     assert.deepEqual(enquadrar(16 / 9), PAISAGEM);
@@ -206,6 +207,18 @@ await secao('camera', async (teste) => {
       if (a === b) assert.equal(m, a);
       else assert.ok(m > Math.min(a, b) && m < Math.max(a, b), `${m} fora de ${a}..${b}`);
     }
+  });
+
+  teste('o personagem fica junto do encosto do Elantra, e o encosto está do lado que a câmera vê', () => {
+    const carro = JSON.parse(readFileSync('scripts/banner/contratos/hyundai-elantra-n.json', 'utf8'));
+    const [x, , z] = carro.ancoras.encosto;
+    const g = PALCO.carro.giro;
+    // a âncora no espaço do carro, girada em Y e levada para onde o carro está
+    const mundo = [x * Math.cos(g) + z * Math.sin(g) + PALCO.carro.posicao[0], -x * Math.sin(g) + z * Math.cos(g) + PALCO.carro.posicao[2]];
+    const [px, , pz] = PALCO.personagem.posicao;
+    const d = Math.hypot(px - mundo[0], pz - mundo[1]);
+    assert.ok(d < 0.5, `o personagem a ${d.toFixed(2)} m do encosto`);
+    assert.ok(mundo[1] > PALCO.carro.posicao[2], 'o encosto não está do lado da câmera');
   });
 });
 
@@ -689,6 +702,7 @@ await secao('personagem', async (teste) => {
   const { criarIO, lerVrm, assarPose, processar } = await import('./banner-modelos.mjs');
   const { Document } = await import('@gltf-transform/core');
   const { getBounds } = await import('@gltf-transform/functions');
+  const { Matrix4 } = await import('three');
   const io = await criarIO();
   const redondo = (v) => Math.round(v * 1000) / 1000 + 0;
 
@@ -744,13 +758,15 @@ await secao('personagem', async (teste) => {
    * braço, a 0,5 m, e dois na ponta do antebraço, a 2 m), num nó deslocado para x = 5, que a pele de um
    * VRM não usa. O relógio é uma peça rígida, filha do antebraço.
    */
-  function braco({ dividido = false, alvo = null, duasPeles = false, juntaComMalha = false, escalaPele = 1, pesoNo = null } = {}) {
+  function braco({ dividido = false, alvo = null, duasPeles = false, juntaComMalha = false, escalaPele = 1, pesoNo = null, ombroGirado = false } = {}) {
     const doc = new Document();
     const buffer = doc.createBuffer();
     const acc = (tipo, arr) => doc.createAccessor().setType(tipo).setArray(arr).setBuffer(buffer);
     const cena = doc.createScene();
     const ombro = doc.createNode('Braco');
     const cotovelo = doc.createNode('Antebraco').setTranslation([0, 1, 0]);
+    // um ombro que nasce girado 90° em Y, como os ossos do VRoid nascem tortos
+    if (ombroGirado) ombro.setRotation([0, Math.SQRT1_2, 0, Math.SQRT1_2]);
     ombro.addChild(cotovelo);
     cena.addChild(ombro);
     const material = doc.createMaterial('Pele');
@@ -774,8 +790,8 @@ await secao('personagem', async (teste) => {
       malha.listPrimitives()[0].addTarget(doc.createPrimitiveTarget().setAttribute('POSITION', acc('VEC3', new Float32Array(12))));
       malha.setWeights([alvo]);
     }
-    // o antebraço nasce em y = 1: o inverso dele leva o vértice para o espaço do osso
-    const ibm = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1]);
+    // o inverso de cada osso em repouso leva o vértice para o espaço dele
+    const ibm = new Float32Array([ombro, cotovelo].flatMap((j) => new Matrix4().fromArray(j.getWorldMatrix()).invert().toArray()));
     const pele = doc.createSkin().addJoint(ombro).addJoint(cotovelo).setInverseBindMatrices(acc('MAT4', ibm));
     const no = doc.createNode('Pele').setMesh(malha).setSkin(pele).setTranslation([5, 0, 0]).setScale([escalaPele, escalaPele, escalaPele]);
     if (pesoNo !== null) no.setWeights([pesoNo]);
@@ -820,6 +836,12 @@ await secao('personagem', async (teste) => {
     const [a, b] = pele(doc).listPrimitives();
     assert.deepEqual(lista(b.getAttribute('POSITION'))[2], [-1, 1.1, 0]);
     assert.deepEqual(lista(a.getAttribute('POSITION')), lista(b.getAttribute('POSITION')));
+  });
+
+  teste('assarPose: a pose é lida em eixos de mundo, mesmo com o osso pai girado em repouso', () => {
+    const doc = braco({ ombroGirado: true });
+    assarPose(doc, { id: 'braco', pose: { leftLowerArm: [0, 0, 90] }, ancoras: {} }, ossos);
+    assert.deepEqual(lista(pele(doc).listPrimitives()[0].getAttribute('POSITION')), [[0.1, 0.5, 0], [-0.1, 0.5, 0], [-1, 1.1, 0], [-1, 0.9, 0]]);
   });
 
   teste('assarPose: uma malha usada por duas peles sai assada nas duas, e não na origem', () => {

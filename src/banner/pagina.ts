@@ -2,6 +2,7 @@
 import { CARROS } from './carros';
 import { escolherCarro } from './catalogo';
 import { escolherHora, gradienteCss } from './hora';
+import urlLucas from './modelos/lucas.glb?url';
 import urlPosto from './modelos/posto.glb?url';
 import type { Credito } from './tipos';
 
@@ -27,11 +28,11 @@ function creditar(c: Credito): void {
 }
 
 // three e tudo que o importa entram por import() dinâmico: o gradiente não espera por eles
-Promise.all([import('./index'), import('./ceu'), import('./cenario'), import('./carro')])
-  .then(([{ criarBanner }, { Ceu }, { Cenario }, { Carro }]) =>
+Promise.all([import('./index'), import('./ceu'), import('./cenario'), import('./carro'), import('./personagem')])
+  .then(([{ criarBanner }, { Ceu }, { Cenario }, { Carro }, { Personagem }]) =>
     criarBanner(
       canvas,
-      [Ceu(), Cenario(urlPosto), Carro(CARROS[escolherCarro(consulta.get('carro'))])],
+      [Ceu(), Cenario(urlPosto), Carro(CARROS[escolherCarro(consulta.get('carro'))]), Personagem(urlLucas)],
       {
         reduzido: matchMedia('(prefers-reduced-motion: reduce)').matches,
         debug: consulta.has('debug'),

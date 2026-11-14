@@ -326,8 +326,22 @@ export async function criarBanner(
 
   // ── painel do ?debug ──
   const painel = debug ? criarPainel(canvas, info) : null;
-  const janelaGlobal = window as unknown as { __banner?: { info(): Info } };
-  if (debug) janelaGlobal.__banner = { info: () => ({ ...info }) };
+  type Trio = [number, number, number];
+  const janelaGlobal = window as unknown as { __banner?: { info(): Info; olhar(posicao: Trio, alvo: Trio, fov?: number): void } };
+  if (debug) {
+    janelaGlobal.__banner = {
+      info: () => ({ ...info }),
+      // aproxima a câmera, para acertar uma pose ou um detalhe; um resize volta ao enquadramento
+      olhar(posicao, alvo, fov = camera.fov) {
+        [baseX, baseY, baseZ] = posicao;
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+        camera.position.set(...posicao);
+        camera.lookAt(...alvo);
+        desenhar();
+      },
+    };
+  }
 
   function destruir(): void {
     if (!vivo) return;

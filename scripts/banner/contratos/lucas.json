@@ -1,0 +1,164 @@
+{
+  "id": "lucas",
+  "tipo": "personagem",
+  "origem": "assets-src/lucas/lucas.vrm",
+  "modo": "textura",
+  "mapa": {
+    "porMaterial": {
+      "N00_000_Hair_00_HAIR (Instance)": "textura",
+      "N00_000_00_Body_00_SKIN (Instance)": "textura",
+      "N00_000_00_Face_00_SKIN (Instance)": "textura",
+      "N00_007_02_Tops_01_CLOTH (Instance)": "textura",
+      "N00_000_00_FaceMouth_00_FACE (Instance)": "textura",
+      "N00_001_01_Bottoms_01_CLOTH (Instance)": "textura",
+      "N00_000_00_HairBack_00_HAIR (Instance)": "textura",
+      "N00_002_01_Shoes_01_CLOTH (Instance)": "textura",
+      "N00_000_00_EyeWhite_00_EYE (Instance)": "textura",
+      "N00_000_00_EyeIris_00_EYE (Instance)": "textura",
+      "N00_000_00_FaceEyeline_00_FACE (Instance)": "textura",
+      "N00_000_00_FaceBrow_00_FACE (Instance)": "textura",
+      "N00_000_00_EyeHighlight_00_EYE (Instance)": "textura"
+    }
+  },
+  "ajuste": {
+    "rotacao": [
+      0,
+      0,
+      0
+    ],
+    "altura": 1.63
+  },
+  "pose": {
+    "spine": [
+      -8,
+      0,
+      0
+    ],
+    "neck": [
+      -6,
+      12,
+      0
+    ],
+    "head": [
+      -14,
+      12,
+      0
+    ],
+    "rightUpperArm": [
+      5,
+      60,
+      45
+    ],
+    "rightLowerArm": [
+      0,
+      85,
+      0
+    ],
+    "leftUpperArm": [
+      20,
+      -70,
+      -65
+    ],
+    "leftLowerArm": [
+      0,
+      -20,
+      0
+    ],
+    "rightUpperLeg": [
+      -15,
+      0,
+      0
+    ],
+    "rightLowerLeg": [
+      85,
+      0,
+      0
+    ],
+    "leftUpperLeg": [
+      -5,
+      0,
+      0
+    ],
+    "rightIndexProximal": [
+      0,
+      0,
+      60
+    ],
+    "rightIndexIntermediate": [
+      0,
+      0,
+      60
+    ],
+    "rightMiddleProximal": [
+      0,
+      0,
+      60
+    ],
+    "rightMiddleIntermediate": [
+      0,
+      0,
+      60
+    ],
+    "rightRingProximal": [
+      0,
+      0,
+      60
+    ],
+    "rightRingIntermediate": [
+      0,
+      0,
+      60
+    ],
+    "rightLittleProximal": [
+      0,
+      0,
+      60
+    ],
+    "rightLittleIntermediate": [
+      0,
+      0,
+      60
+    ],
+    "leftIndexProximal": [
+      0,
+      0,
+      -40
+    ],
+    "leftMiddleProximal": [
+      0,
+      0,
+      -40
+    ],
+    "leftRingProximal": [
+      0,
+      0,
+      -40
+    ],
+    "leftLittleProximal": [
+      0,
+      0,
+      -40
+    ]
+  },
+  "ancoras": {
+    "copo": {
+      "osso": "rightHand",
+      "deslocamento": [
+        0.075,
+        -0.015,
+        0.04
+      ]
+    }
+  },
+  "credito": {
+    "titulo": "Lucas",
+    "autor": "Lucas Spiazzi",
+    "url": "https://luuspz.dev",
+    "licenca": "todos os direitos reservados"
+  },
+  "orcamento": {
+    "triangulos": 10000,
+    "bytes": 500000,
+    "primitivas": 13
+  }
+}

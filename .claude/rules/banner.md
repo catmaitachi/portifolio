@@ -47,6 +47,7 @@ quente e um traço fino.
 | `catalogo.ts` / `carros.ts` | os ids dos carros (puro) e a URL do `.glb` de cada um |
 | `toon.ts` / `brilho.ts` | os materiais e o contorno; brilho, mancha e facho |
 | `ceu.ts`, `cenario.ts`, `carro.ts` | os três componentes. **Nenhum importa outro** |
+| `personagem.ts` | o personagem: o `.glb` já posado, os materiais e o copo com o vapor na `ancora_copo` |
 | `pagina.ts` | a página: gradiente, `import()` dinâmico do resto, `?carro=`, `?hora=`, `?debug`, créditos |
 
 Os módulos puros são cobertos por `npm run check:banner`, que os empacota com esbuild como o
@@ -88,7 +89,13 @@ parada, sem esqueleto e sem biblioteca de VRM. Spec e plano em `docs/superpowers
 (`2026-11-13-banner-personagem*`).
 
 - **`ajuste.altura`**, e não `comprimento`: a altura **em repouso** (medida antes da pose), em metros.
-- **`pose`**: `{ <osso humanoide>: [x, y, z] }`, em graus, compostos sobre a rotação de repouso do osso.
+- **`pose`**: `{ <osso humanoide>: [x, y, z] }`, em graus, **em eixos de mundo do esqueleto em repouso**
+  (X para a esquerda do personagem, Y para cima, Z para a frente), como o "normalizado" do VRM: local =
+  pai⁻¹ · delta · pai · repouso. Os ossos do VRoid nascem tortos (o pescoço uns 27°), e cada modelo de um
+  jeito; assim a mesma pose serve ao boneco de teste e ao personagem final. O filho herda o giro do pai.
+- **Os braços foram calculados, não chutados**: uma busca pelos ângulos de braço e antebraço que levam a
+  mão a um alvo (a direita na frente do peito, a esquerda no bolso), com o cotovelo num lugar natural.
+  O braço do VRoid tem 20 cm + 22 cm; a mão esquerda não desce abaixo de 84 cm.
 - **Âncora de osso**: `{ osso, deslocamento }`. Acha onde o osso ficou depois da pose, passa pelo ajuste e
   soma o deslocamento já em metros da cena (o copo, na mão).
 - **`lerVrm`** lê o JSON cru (`io.binaryToJSON`): tira dele o mapa osso → nó (pelo nome, que tem de ser
@@ -193,8 +200,11 @@ Tudo é animado no shader, sem alocação por quadro, e para com movimento reduz
 **Orçamento:** 50 draw calls, 250 mil triângulos, 3 MB de modelos. Medido em 13/11/2026, 1440×900:
 39 calls, 248 mil triângulos e 60 fps; os modelos somam 1,7 MB (Elantra 1078 kB, posto 597 kB). O chunk
 `three` tem 663 kB (167 kB gzip), e o Vite avisa que passou de 500 kB. **Os triângulos estão no limite**:
-o personagem da rodada 2 pede um corte em outro lugar. Medido de novo em 14/11/2026: 43 calls com `?debug` (39
-sem os marcadores das âncoras) e 60 fps em tela retina (DPR 2). O personagem soma uns 7: 46 de 50.
+o personagem da rodada 2 pede um corte em outro lugar. Com o personagem (14/11/2026), o posto desceu para 56 mil
+triângulos (sai com 55 mil; pneus e bombas conferidos) e a cena tem 246 mil. **Os draw calls estão
+estourados: 54 de produção (58 com `?debug`)**, porque o boneco de teste do VRoid saiu com 13 materiais,
+um por textura. O personagem final tem de ser exportado com "reduzir materiais" (2), o que deixa a conta
+em ~43. 60 fps em tela retina.
 
 ### O filtro retrô, recusado
 
@@ -216,7 +226,9 @@ fica preta. Ele rodava a 60 fps em tela retina e custava 3 draw calls.
 - Pausa com a aba oculta e com o canvas fora da tela. Com movimento reduzido, um quadro por `resize`.
 - **Qualquer falha deixa o gradiente** e um `console.warn`: sem WebGL, modelo que não carrega, contexto
   perdido (que não é restaurado).
-- `?debug` mostra calls, triângulos, nível e fps, marca as âncoras e expõe `window.__banner.info()`.
+- `?debug` mostra calls, triângulos, nível e fps, marca as âncoras e expõe `window.__banner.info()` e
+  `window.__banner.olhar(posicao, alvo, fov)`, que aproxima a câmera (para acertar uma pose; um resize
+  volta ao enquadramento).
 
 ### Créditos e licenças
 

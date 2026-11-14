@@ -1,9 +1,11 @@
 /**
- * As luzes falsas da cena: brilho (sprite), mancha no chão e facho de farol.
+ * As luzes falsas da cena: brilho (sprite), mancha no chão e facho de farol. E o sopro: fumaça e vapor.
  * Tudo aditivo e sem luz de verdade: luz pontual e shadow map ficam de fora.
  */
 import {
   AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
   Color,
   ConeGeometry,
@@ -11,9 +13,11 @@ import {
   MeshBasicMaterial,
   NormalBlending,
   PlaneGeometry,
+  Points,
   ShaderMaterial,
   Sprite,
   SpriteMaterial,
+  type Vector3,
 } from 'three';
 
 let halo: CanvasTexture | null = null;
@@ -107,4 +111,76 @@ export function facho(o: { cor: string; comprimento: number; abertura: number })
       }`,
   });
   return new Mesh(geometria, material);
+}
+
+/**
+ * Um sopro: pontos que nascem nas `origens`, andam pelo `rumo` (metros por vida) se abrindo para os lados e
+ * somem antes de virar nuvem. A fumaça do escapamento e o vapor do café. Animados só no shader: `tempo`
+ * (segundos) e `tela` (altura da tela em pixels) são de quem o usa.
+ */
+export function sopro(o: {
+  origens: Vector3[];
+  /** pontos por origem */
+  por: number;
+  cor: string;
+  rumo: [number, number, number];
+  espalha: number;
+  /** o tamanho ao nascer e o quanto cresce até sumir, em metros */
+  tamanho: [number, number];
+  forca: number;
+  tempo: { value: number };
+  tela: { value: number };
+}): Points<BufferGeometry, ShaderMaterial> {
+  const n = o.por * o.origens.length;
+  const origem = new Float32Array(n * 3);
+  const fase = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    o.origens[i % o.origens.length].toArray(origem, i * 3);
+    fase[i] = i / n + Math.random() * 0.05;
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(origem, 3));
+  g.setAttribute('fase', new BufferAttribute(fase, 1));
+  const pontos = new Points(
+    g,
+    new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTempo: o.tempo,
+        uTela: o.tela,
+        uCor: { value: new Color(o.cor) },
+        uRumo: { value: o.rumo },
+        uEspalha: { value: o.espalha },
+        uTamanho: { value: o.tamanho },
+        uForca: { value: o.forca },
+      },
+      vertexShader: /* glsl */ `
+        attribute float fase;
+        uniform float uTempo;
+        uniform float uTela;
+        uniform vec3 uRumo;
+        uniform float uEspalha;
+        uniform vec2 uTamanho;
+        varying float vVida;
+        void main() {
+          vVida = fract(uTempo * 0.2 + fase);
+          vec3 p = position + (vec3(sin(fase * 40.0) * uEspalha, 0.0, 0.0) + uRumo) * vVida;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = (uTamanho.x + uTamanho.y * vVida) * projectionMatrix[1][1] * uTela * 0.5 / -mv.z;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uCor;
+        uniform float uForca;
+        varying float vVida;
+        void main() {
+          float disco = 1.0 - smoothstep(0.0, 0.5, length(gl_PointCoord - 0.5));
+          gl_FragColor = vec4(uCor, disco * sin(vVida * 3.14159) * uForca);
+          #include <colorspace_fragment>
+        }`,
+    }),
+  );
+  pontos.frustumCulled = false;
+  return pontos;
 }

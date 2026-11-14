@@ -24,7 +24,7 @@ import {
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { brilho, facho, mancha } from './brilho';
+import { brilho, facho, mancha, sopro } from './brilho';
 import { PALCO } from './camera';
 import type { Ajustes } from './regua';
 import type { Componente, Contexto } from './tipos';
@@ -167,49 +167,10 @@ export function Carro(url: string): Componente {
       // ── a fumaça do escapamento e a poeira no facho: pontos animados só no shader ──
       const escapes = ['e', 'd'].map((l) => ancora(`escape_${l}`)?.position).filter((v) => v !== undefined);
       if (escapes.length) {
-        const N = 9 * escapes.length;
-        const origem = new Float32Array(N * 3);
-        const fase = new Float32Array(N);
-        for (let i = 0; i < N; i++) {
-          escapes[i % escapes.length].toArray(origem, i * 3);
-          fase[i] = i / N + Math.random() * 0.05;
-        }
-        const g = new BufferGeometry();
-        g.setAttribute('position', new BufferAttribute(origem, 3));
-        g.setAttribute('fase', new BufferAttribute(fase, 1));
-        fumaca = new Points(
-          g,
-          new ShaderMaterial({
-            transparent: true,
-            depthWrite: false,
-            uniforms: { uTempo: tempo, uTela: tela, uCor: { value: new Color('#cdc4c8') } },
-            vertexShader: /* glsl */ `
-              attribute float fase;
-              uniform float uTempo;
-              uniform float uTela;
-              varying float vVida;
-              void main() {
-                // cada sopro nasce no cano, sobe, vai para trás e se abre
-                vVida = fract(uTempo * 0.2 + fase);
-                vec3 p = position + vec3(sin(fase * 40.0) * 0.08 * vVida, vVida * 0.42, -vVida * 0.95);
-                vec4 mv = modelViewMatrix * vec4(p, 1.0);
-                gl_Position = projectionMatrix * mv;
-                gl_PointSize = (0.1 + 0.5 * vVida) * projectionMatrix[1][1] * uTela * 0.5 / -mv.z;
-              }`,
-            fragmentShader: /* glsl */ `
-              uniform vec3 uCor;
-              varying float vVida;
-              void main() {
-                float disco = 1.0 - smoothstep(0.0, 0.5, length(gl_PointCoord - 0.5));
-                // o mínimo: some antes de virar nuvem
-                gl_FragColor = vec4(uCor, disco * sin(vVida * 3.14159) * 0.085);
-                #include <colorspace_fragment>
-              }`,
-          }),
-        );
-        fumaca.frustumCulled = false;
+        // o mínimo: sobe, vai para trás e se abre, e some antes de virar nuvem
+        fumaca = sopro({ origens: escapes, por: 9, cor: '#cdc4c8', rumo: [0, 0.42, -0.95], espalha: 0.08, tamanho: [0.1, 0.5], forca: 0.085, tempo, tela });
         grupo.add(fumaca);
-        descartaveis.push(g, fumaca.material);
+        descartaveis.push(fumaca.geometry, fumaca.material);
       }
       const farolE = ancora('farol_e')?.position;
       if (farolE) {

@@ -158,7 +158,7 @@ function assar(prim, juntas) {
 
 /**
  * A pose do contrato, assada na malha. Mede a altura em repouso (é ela que o `ajuste.altura` escala),
- * gira os ossos (rotação local = repouso · delta, o delta em graus XYZ no espaço do osso), acha onde
+ * gira os ossos (o delta em graus XYZ, em eixos de mundo do esqueleto em repouso), acha onde
  * ficou o osso de cada âncora, leva cada vértice para a pose e tira o esqueleto. O resultado fica em
  * espaço de mundo: os nós com malha vão para a raiz da cena.
  */
@@ -203,9 +203,17 @@ export function assarPose(doc, contrato, ossos) {
   }
   const altura = alto - baixo;
 
-  for (const [osso, graus] of Object.entries(contrato.pose ?? {})) {
+  // A pose é lida em eixos de mundo, como num esqueleto sem rotação de repouso (o "normalizado" do VRM):
+  // local = pai⁻¹ · delta · pai · repouso, com o pai em repouso. Os ossos do VRoid nascem tortos, e cada
+  // modelo de um jeito; assim a mesma pose serve a dois modelos. Os pais saem antes de qualquer giro.
+  const giros = Object.entries(contrato.pose ?? {}).map(([osso, graus]) => {
     const no = noDoOsso(osso);
-    no.setRotation(new Quaternion(...no.getRotation()).multiply(new Quaternion(...quaternion(graus))).toArray());
+    const pai = new Quaternion();
+    if (no.getParentNode()) new Matrix4().fromArray(no.getParentNode().getWorldMatrix()).decompose(new Vector3(), pai, new Vector3());
+    return { no, pai, delta: new Quaternion(...quaternion(graus)) };
+  });
+  for (const { no, pai, delta } of giros) {
+    no.setRotation(pai.clone().invert().multiply(delta).multiply(pai).multiply(new Quaternion(...no.getRotation())).toArray());
   }
 
   const ancoras = {};
