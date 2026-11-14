@@ -111,16 +111,12 @@ function matrizesDaPele(pele) {
   });
 }
 
-/** Leva cada vértice de uma primitiva com pele para a pose, em espaço de mundo, e tira os atributos da pele. */
-function assar(prim, juntas) {
-  // cópias: duas primitivas podem dividir o mesmo acessor, e ele seria assado duas vezes
-  const pos = prim.getAttribute('POSITION').clone();
-  const nor = prim.getAttribute('NORMAL')?.clone() ?? null;
-  prim.setAttribute('POSITION', pos);
-  if (nor) prim.setAttribute('NORMAL', nor);
+/** Cada vértice de uma primitiva com pele, levado pelas juntas: entrega a posição e a normal (ou `null`). */
+function deformar(prim, juntas, cada) {
+  const pos = prim.getAttribute('POSITION');
+  const nor = prim.getAttribute('NORMAL');
   const conjuntos = [];
   for (let k = 0; prim.getAttribute(`JOINTS_${k}`); k++) conjuntos.push([prim.getAttribute(`JOINTS_${k}`), prim.getAttribute(`WEIGHTS_${k}`)]);
-
   const v = new Vector3();
   const soma = new Vector3();
   const somaN = new Vector3();
@@ -141,10 +137,23 @@ function assar(prim, juntas) {
         if (q) somaN.addScaledVector(v.fromArray(q).applyMatrix3(n), pesos[c]);
       }
     }
-    pos.setElement(i, soma.toArray());
-    if (nor) nor.setElement(i, somaN.normalize().toArray());
+    cada(i, soma, q ? somaN.normalize() : null);
   }
-  for (let k = 0; k < conjuntos.length; k++) prim.setAttribute(`JOINTS_${k}`, null).setAttribute(`WEIGHTS_${k}`, null);
+  return conjuntos.length;
+}
+
+/** Leva cada vértice de uma primitiva com pele para a pose, em espaço de mundo, e tira os atributos da pele. */
+function assar(prim, juntas) {
+  // cópias: duas primitivas podem dividir o mesmo acessor, e ele seria assado duas vezes
+  const pos = prim.getAttribute('POSITION').clone();
+  const nor = prim.getAttribute('NORMAL')?.clone() ?? null;
+  prim.setAttribute('POSITION', pos);
+  if (nor) prim.setAttribute('NORMAL', nor);
+  const conjuntos = deformar(prim, juntas, (i, p, n) => {
+    pos.setElement(i, p.toArray());
+    if (n) nor.setElement(i, n.toArray());
+  });
+  for (let k = 0; k < conjuntos; k++) prim.setAttribute(`JOINTS_${k}`, null).setAttribute(`WEIGHTS_${k}`, null);
 }
 
 /**
@@ -162,8 +171,37 @@ export function assarPose(doc, contrato, ossos) {
     return no;
   };
 
-  const repouso = getBounds(cena);
-  const altura = repouso.max[1] - repouso.min[1];
+  // uma malha usada por duas peles seria assada duas vezes: as cópias saem antes de qualquer bake
+  const peles = raiz.listNodes().filter((no) => no.getMesh() && no.getSkin());
+  const usadas = new Set();
+  for (const no of peles) {
+    const malha = no.getMesh();
+    if (usadas.has(malha)) {
+      const copia = doc.createMesh(malha.getName()).setWeights(malha.getWeights());
+      for (const prim of malha.listPrimitives()) copia.addPrimitive(prim.clone());
+      no.setMesh(copia);
+    }
+    usadas.add(no.getMesh());
+  }
+
+  // a altura em repouso, medida como o bake mede: a pele pelas juntas, e não pela transformação do nó dela
+  let baixo = Infinity;
+  let alto = -Infinity;
+  const medir = (y) => {
+    baixo = Math.min(baixo, y);
+    alto = Math.max(alto, y);
+  };
+  for (const no of peles) {
+    const juntas = matrizesDaPele(no.getSkin());
+    for (const prim of no.getMesh().listPrimitives()) deformar(prim, juntas, (i, p) => medir(p.y));
+  }
+  for (const no of raiz.listNodes()) {
+    if (!no.getMesh() || no.getSkin()) continue;
+    const { min, max } = getBounds(no);
+    medir(min[1]);
+    medir(max[1]);
+  }
+  const altura = alto - baixo;
 
   for (const [osso, graus] of Object.entries(contrato.pose ?? {})) {
     const no = noDoOsso(osso);
@@ -184,21 +222,13 @@ export function assarPose(doc, contrato, ossos) {
   }
 
   // as matrizes saem antes de qualquer nó com pele mudar de lugar
-  const peles = raiz.listNodes().filter((no) => no.getMesh() && no.getSkin());
   const matrizes = new Map(peles.map((no) => [no, matrizesDaPele(no.getSkin())]));
-  const assadas = new Set();
   for (const no of peles) {
-    let malha = no.getMesh();
-    // uma malha usada por duas peles seria assada duas vezes: a segunda ganha uma cópia
-    if (assadas.has(malha)) {
-      const copia = doc.createMesh(malha.getName()).setWeights(malha.getWeights());
-      for (const prim of malha.listPrimitives()) copia.addPrimitive(prim.clone());
-      no.setMesh(copia);
-      malha = copia;
-    }
-    assadas.add(malha);
+    const malha = no.getMesh();
+    // o peso de morph do nó, quando existe, vale mais que o da malha
+    const pesos = no.getWeights().length ? no.getWeights() : malha.getWeights();
     for (const prim of malha.listPrimitives()) {
-      if (prim.listTargets().length && malha.getWeights().some((p) => p !== 0)) {
+      if (prim.listTargets().length && pesos.some((p) => p !== 0)) {
         throw new Error(`${contrato.id}: a malha "${malha.getName()}" tem morph target com peso, e a expressão não é assada`);
       }
       for (const alvo of prim.listTargets()) {
@@ -208,13 +238,15 @@ export function assarPose(doc, contrato, ossos) {
       assar(prim, matrizes.get(no));
     }
     malha.setWeights([]);
+    no.setWeights([]);
     // a pele de um VRM não usa a transformação do próprio nó, e o resultado já está em espaço de mundo
     cena.addChild(no);
     no.setSkin(null).setMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   }
 
   for (const pele of raiz.listSkins()) {
-    for (const junta of pele.listJoints()) junta.dispose();
+    // um osso que também carrega uma peça fica: ele já está na raiz, com a transformação de mundo dela
+    for (const junta of pele.listJoints()) if (!junta.getMesh()) junta.dispose();
     pele.dispose();
   }
   // o que sobrar do esqueleto (a raiz dos ossos, as pontas dos spring bones) são nós vazios: o `prune` os tira
@@ -348,7 +380,7 @@ export async function processar(doc, contrato, { ossos = {} } = {}) {
       const info = origem.getBaseColorTextureInfo();
       const transformada = info.getExtension('KHR_texture_transform');
       const mexida = transformada && (transformada.getScale().some((v) => v !== 1) || transformada.getOffset().some((v) => v !== 0) || transformada.getRotation() !== 0);
-      if (info.getTexCoord() !== 0 || mexida) {
+      if ((transformada?.getTexCoord() ?? info.getTexCoord()) !== 0 || mexida) {
         throw new Error(`${contrato.id}: o material "${nomeMaterial}" usa outra UV ou um KHR_texture_transform, e a fatia lê só a TEXCOORD_0 crua`);
       }
       // shortcut: BLEND vira corte em 0,5, sem meia transparência; trocar se o cabelo ficar serrilhado

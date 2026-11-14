@@ -629,6 +629,17 @@ await secao('pipeline', async (teste) => {
     assert.equal(materiais.find((m) => m !== corte).getAlphaMode(), 'OPAQUE');
   });
 
+  teste('textura: outra UV pedida dentro do KHR_texture_transform também é erro', async () => {
+    const { KHRTextureTransform } = await import('@gltf-transform/extensions');
+    const doc = new Document();
+    const atlas = doc.createTexture('atlas').setImage(await png('#884422')).setMimeType('image/png');
+    const pele = doc.createMaterial('Pele').setBaseColorTexture(atlas);
+    pele.getBaseColorTextureInfo().setExtension('KHR_texture_transform', doc.createExtension(KHRTextureTransform).createTransform().setTexCoord(1));
+    caixa(doc, 'Rosto', pele, [1, 1, 1], [0, 0, 0]);
+    const c = { ...contratoCarro(), tipo: 'cenario', modo: 'textura', mapa: { porMaterial: { Pele: 'textura' } }, remover: [], ajuste: { comprimento: 1 }, ancoras: {}, pintura: undefined };
+    await assert.rejects(processar(doc, c), /Pele/);
+  });
+
   teste('textura: um KHR_texture_transform fora da identidade é erro, com o material', async () => {
     const { KHRTextureTransform } = await import('@gltf-transform/extensions');
     const doc = new Document();
@@ -733,7 +744,7 @@ await secao('personagem', async (teste) => {
    * braço, a 0,5 m, e dois na ponta do antebraço, a 2 m), num nó deslocado para x = 5, que a pele de um
    * VRM não usa. O relógio é uma peça rígida, filha do antebraço.
    */
-  function braco({ dividido = false, alvo = null } = {}) {
+  function braco({ dividido = false, alvo = null, duasPeles = false, juntaComMalha = false, escalaPele = 1, pesoNo = null } = {}) {
     const doc = new Document();
     const buffer = doc.createBuffer();
     const acc = (tipo, arr) => doc.createAccessor().setType(tipo).setArray(arr).setBuffer(buffer);
@@ -766,7 +777,10 @@ await secao('personagem', async (teste) => {
     // o antebraço nasce em y = 1: o inverso dele leva o vértice para o espaço do osso
     const ibm = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1]);
     const pele = doc.createSkin().addJoint(ombro).addJoint(cotovelo).setInverseBindMatrices(acc('MAT4', ibm));
-    cena.addChild(doc.createNode('Pele').setMesh(malha).setSkin(pele).setTranslation([5, 0, 0]));
+    const no = doc.createNode('Pele').setMesh(malha).setSkin(pele).setTranslation([5, 0, 0]).setScale([escalaPele, escalaPele, escalaPele]);
+    if (pesoNo !== null) no.setWeights([pesoNo]);
+    cena.addChild(no);
+    if (duasPeles) cena.addChild(doc.createNode('Pele2').setMesh(malha).setSkin(pele));
 
     const relogio = doc.createMesh('Relogio').addPrimitive(
       doc
@@ -776,6 +790,7 @@ await secao('personagem', async (teste) => {
         .setMaterial(material),
     );
     cotovelo.addChild(doc.createNode('Relogio').setMesh(relogio).setTranslation([0, 0.5, 0]));
+    if (juntaComMalha) cotovelo.setMesh(relogio);
     return doc;
   }
   const ossos = { leftUpperArm: 'Braco', leftLowerArm: 'Antebraco' };
@@ -805,6 +820,30 @@ await secao('personagem', async (teste) => {
     const [a, b] = pele(doc).listPrimitives();
     assert.deepEqual(lista(b.getAttribute('POSITION'))[2], [-1, 1.1, 0]);
     assert.deepEqual(lista(a.getAttribute('POSITION')), lista(b.getAttribute('POSITION')));
+  });
+
+  teste('assarPose: uma malha usada por duas peles sai assada nas duas, e não na origem', () => {
+    const doc = braco({ duasPeles: true });
+    assarPose(doc, { id: 'braco', pose: { leftLowerArm: [0, 0, 90] }, ancoras: {} }, ossos);
+    const nos = doc.getRoot().listNodes().filter((n) => n.getName().startsWith('Pele'));
+    assert.equal(nos.length, 2);
+    for (const n of nos) assert.deepEqual(lista(n.getMesh().listPrimitives()[0].getAttribute('POSITION'))[2], [-1, 1.1, 0], n.getName());
+  });
+
+  teste('assarPose: um osso que também tem malha fica, com a malha', () => {
+    const doc = braco({ juntaComMalha: true });
+    assarPose(doc, { id: 'braco', pose: { leftLowerArm: [0, 0, 90] }, ancoras: {} }, ossos);
+    const comRelogio = doc.getRoot().listNodes().filter((n) => n.getMesh()?.getName() === 'Relogio');
+    assert.equal(comRelogio.length, 2);
+  });
+
+  teste('assarPose: a altura em repouso ignora a escala do nó da pele, como o bake', () => {
+    const { altura } = assarPose(braco({ escalaPele: 2 }), { id: 'braco', pose: {}, ancoras: {} }, ossos);
+    assert.equal(redondo(altura), 1.5);
+  });
+
+  teste('assarPose: um peso de morph no nó vale como o da malha', () => {
+    assert.throws(() => assarPose(braco({ alvo: 0, pesoNo: 1 }), { id: 'braco', pose: {}, ancoras: {} }, ossos), /morph/);
   });
 
   teste('assarPose: morph target com peso é erro; com peso zero, sai', () => {
