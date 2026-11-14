@@ -31,7 +31,7 @@ const ehCor = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 export function validarContrato(c) {
   const erros = [];
   if (!ehTexto(c.id)) erros.push('id: falta');
-  if (c.tipo !== 'carro' && c.tipo !== 'cenario') erros.push(`tipo: "${c.tipo}" não é carro nem cenario`);
+  if (!['carro', 'cenario', 'personagem'].includes(c.tipo)) erros.push(`tipo: "${c.tipo}" não é carro, cenario nem personagem`);
   if (!ehTexto(c.origem)) erros.push('origem: falta');
   if (!['fatias', 'textura', 'cor'].includes(c.modo)) erros.push(`modo: "${c.modo}" não é fatias, textura nem cor`);
 
@@ -57,11 +57,21 @@ export function validarContrato(c) {
   }
   if (c.detalhe !== undefined && !ehCor(c.detalhe)) erros.push('detalhe: tem que ser #rrggbb');
 
-  if (!ehPositivo(c.ajuste?.comprimento)) erros.push('ajuste.comprimento: tem que ser um número positivo, em metros');
+  // o carro e o cenário medem pelo comprimento (em z); o personagem, pela altura em repouso
+  const medida = c.tipo === 'personagem' ? 'altura' : 'comprimento';
+  if (!ehPositivo(c.ajuste?.[medida])) erros.push(`ajuste.${medida}: tem que ser um número positivo, em metros`);
   if (c.ajuste?.rotacao !== undefined && !ehTrio(c.ajuste.rotacao)) erros.push('ajuste.rotacao: três ângulos em graus');
 
+  for (const [osso, angulos] of Object.entries(c.pose ?? {})) {
+    if (!ehTrio(angulos)) erros.push(`pose.${osso}: três ângulos em graus`);
+  }
+
+  // no personagem, uma âncora pode seguir um osso: { osso, deslocamento }, o deslocamento em metros já na cena
   for (const [nome, ponto] of Object.entries(c.ancoras ?? {})) {
-    if (!ehTrio(ponto)) erros.push(`ancoras.${nome}: três números, em metros`);
+    const deOsso = c.tipo === 'personagem' && ehTexto(ponto?.osso) && ehTrio(ponto?.deslocamento);
+    if (!ehTrio(ponto) && !deOsso) {
+      erros.push(`ancoras.${nome}: três números, em metros${c.tipo === 'personagem' ? ', ou { osso, deslocamento }' : ''}`);
+    }
   }
   if (c.tipo === 'carro') {
     for (const nome of ANCORAS_CARRO) if (!c.ancoras?.[nome]) erros.push(`ancoras.${nome}: falta`);

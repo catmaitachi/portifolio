@@ -334,6 +334,42 @@ await secao('contrato', async (teste) => {
     assert.ok(validarContrato({ ...c, cores: { Laje: { corte: 0, abaixo: '#ffffff' } } }).some((e) => e.includes('cores.Laje')));
   });
 
+  const personagem = () => ({
+    id: 'lucas',
+    tipo: 'personagem',
+    origem: 'assets-src/lucas/lucas.vrm',
+    modo: 'textura',
+    mapa: { porMaterial: { Pele: 'textura' } },
+    ajuste: { altura: 1.63 },
+    pose: { rightUpperLeg: [-20, 0, 0] },
+    ancoras: { copo: { osso: 'rightHand', deslocamento: [0, 0.05, 0.08] } },
+    credito: { titulo: 'Lucas', autor: 'Lucas Spiazzi', url: 'https://luuspz.dev', licenca: 'todos os direitos' },
+    orcamento: { triangulos: 10000, bytes: 500000, primitivas: 5 },
+  });
+
+  teste('um contrato válido de personagem não tem erro', () => assert.deepEqual(validarContrato(personagem()), []));
+
+  teste('personagem mede pela altura, e não pelo comprimento', () => {
+    const c = personagem();
+    c.ajuste = { comprimento: 4 };
+    assert.ok(validarContrato(c).some((e) => e.includes('ajuste.altura')));
+  });
+
+  teste('pose: três ângulos por osso', () => {
+    const c = personagem();
+    c.pose.rightUpperLeg = [1, 2];
+    assert.ok(validarContrato(c).some((e) => e.includes('pose.rightUpperLeg')));
+  });
+
+  teste('âncora de osso: só em personagem, e com osso e deslocamento', () => {
+    const c = personagem();
+    c.ancoras.copo = { osso: 'rightHand' };
+    assert.ok(validarContrato(c).some((e) => e.includes('ancoras.copo')));
+    const k = carro();
+    k.ancoras.copo = { osso: 'rightHand', deslocamento: [0, 0, 0] };
+    assert.ok(validarContrato(k).some((e) => e.includes('ancoras.copo')));
+  });
+
   teste('fatiaDe: porMalha vale mais que porMaterial, e sem mapa é null', () => {
     const c = carro();
     assert.equal(fatiaDe(c, { material: 'Body', malha: 'Wheel_FL' }), 'roda');
@@ -617,6 +653,47 @@ await secao('pipeline', async (teste) => {
     assert.equal(doc.getRoot().getAsset().extras.detalhe, '#1463ff');
   });
 
+  teste('textura: uma fatia por estado visual; BLEND vira corte em 0,5, e o fator de cor vem junto', async () => {
+    const doc = new Document();
+    const atlas = doc.createTexture('atlas').setImage(await png('#884422')).setMimeType('image/png');
+    const pele = doc.createMaterial('Pele').setBaseColorTexture(atlas);
+    const cilio = doc.createMaterial('Cilio').setBaseColorTexture(atlas).setAlphaMode('BLEND').setBaseColorFactor([0.5, 0.5, 0.5, 1]);
+    const cabelo = doc.createMaterial('Cabelo').setBaseColorTexture(atlas).setAlphaMode('MASK').setAlphaCutoff(0.5).setBaseColorFactor([0.5, 0.5, 0.5, 1]);
+    caixa(doc, 'Rosto', pele, [1, 1, 1], [0, 0, 0]);
+    caixa(doc, 'Olho', cilio, [1, 1, 1], [2, 0, 0]);
+    caixa(doc, 'Topo', cabelo, [1, 1, 1], [4, 0, 0]);
+    const c = {
+      ...contratoCarro(),
+      tipo: 'cenario',
+      modo: 'textura',
+      mapa: { porMaterial: { Pele: 'textura', Cilio: 'textura', Cabelo: 'textura' } },
+      remover: [],
+      ajuste: { comprimento: 5 },
+      ancoras: {},
+      pintura: undefined,
+      orcamento: { triangulos: 1000, bytes: 100000, primitivas: 3 },
+    };
+    const { doc: pronto } = await idaEVolta(await processar(doc, c));
+    const materiais = pronto.getRoot().listMaterials();
+    // a pele é opaca; o cílio (BLEND, que vira corte) e o cabelo (corte em 0,5) têm o mesmo estado
+    assert.equal(materiais.length, 2);
+    const corte = materiais.find((m) => m.getAlphaMode() === 'MASK');
+    assert.equal(corte.getAlphaCutoff(), 0.5);
+    assert.deepEqual(corte.getBaseColorFactor().map((v) => Math.round(v * 10) / 10), [0.5, 0.5, 0.5, 1]);
+    assert.equal(materiais.find((m) => m !== corte).getAlphaMode(), 'OPAQUE');
+  });
+
+  teste('textura: um KHR_texture_transform fora da identidade é erro, com o material', async () => {
+    const { KHRTextureTransform } = await import('@gltf-transform/extensions');
+    const doc = new Document();
+    const atlas = doc.createTexture('atlas').setImage(await png('#884422')).setMimeType('image/png');
+    const pele = doc.createMaterial('Pele').setBaseColorTexture(atlas);
+    pele.getBaseColorTextureInfo().setExtension('KHR_texture_transform', doc.createExtension(KHRTextureTransform).createTransform().setScale([2, 2]));
+    caixa(doc, 'Rosto', pele, [1, 1, 1], [0, 0, 0]);
+    const c = { ...contratoCarro(), tipo: 'cenario', modo: 'textura', mapa: { porMaterial: { Pele: 'textura' } }, remover: [], ajuste: { comprimento: 1 }, ancoras: {}, pintura: undefined };
+    await assert.rejects(processar(doc, c), /Pele.*KHR_texture_transform/s);
+  });
+
   teste('textura e neon: um material por atlas de origem, com o mapa certo', async () => {
     const doc = new Document();
     const atlas = [await png('#884422'), await png('#224488')].map((img, i) =>
@@ -651,6 +728,184 @@ await secao('pipeline', async (teste) => {
   });
 });
 
+await secao('personagem', async (teste) => {
+  const { criarIO, lerVrm, assarPose, processar } = await import('./banner-modelos.mjs');
+  const { Document } = await import('@gltf-transform/core');
+  const { getBounds } = await import('@gltf-transform/functions');
+  const io = await criarIO();
+  const redondo = (v) => Math.round(v * 1000) / 1000 + 0;
+
+  /** o JSON cru de um VRM, com o que o VRoid põe de extensão (inclusive uma obrigatória) */
+  async function vrm({ versao = '1.0', nomes = ['Hips', 'Spine'] } = {}) {
+    const doc = new Document();
+    const cena = doc.createScene();
+    for (const nome of nomes) cena.addChild(doc.createNode(nome));
+    doc.createMaterial('Pele');
+    const bruto = await io.binaryToJSON(await io.writeBinary(doc));
+    const { json } = bruto;
+    json.extensions =
+      versao === '1.0'
+        ? { VRMC_vrm: { specVersion: '1.0', humanoid: { humanBones: { hips: { node: 0 }, spine: { node: 1 } } } }, VRMC_springBone: { specVersion: '1.0' } }
+        : { VRM: { humanoid: { humanBones: [{ bone: 'hips', node: 0 }] } } };
+    json.extensionsUsed = Object.keys(json.extensions);
+    json.extensionsRequired = [json.extensionsUsed[0]];
+    json.nodes[0].extensions = { VRMC_node_constraint: { specVersion: '1.0' } };
+    json.materials[0].extensions = { VRMC_materials_mtoon: { specVersion: '1.0' } };
+    return bruto;
+  }
+
+  teste('lerVrm: o mapa dos ossos pelo nome do nó, e as extensões do VRM saem antes da leitura', async () => {
+    const { doc, ossos } = await lerVrm(io, await vrm());
+    assert.deepEqual(ossos, { hips: 'Hips', spine: 'Spine' });
+    assert.deepEqual(doc.getRoot().listNodes().map((n) => n.getName()), ['Hips', 'Spine']);
+  });
+
+  teste('lerVrm: VRM 0.x é recusado, dizendo o que fazer', async () => {
+    await assert.rejects(lerVrm(io, await vrm({ versao: '0.x' })), /VRM 0\.x.*1\.0/s);
+  });
+
+  teste('lerVrm: um osso num nó de nome repetido é recusado', async () => {
+    await assert.rejects(lerVrm(io, await vrm({ nomes: ['Hips', 'Hips'] })), /Hips/);
+  });
+
+  teste('lerVrm: um glTF sem VRM é recusado', async () => {
+    const bruto = await vrm();
+    delete bruto.json.extensions;
+    bruto.json.extensionsUsed = bruto.json.extensionsRequired = [];
+    await assert.rejects(lerVrm(io, bruto), /VRMC_vrm/);
+  });
+
+  teste('lerVrm: outra extensão obrigatória desconhecida continua sendo erro', async () => {
+    const bruto = await vrm();
+    bruto.json.extensionsUsed.push('EXT_desconhecida');
+    bruto.json.extensionsRequired.push('EXT_desconhecida');
+    await assert.rejects(lerVrm(io, bruto), /EXT_desconhecida/);
+  });
+
+  /**
+   * Um braço de dois ossos: Braco na origem e Antebraco 1 m acima. A pele são quatro vértices (dois no
+   * braço, a 0,5 m, e dois na ponta do antebraço, a 2 m), num nó deslocado para x = 5, que a pele de um
+   * VRM não usa. O relógio é uma peça rígida, filha do antebraço.
+   */
+  function braco({ dividido = false, alvo = null } = {}) {
+    const doc = new Document();
+    const buffer = doc.createBuffer();
+    const acc = (tipo, arr) => doc.createAccessor().setType(tipo).setArray(arr).setBuffer(buffer);
+    const cena = doc.createScene();
+    const ombro = doc.createNode('Braco');
+    const cotovelo = doc.createNode('Antebraco').setTranslation([0, 1, 0]);
+    ombro.addChild(cotovelo);
+    cena.addChild(ombro);
+    const material = doc.createMaterial('Pele');
+    const indices = () => acc('SCALAR', new Uint16Array([0, 1, 2, 1, 3, 2]));
+
+    const posicao = acc('VEC3', new Float32Array([0.1, 0.5, 0, -0.1, 0.5, 0, 0.1, 2, 0, -0.1, 2, 0]));
+    const juntas = acc('VEC4', new Uint16Array([0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]));
+    const pesos = acc('VEC4', new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]));
+    const fazer = (p) =>
+      doc
+        .createPrimitive()
+        .setAttribute('POSITION', p)
+        .setAttribute('NORMAL', acc('VEC3', new Float32Array([1, 0, 0, -1, 0, 0, 1, 0, 0, -1, 0, 0])))
+        .setAttribute('JOINTS_0', juntas)
+        .setAttribute('WEIGHTS_0', pesos)
+        .setIndices(indices())
+        .setMaterial(material);
+    const malha = doc.createMesh('Pele').addPrimitive(fazer(posicao));
+    if (dividido) malha.addPrimitive(fazer(posicao));
+    if (alvo !== null) {
+      malha.listPrimitives()[0].addTarget(doc.createPrimitiveTarget().setAttribute('POSITION', acc('VEC3', new Float32Array(12))));
+      malha.setWeights([alvo]);
+    }
+    // o antebraço nasce em y = 1: o inverso dele leva o vértice para o espaço do osso
+    const ibm = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1]);
+    const pele = doc.createSkin().addJoint(ombro).addJoint(cotovelo).setInverseBindMatrices(acc('MAT4', ibm));
+    cena.addChild(doc.createNode('Pele').setMesh(malha).setSkin(pele).setTranslation([5, 0, 0]));
+
+    const relogio = doc.createMesh('Relogio').addPrimitive(
+      doc
+        .createPrimitive()
+        .setAttribute('POSITION', acc('VEC3', new Float32Array([0, 0, 0, 0.1, 0, 0, 0, 0.1, 0])))
+        .setIndices(acc('SCALAR', new Uint16Array([0, 1, 2])))
+        .setMaterial(material),
+    );
+    cotovelo.addChild(doc.createNode('Relogio').setMesh(relogio).setTranslation([0, 0.5, 0]));
+    return doc;
+  }
+  const ossos = { leftUpperArm: 'Braco', leftLowerArm: 'Antebraco' };
+  const lista = (a) => Array.from({ length: a.getCount() }, (_, i) => a.getElement(i, []).map(redondo));
+  const pele = (doc) => doc.getRoot().listMeshes().find((m) => m.getName() === 'Pele');
+
+  teste('assarPose: o antebraço gira 90° em Z, e a pele e o relógio vão junto, em espaço de mundo', () => {
+    const doc = braco();
+    assarPose(doc, { id: 'braco', pose: { leftLowerArm: [0, 0, 90] }, ancoras: {} }, ossos);
+    const prim = pele(doc).listPrimitives()[0];
+    assert.deepEqual(lista(prim.getAttribute('POSITION')), [[0.1, 0.5, 0], [-0.1, 0.5, 0], [-1, 1.1, 0], [-1, 0.9, 0]]);
+    assert.deepEqual(lista(prim.getAttribute('NORMAL')), [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]]);
+    assert.deepEqual(prim.listSemantics().sort(), ['NORMAL', 'POSITION']);
+    const raiz = doc.getRoot();
+    assert.equal(raiz.listSkins().length, 0);
+    // saem os ossos; os nós com malha ficam na raiz da cena, com a transformação de mundo que tinham
+    assert.deepEqual(raiz.listNodes().map((n) => n.getName()).sort(), ['Pele', 'Relogio']);
+    const no = (nome) => raiz.listNodes().find((n) => n.getName() === nome);
+    assert.deepEqual(no('Pele').getMatrix().map(redondo), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    assert.deepEqual(no('Relogio').getWorldTranslation().map(redondo), [-0.5, 1, 0]);
+    for (const n of ['Pele', 'Relogio']) assert.equal(no(n).getParentNode(), null);
+  });
+
+  teste('assarPose: duas primitivas que dividem o acessor de posição não giram duas vezes', () => {
+    const doc = braco({ dividido: true });
+    assarPose(doc, { id: 'braco', pose: { leftLowerArm: [0, 0, 90] }, ancoras: {} }, ossos);
+    const [a, b] = pele(doc).listPrimitives();
+    assert.deepEqual(lista(b.getAttribute('POSITION'))[2], [-1, 1.1, 0]);
+    assert.deepEqual(lista(a.getAttribute('POSITION')), lista(b.getAttribute('POSITION')));
+  });
+
+  teste('assarPose: morph target com peso é erro; com peso zero, sai', () => {
+    assert.throws(() => assarPose(braco({ alvo: 0.5 }), { id: 'braco', pose: {}, ancoras: {} }, ossos), /morph/);
+    const doc = braco({ alvo: 0 });
+    assarPose(doc, { id: 'braco', pose: {}, ancoras: {} }, ossos);
+    assert.equal(pele(doc).listPrimitives()[0].listTargets().length, 0);
+  });
+
+  teste('assarPose: um osso que o modelo não tem é erro, com o nome', () => {
+    assert.throws(() => assarPose(braco(), { id: 'braco', pose: { rightFoot: [0, 0, 10] }, ancoras: {} }, ossos), /rightFoot/);
+  });
+
+  teste('assarPose: devolve a altura em repouso e onde fica o osso de cada âncora, já posado', () => {
+    const c = { id: 'braco', pose: { leftUpperArm: [0, 0, 90] }, ancoras: { copo: { osso: 'leftLowerArm', deslocamento: [0, 0, 0.1] }, pe: [0, 0, 0] } };
+    const { altura, ancoras } = assarPose(braco(), c, ossos);
+    assert.equal(redondo(altura), 1.5);
+    assert.deepEqual(Object.keys(ancoras), ['copo']);
+    assert.deepEqual(ancoras.copo.map(redondo), [-1, 0, 0]);
+  });
+
+  teste('processar: o personagem escala pela altura em repouso, e a âncora de osso passa pelo ajuste', async () => {
+    const c = {
+      id: 'braco',
+      tipo: 'personagem',
+      origem: '-',
+      modo: 'cor',
+      ajuste: { altura: 3 },
+      pose: { leftLowerArm: [0, 0, 90] },
+      ancoras: { copo: { osso: 'leftLowerArm', deslocamento: [0, 0, 0.1] }, pe: [0, 0, 0] },
+      credito: { titulo: 'Braço', autor: 'check', url: 'https://example.com', licenca: 'CC-BY-4.0' },
+      orcamento: { triangulos: 100, bytes: 100000, primitivas: 2 },
+    };
+    const doc = await io.readBinary(await io.writeBinary(await processar(braco(), c, { ossos })));
+    const raiz = doc.getRoot();
+    const caixas = raiz.listNodes().filter((n) => n.getMesh()).map((n) => getBounds(n));
+    const alto = Math.max(...caixas.map((k) => k.max[1])) - Math.min(...caixas.map((k) => k.min[1]));
+    // repouso de 1,5 m para 3 m: escala 2. A pose tem 0,6 m (de 0,5 a 1,1); pela pose seriam os 3 m inteiros
+    assert.ok(Math.abs(alto - 1.2) < 0.02, `altura ${alto}`);
+    assert.equal(raiz.listSkins().length, 0);
+    const ancora = (nome) => raiz.listNodes().find((n) => n.getName() === `ancora_${nome}`).getTranslation().map(redondo);
+    // o cotovelo (0, 1, 0) com escala 2, o chão na base da pose (y 0,5) e o centro em x −0,45; mais o deslocamento
+    assert.deepEqual(ancora('copo'), [0.9, 1, 0.1]);
+    assert.deepEqual(ancora('pe'), [0, 0, 0]);
+  });
+});
+
 await secao('modelos', async (teste) => {
   const { readdirSync, readFileSync, statSync } = await import('node:fs');
   const { criarIO } = await import('./banner-modelos.mjs');
@@ -673,8 +928,11 @@ await secao('modelos', async (teste) => {
         if (m.getName().startsWith('textura_')) assert.ok(m.getBaseColorTexture(), `${m.getName()} sem mapa de cor`);
         if (m.getName().startsWith('neon_')) assert.ok(m.getEmissiveTexture(), `${m.getName()} sem mapa emissivo`);
       }
-      const atlas = materiais.filter((m) => m.getName().startsWith('textura_')).map((m) => m.getBaseColorTexture());
-      assert.equal(new Set(atlas).size, atlas.length, 'dois materiais textura_ dividem um atlas');
+      // dois materiais textura_ podem dividir um atlas, mas não o estado visual inteiro
+      const estados = materiais
+        .filter((m) => m.getName().startsWith('textura_'))
+        .map((m) => [raiz.listTextures().indexOf(m.getBaseColorTexture()), m.getAlphaMode(), m.getAlphaCutoff(), m.getDoubleSided(), m.getBaseColorFactor().join()].join('|'));
+      assert.equal(new Set(estados).size, estados.length, 'dois materiais textura_ com o mesmo estado visual');
 
       const prims = raiz.listMeshes().flatMap((m) => m.listPrimitives());
       const tris = prims.reduce((n, p) => n + p.getIndices().getCount() / 3, 0);

@@ -70,15 +70,37 @@ A cena lê o `.glb` sem conhecer o modelo: os materiais vêm com o **nome da fat
   É como o posto ganhou as cores dele sem tocar no modelo: a fachada em branco desgastado (`#d6cfbf`), as
   coberturas em azul (`#1f4fa8`), as luzes em branco quente (`#ffe2b0`) e o LED em branco puro. As bombas
   ficam no vermelho do original. A paleta da Shell foi testada em 13/11/2026 e recusada.
-- **`textura` / `neon`:** mantêm o mapa de origem (o `neon` como emissivo), **um material por atlas**
-  (`textura_<n>`, `neon_<n>`). Valem por material, mesmo num carro em `fatias`: as rodas, os
-  acabamentos e as luzes do Elantra são assim.
+- **`textura` / `neon`:** mantêm o mapa de origem (o `neon` como emissivo). O `neon_<n>` é um por atlas;
+  o **`textura_<n>` é um por estado visual** (atlas, modo e corte de alfa, duas faces e fator de cor):
+  num VRM a pele e o cílio dividem o atlas, e juntos um dos dois sairia errado. `BLEND` vira corte em
+  0,5, e outra UV ou um `KHR_texture_transform` que não seja a identidade é erro. Valem por material,
+  mesmo num carro em `fatias`: as rodas, os acabamentos e as luzes do Elantra são assim.
 - **`cor` / `esmalte` / `aceso` (modo `cor`):** a cor de cada material vai para o vértice. O que não tem
   mapa vira `cor` (fosco), os emissivos viram `aceso`, e o contrato aponta o que é `esmalte` (liso: a
   lataria, as bombas). É o modo do posto, que tem 70 materiais chapados e sai em três primitivas.
 - **`remover`** aceita nome de nó, de malha ou de material, e `*` no fim vale como prefixo.
 - **Convenção:** frente em +Z, topo em +Y, lado esquerdo (motorista) em +X, em metros, origem no chão.
-- **`--nomes <arquivo.gltf>`** lista materiais e malhas de um original, para escrever o contrato.
+- **`--nomes <arquivo>`** lista materiais e malhas de um original, para escrever o contrato; num `.vrm`,
+  também o mapa osso → nó.
+
+### O personagem (`tipo: 'personagem'`)
+
+Um VRM 1.0 do VRoid (`origem` em `.vrm`). O pipeline assa a pose na malha, e a cena recebe uma malha
+parada, sem esqueleto e sem biblioteca de VRM. Spec e plano em `docs/superpowers/`
+(`2026-11-13-banner-personagem*`).
+
+- **`ajuste.altura`**, e não `comprimento`: a altura **em repouso** (medida antes da pose), em metros.
+- **`pose`**: `{ <osso humanoide>: [x, y, z] }`, em graus, compostos sobre a rotação de repouso do osso.
+- **Âncora de osso**: `{ osso, deslocamento }`. Acha onde o osso ficou depois da pose, passa pelo ajuste e
+  soma o deslocamento já em metros da cena (o copo, na mão).
+- **`lerVrm`** lê o JSON cru (`io.binaryToJSON`): tira dele o mapa osso → nó (pelo nome, que tem de ser
+  único) e apaga as extensões do VRM antes da leitura, porque o leitor aborta numa extensão obrigatória
+  que não conhece. VRM 0.x é recusado (olha para −Z, e o humanoide tem outra forma).
+- **`assarPose`** assa em espaço de mundo: cada vértice vira `Σ peso · (mundo do osso · inversa do bind)`,
+  e o nó da malha vai para a raiz com transformação identidade (a pele de um VRM não usa a do próprio
+  nó). As peças rígidas presas a um osso vão para a raiz com a transformação de mundo que a pose deu a
+  elas. Antes de escrever, clona os acessores de posição e normal (duas primitivas podem dividir um), e
+  morph target com peso é erro.
 
 Oito coisas no pipeline custaram uma tentativa cada:
 

@@ -7,7 +7,10 @@
  * uso:
  *   npm run banner:modelos                 todos os contratos
  *   npm run banner:modelos -- <id> [<id>]  só esses
- *   node scripts/banner-modelos.mjs --nomes <arquivo.gltf>   lista materiais e malhas, para escrever o contrato
+ *   node scripts/banner-modelos.mjs --nomes <arquivo>   lista materiais, malhas (e os ossos de um .vrm), para escrever o contrato
+ *
+ * O personagem chega como VRM 1.0 do VRoid: a pose do contrato é assada na malha aqui (`assarPose`), e a
+ * cena recebe uma malha parada, sem esqueleto.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -26,6 +29,7 @@ import {
 } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
+import { Matrix3, Matrix4, Quaternion, Vector3 } from 'three';
 import { fatiaDe, validarContrato } from './banner/contrato.mjs';
 
 const CONTRATOS = 'scripts/banner/contratos';
@@ -69,10 +73,160 @@ function linear(hex) {
 }
 
 /**
- * Aplica o contrato a um documento glTF. A ordem importa: as âncoras entram por
- * último (o `prune` apagaria nós vazios), e a compressão fecha.
+ * Lê um VRM 1.0 (o que o VRoid exporta), a partir do JSON cru de `io.binaryToJSON`. Do JSON sai o mapa
+ * osso humanoide → nome do nó; depois as extensões do VRM saem, antes da leitura, porque o leitor aborta
+ * numa extensão obrigatória que não conhece. Com elas vão o MToon, os spring bones e os colliders, que
+ * a cena não usa. Qualquer outra extensão desconhecida continua sendo erro.
  */
-export async function processar(doc, contrato) {
+export async function lerVrm(io, bruto) {
+  const { json } = bruto;
+  if (json.extensions?.VRM) throw new Error('VRM 0.x: exporte de novo no VRoid como VRM 1.0');
+  const humanBones = json.extensions?.VRMC_vrm?.humanoid?.humanBones;
+  if (!humanBones) throw new Error('não é um VRM 1.0: falta extensions.VRMC_vrm.humanoid');
+  // a pose acha o osso pelo nome do nó: um nome repetido apontaria para o osso errado
+  const ossos = {};
+  for (const [osso, { node }] of Object.entries(humanBones)) {
+    const nome = json.nodes?.[node]?.name;
+    if (!nome || json.nodes.filter((n) => n.name === nome).length > 1) {
+      throw new Error(`o osso "${osso}" está no nó "${nome ?? node}", que não tem nome único`);
+    }
+    ossos[osso] = nome;
+  }
+  const doVrm = (nome) => nome === 'VRM' || nome.startsWith('VRMC_');
+  for (const dono of [json, ...(json.nodes ?? []), ...(json.materials ?? [])]) {
+    for (const nome of Object.keys(dono.extensions ?? {})) if (doVrm(nome)) delete dono.extensions[nome];
+  }
+  json.extensionsUsed = (json.extensionsUsed ?? []).filter((nome) => !doVrm(nome));
+  json.extensionsRequired = (json.extensionsRequired ?? []).filter((nome) => !doVrm(nome));
+  return { doc: await io.readJSON(bruto), ossos };
+}
+
+/** a matriz de cada junta de uma pele, já com a pose: mundo do osso × inversa do bind, e a das normais */
+function matrizesDaPele(pele) {
+  const inversas = pele.getInverseBindMatrices();
+  return pele.listJoints().map((junta, j) => {
+    const m = new Matrix4().fromArray(junta.getWorldMatrix());
+    if (inversas) m.multiply(new Matrix4().fromArray(inversas.getElement(j, [])));
+    return { m, n: new Matrix3().getNormalMatrix(m) };
+  });
+}
+
+/** Leva cada vértice de uma primitiva com pele para a pose, em espaço de mundo, e tira os atributos da pele. */
+function assar(prim, juntas) {
+  // cópias: duas primitivas podem dividir o mesmo acessor, e ele seria assado duas vezes
+  const pos = prim.getAttribute('POSITION').clone();
+  const nor = prim.getAttribute('NORMAL')?.clone() ?? null;
+  prim.setAttribute('POSITION', pos);
+  if (nor) prim.setAttribute('NORMAL', nor);
+  const conjuntos = [];
+  for (let k = 0; prim.getAttribute(`JOINTS_${k}`); k++) conjuntos.push([prim.getAttribute(`JOINTS_${k}`), prim.getAttribute(`WEIGHTS_${k}`)]);
+
+  const v = new Vector3();
+  const soma = new Vector3();
+  const somaN = new Vector3();
+  const quais = [];
+  const pesos = [];
+  for (let i = 0; i < pos.getCount(); i++) {
+    const p = pos.getElement(i, []);
+    const q = nor?.getElement(i, []);
+    soma.set(0, 0, 0);
+    somaN.set(0, 0, 0);
+    for (const [js, ws] of conjuntos) {
+      js.getElement(i, quais);
+      ws.getElement(i, pesos);
+      for (let c = 0; c < quais.length; c++) {
+        if (!pesos[c]) continue;
+        const { m, n } = juntas[quais[c]];
+        soma.addScaledVector(v.fromArray(p).applyMatrix4(m), pesos[c]);
+        if (q) somaN.addScaledVector(v.fromArray(q).applyMatrix3(n), pesos[c]);
+      }
+    }
+    pos.setElement(i, soma.toArray());
+    if (nor) nor.setElement(i, somaN.normalize().toArray());
+  }
+  for (let k = 0; k < conjuntos.length; k++) prim.setAttribute(`JOINTS_${k}`, null).setAttribute(`WEIGHTS_${k}`, null);
+}
+
+/**
+ * A pose do contrato, assada na malha. Mede a altura em repouso (é ela que o `ajuste.altura` escala),
+ * gira os ossos (rotação local = repouso · delta, o delta em graus XYZ no espaço do osso), acha onde
+ * ficou o osso de cada âncora, leva cada vértice para a pose e tira o esqueleto. O resultado fica em
+ * espaço de mundo: os nós com malha vão para a raiz da cena.
+ */
+export function assarPose(doc, contrato, ossos) {
+  const raiz = doc.getRoot();
+  const cena = raiz.getDefaultScene() ?? raiz.listScenes()[0];
+  const noDoOsso = (osso) => {
+    const no = ossos[osso] && raiz.listNodes().find((n) => n.getName() === ossos[osso]);
+    if (!no) throw new Error(`${contrato.id}: o modelo não tem o osso "${osso}"`);
+    return no;
+  };
+
+  const repouso = getBounds(cena);
+  const altura = repouso.max[1] - repouso.min[1];
+
+  for (const [osso, graus] of Object.entries(contrato.pose ?? {})) {
+    const no = noDoOsso(osso);
+    no.setRotation(new Quaternion(...no.getRotation()).multiply(new Quaternion(...quaternion(graus))).toArray());
+  }
+
+  const ancoras = {};
+  for (const [nome, ancora] of Object.entries(contrato.ancoras ?? {})) {
+    if (!Array.isArray(ancora)) ancoras[nome] = noDoOsso(ancora.osso).getWorldTranslation();
+  }
+
+  // as peças rígidas (sem pele) vão para a raiz com a transformação de mundo que a pose deu a elas
+  for (const no of raiz.listNodes()) {
+    if (!no.getMesh() || no.getSkin()) continue;
+    const mundo = no.getWorldMatrix();
+    cena.addChild(no);
+    no.setMatrix(mundo);
+  }
+
+  // as matrizes saem antes de qualquer nó com pele mudar de lugar
+  const peles = raiz.listNodes().filter((no) => no.getMesh() && no.getSkin());
+  const matrizes = new Map(peles.map((no) => [no, matrizesDaPele(no.getSkin())]));
+  const assadas = new Set();
+  for (const no of peles) {
+    let malha = no.getMesh();
+    // uma malha usada por duas peles seria assada duas vezes: a segunda ganha uma cópia
+    if (assadas.has(malha)) {
+      const copia = doc.createMesh(malha.getName()).setWeights(malha.getWeights());
+      for (const prim of malha.listPrimitives()) copia.addPrimitive(prim.clone());
+      no.setMesh(copia);
+      malha = copia;
+    }
+    assadas.add(malha);
+    for (const prim of malha.listPrimitives()) {
+      if (prim.listTargets().length && malha.getWeights().some((p) => p !== 0)) {
+        throw new Error(`${contrato.id}: a malha "${malha.getName()}" tem morph target com peso, e a expressão não é assada`);
+      }
+      for (const alvo of prim.listTargets()) {
+        prim.removeTarget(alvo);
+        alvo.dispose();
+      }
+      assar(prim, matrizes.get(no));
+    }
+    malha.setWeights([]);
+    // a pele de um VRM não usa a transformação do próprio nó, e o resultado já está em espaço de mundo
+    cena.addChild(no);
+    no.setSkin(null).setMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  }
+
+  for (const pele of raiz.listSkins()) {
+    for (const junta of pele.listJoints()) junta.dispose();
+    pele.dispose();
+  }
+  // o que sobrar do esqueleto (a raiz dos ossos, as pontas dos spring bones) são nós vazios: o `prune` os tira
+  return { altura, ancoras };
+}
+
+/**
+ * Aplica o contrato a um documento glTF. A ordem importa: as âncoras entram por
+ * último (o `prune` apagaria nós vazios), e a compressão fecha. `ossos` é o mapa
+ * osso → nó de um VRM (`lerVrm`), e só o personagem usa.
+ */
+export async function processar(doc, contrato, { ossos = {} } = {}) {
   doc.setLogger(new Logger(Logger.Verbosity.WARN));
   const raiz = doc.getRoot();
   const cena = raiz.getDefaultScene() ?? raiz.listScenes()[0];
@@ -94,25 +248,40 @@ export async function processar(doc, contrato) {
     for (const prim of malha.listPrimitives()) if (sai(prim.getMaterial()?.getName())) prim.dispose();
   }
 
-  // 2. o ajuste: gira, leva o comprimento (em z) à medida da ficha técnica, e põe a
-  //    origem no chão, no centro da caixa
+  // 1b. o personagem: a pose entra e é assada na malha, e o esqueleto sai
+  const personagem = contrato.tipo === 'personagem' ? assarPose(doc, contrato, ossos) : null;
+
+  // 2. o ajuste: gira, leva o comprimento (em z) à medida da ficha técnica, ou o personagem à altura
+  //    dele em repouso, e põe a origem no chão, no centro da caixa
   // shortcut: o centro é o da caixa, e não o do entre-eixos; trocar se um carro ficar torto no acostamento
+  // shortcut: a altura em repouso é medida antes da rotação do ajuste; vale enquanto ela for só em torno de Y
   const ajuste = doc.createNode('ajuste').setRotation(quaternion(contrato.ajuste.rotacao ?? [0, 0, 0]));
   for (const filho of cena.listChildren()) ajuste.addChild(filho);
   cena.addChild(ajuste);
   const girado = getBounds(cena);
-  const escala = contrato.ajuste.comprimento / (girado.max[2] - girado.min[2]);
+  const escala = personagem
+    ? contrato.ajuste.altura / personagem.altura
+    : contrato.ajuste.comprimento / (girado.max[2] - girado.min[2]);
   ajuste.setScale([escala, escala, escala]).setTranslation([
     (-(girado.min[0] + girado.max[0]) / 2) * escala,
     -girado.min[1] * escala,
     (-(girado.min[2] + girado.max[2]) / 2) * escala,
   ]);
+  // as âncoras de osso passam pelo mesmo ajuste agora, e o deslocamento entra já em metros da cena
+  const deOsso = {};
+  for (const [nome, ponto] of Object.entries(personagem?.ancoras ?? {})) {
+    deOsso[nome] = new Vector3(...ponto)
+      .applyMatrix4(new Matrix4().fromArray(ajuste.getMatrix()))
+      .add(new Vector3(...contrato.ancoras[nome].deslocamento))
+      .toArray();
+  }
 
   // 3. troca os materiais pelas fatias
   const fatias = new Map();
   const semMapa = new Set();
   const semTextura = new Set();
   const numeros = { textura: new Map(), neon: new Map() };
+  const atlas = new Map();
   const material = (nome, montar) => {
     if (!fatias.has(nome)) fatias.set(nome, montar(doc.createMaterial(nome)));
     return fatias.get(nome);
@@ -168,15 +337,32 @@ export async function processar(doc, contrato) {
         semTextura.add(`material "${nomeMaterial}" → ${fatia}`);
         continue;
       }
-      const numero = numeros[fatia];
-      if (!numero.has(mapa)) numero.set(mapa, numero.size);
+      if (fatia === 'neon') {
+        const numero = numeros.neon;
+        if (!numero.has(mapa)) numero.set(mapa, numero.size);
+        vestir(prim, origem, material(`neon_${numero.get(mapa)}`, (m) => m.setBaseColorTexture(cor ?? mapa).setEmissiveTexture(mapa).setEmissiveFactor([1, 1, 1])));
+        continue;
+      }
+      // a fatia de textura guarda o estado visual inteiro, e não só o atlas: o cílio (com corte) e a
+      // pele (opaca) dividem a textura, e juntos um dos dois sairia errado
+      const info = origem.getBaseColorTextureInfo();
+      const transformada = info.getExtension('KHR_texture_transform');
+      const mexida = transformada && (transformada.getScale().some((v) => v !== 1) || transformada.getOffset().some((v) => v !== 0) || transformada.getRotation() !== 0);
+      if (info.getTexCoord() !== 0 || mexida) {
+        throw new Error(`${contrato.id}: o material "${nomeMaterial}" usa outra UV ou um KHR_texture_transform, e a fatia lê só a TEXCOORD_0 crua`);
+      }
+      // shortcut: BLEND vira corte em 0,5, sem meia transparência; trocar se o cabelo ficar serrilhado
+      const modo = origem.getAlphaMode() === 'OPAQUE' ? 'OPAQUE' : 'MASK';
+      const corte = origem.getAlphaMode() === 'MASK' ? origem.getAlphaCutoff() : 0.5;
+      const fator = origem.getBaseColorFactor();
+      if (!atlas.has(mapa)) atlas.set(mapa, atlas.size);
+      const estado = [atlas.get(mapa), modo, corte, origem.getDoubleSided(), fator.join()].join('|');
+      if (!numeros.textura.has(estado)) numeros.textura.set(estado, numeros.textura.size);
       vestir(
         prim,
         origem,
-        material(`${fatia}_${numero.get(mapa)}`, (m) =>
-          fatia === 'neon'
-            ? m.setBaseColorTexture(cor ?? mapa).setEmissiveTexture(mapa).setEmissiveFactor([1, 1, 1])
-            : m.setBaseColorTexture(mapa),
+        material(`textura_${numeros.textura.get(estado)}`, (m) =>
+          m.setBaseColorTexture(mapa).setBaseColorFactor(fator).setAlphaMode(modo).setAlphaCutoff(corte),
         ),
       );
     }
@@ -242,7 +428,7 @@ export async function processar(doc, contrato) {
 
   // 6. as âncoras, por último, em metros no espaço já ajustado
   for (const [nome, ponto] of Object.entries(contrato.ancoras ?? {})) {
-    cena.addChild(doc.createNode(`ancora_${nome}`).setTranslation(ponto));
+    cena.addChild(doc.createNode(`ancora_${nome}`).setTranslation(Array.isArray(ponto) ? ponto : deOsso[nome]));
   }
 
   // 7. o que a cena lê do arquivo: a cor da pintura, a dos detalhes e o crédito
@@ -277,9 +463,16 @@ export function caminhosDeFora(gltf) {
     });
 }
 
-/** Lista materiais e malhas de um original, para escrever o contrato. */
+/** o documento de um original: um VRM passa por `lerVrm`, que também devolve os ossos */
+async function abrir(io, arquivo) {
+  if (!arquivo.endsWith('.vrm')) return { doc: await io.read(arquivo), ossos: {} };
+  return lerVrm(io, await io.binaryToJSON(readFileSync(arquivo)));
+}
+
+/** Lista materiais e malhas de um original (e os ossos, se for um VRM), para escrever o contrato. */
 async function listarNomes(arquivo) {
-  const doc = await (await criarIO()).read(arquivo);
+  const { doc, ossos } = await abrir(await criarIO(), arquivo);
+  if (Object.keys(ossos).length) console.log(`ossos: ${Object.entries(ossos).map(([o, n]) => `${o}=${n}`).join(', ')}`);
   const porMaterial = new Map();
   for (const no of doc.getRoot().listNodes()) {
     for (const prim of no.getMesh()?.listPrimitives() ?? []) {
@@ -318,7 +511,8 @@ async function principal(args) {
         const fora = caminhosDeFora(JSON.parse(readFileSync(contrato.origem, 'utf8')));
         if (fora.length) throw new Error(`${id}: o .gltf aponta para fora da pasta dele:\n  ${fora.join('\n  ')}`);
       }
-      const doc = await processar(await io.read(contrato.origem), contrato);
+      const { doc: original, ossos } = await abrir(io, contrato.origem);
+      const doc = await processar(original, contrato, { ossos });
       const bytes = await io.writeBinary(doc);
       if (bytes.byteLength > contrato.orcamento.bytes) {
         throw new Error(`${id}: ${bytes.byteLength} bytes, e o orçamento é ${contrato.orcamento.bytes}`);
