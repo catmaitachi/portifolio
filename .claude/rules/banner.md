@@ -188,7 +188,7 @@ e as marcas de VHS. Soa como fita de viagem, não como defeito. Spec e plano em 
   foco por profundidade (`FOCO`, em `camera.ts`: nítido de 11 a 24 m no eixo da câmera), o halo
   alaranjado das luzes e a cor (mais saturada, sombra fria, luz quente).
 - **Por cima da página (`fita.ts`, `#fita` no `banner/index.html`):** véu, grão, vinheta e as marcas
-  (`▶ PLAY` e a hora real, em VT323). Não depende da cena: se o WebGL falhar, a fita fica sobre o gradiente.
+  (`▶ PLAY` e a hora real, em IBM Plex Mono, a fonte do site; a VT323, de pixel, foi testada e recusada). Não depende da cena: se o WebGL falhar, a fita fica sobre o gradiente.
 
 O que não é detalhe:
 

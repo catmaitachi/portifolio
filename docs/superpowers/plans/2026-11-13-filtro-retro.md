@@ -42,7 +42,7 @@ Verificação no navegador (`http://[::1]:5173/banner/?debug`):
 - `ligarFita(raiz, dose, reduzido)`: gera o ladrilho de grão, aplica as doses em variáveis CSS, acerta
   a hora lendo `Date` a cada batida (por segundo; por minuto, reduzido), de novo ao voltar à aba, e
   devolve `desligar`, que cancela o temporizador.
-- A fonte VT323 entra por `<link>` do Google Fonts, com `display=swap` e `ui-monospace` de reserva.
+- A fonte das marcas (IBM Plex Mono; a VT323 foi recusada) entra por `<link>` do Google Fonts, com `display=swap` e `ui-monospace` de reserva.
 
 Verificação: prints em 1440×900 e 390×844, crepúsculo e noite; com movimento reduzido emulado, grão
 parado e hora sem segundos; contraste dos créditos.

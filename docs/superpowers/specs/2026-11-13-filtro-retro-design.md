@@ -81,8 +81,9 @@ Um bloco `#fita`, `aria-hidden`, fixo sobre tudo, sem capturar clique:
   alfa baixo (sem `mix-blend-mode`), numa camada maior que a tela que se desloca por `transform`, em
   passos, 4 vezes por segundo (a 12 ele fervia): só composição, sem repintura;
 - **vinheta:** um `radial-gradient`;
-- **marcas:** `▶ PLAY` e a hora, na fonte VT323 (OFL, do Google Fonts, que o projeto já usa), brancas
-  com sombra escura.
+- **marcas:** `▶ PLAY` e a hora, em IBM Plex Mono 500 (a fonte do site, do Google Fonts), brancas com
+  sombra escura. A VT323, de pixel, foi a primeira tentativa e o Lucas recusou; ele escolheu esta entre
+  cinco (`docs/superpowers/refs/banner/esboco/fontes-vhs.jpg`).
 
 Com movimento reduzido o grão fica parado e a hora mostra só `19:42`, que muda uma vez por minuto.
 
