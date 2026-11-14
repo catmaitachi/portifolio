@@ -32,8 +32,8 @@ quente e um traço fino.
 - **O contorno é fino e só na pintura e no vidro.** Cada casco redesenha a malha inteira: com o contorno
   nas partes escuras também, a cena passava do orçamento de triângulos.
 - **Continuam de fora:** luz pontual e shadow map. A sombra longa do carro, a luz dos faróis no chão e
-  a do neon são manchas (`brilho.ts`). O pós-processamento entrou em 13/11/2026, com o filtro retrô
-  (ver *O filtro retrô*).
+  a do neon são manchas (`brilho.ts`). E pós-processamento: o filtro retrô entrou e saiu (ver *O filtro
+  retrô, recusado*).
 
 ### Os arquivos
 
@@ -41,8 +41,6 @@ quente e um traço fino.
 |---|---|
 | `index.ts` | o motor: laço, régua, pausa, câmera, parallax, entrada e o mapa de ambiente |
 | `tipos.ts` | `Componente`, `Contexto` e `Credito`: o contrato entre o motor e os componentes |
-| `filtro.ts` | os três passes do filtro retrô na cena: foco, halo e cor |
-| `fita.ts` | as doses da URL e a hora (puros), e a camada `#fita` da página |
 | `hora.ts` | a `Hora` (cores do céu, luzes, neon, asfalto), `CREPUSCULO`, `NOITE`, `escolherHora` e `gradienteCss`. Puro |
 | `regua.ts` | os três níveis de qualidade e `julgarJanela`. Puro |
 | `camera.ts` | `PAISAGEM`, `RETRATO`, `enquadrar` e o `PALCO` (onde cada coisa fica). Puro |
@@ -195,49 +193,21 @@ Tudo é animado no shader, sem alocação por quadro, e para com movimento reduz
 **Orçamento:** 50 draw calls, 250 mil triângulos, 3 MB de modelos. Medido em 13/11/2026, 1440×900:
 39 calls, 248 mil triângulos e 60 fps; os modelos somam 1,7 MB (Elantra 1078 kB, posto 597 kB). O chunk
 `three` tem 663 kB (167 kB gzip), e o Vite avisa que passou de 500 kB. **Os triângulos estão no limite**:
-o personagem da rodada 2 pede um corte em outro lugar. Com o filtro retrô, em 13/11/2026: 46 calls com
-`?debug` (43 antes dele; os três passes), o que deixa a conta em **50 de 50** quando o personagem entrar
-(+7). Sem folga: o próximo draw call corta em outro lugar. O fps com o filtro não foi medido (o painel
-do navegador de teste estava em segundo plano).
+o personagem da rodada 2 pede um corte em outro lugar. Medido de novo em 14/11/2026: 43 calls com `?debug` (39
+sem os marcadores das âncoras) e 60 fps em tela retina (DPR 2). O personagem soma uns 7: 46 de 50.
 
-### O filtro retrô
+### O filtro retrô, recusado
 
-Pedido do Lucas em 13/11/2026: cores fortes com leve blur, granulado sutil, desfoque no que é secundário
-e as marcas de VHS. Soa como fita de viagem, não como defeito. Spec e plano em `docs/superpowers/`
-(`2026-11-13-filtro-retro*`), e as referências medidas em `docs/superpowers/refs/filtro/`. São duas camadas:
+Entre 13 e 14/11/2026 o banner teve um filtro retrô, pedido do Lucas a partir de quatro fotos de
+referência (`docs/superpowers/refs/filtro/`): foco por profundidade, halo nas luzes e cor mais forte
+dentro da cena, e véu, grão, vinheta e marcas de VHS (`▶ PLAY` e a hora) por cima da página. O grão saiu
+primeiro (intenso e agitado mesmo a 0,7%), e depois o filtro inteiro, também a pedido dele. Spec e plano
+em `docs/superpowers/` (`2026-11-13-filtro-retro*`), e o código no commit `1824661`.
 
-- **Dentro da cena (`filtro.ts`):** a cena vai para uma textura, e três passes de tela cheia fazem o
-  foco por profundidade (`FOCO`, em `camera.ts`: nítido de 11 a 24 m no eixo da câmera), o halo
-  alaranjado das luzes e a cor (mais saturada, sombra fria, luz quente).
-- **Por cima da página (`fita.ts`, `#fita` no `banner/index.html`):** véu, vinheta e as marcas
-  (`▶ PLAY` e a hora real, em IBM Plex Mono, a fonte do site; a VT323, de pixel, foi testada e recusada). Não depende da cena: se o WebGL falhar, a fita fica sobre o gradiente.
-
-O que não é detalhe:
-
-- **A textura da cena guarda a cor em sRGB, como a tela**, pela marca `isXRRenderTarget`. Numa textura
-  comum o three grava em linear, e os sprites aditivos e transparentes (fachos, brilhos, fumaça) se
-  somam em outro espaço: toda a dose de luz já aprovada mudaria. No caminho WebGL a marca só faz os
-  shaders gravarem em sRGB, com os mesmos programas da tela. Conferido por diferença de imagem entre a
-  cadeia neutra (`?foco=0.001&halo=0&cor=0`) e o desenho direto (`?filtro=0`): 0,36 em 255 na média, e
-  zero no asfalto e no posto.
-- **O formato da textura é dito por extenso (`RGBA8`).** Sem isso a textura sai `SRGB8_ALPHA8` e o
-  buffer do antisserrilhado `RGBA8`; a cópia entre os dois falha e a tela fica preta.
-- **Cada amostra do passe mole pesa pelo quanto está fora de foco**, para o carro nítido não vazar no
-  fundo borrado.
-- **O céu fica quase nítido** (`CEU`): as estrelas são pontos de 1 px e sumiriam. Fachos, fumaça e
-  brilhos não escrevem profundidade e herdam o foco do que está atrás; é uma aproximação aceita.
-- **A régua:** os passes rodam no alto e no médio (`passes`, em `regua.ts`); no baixo a cena vai direto
-  para a tela e só a fita fica. `renderer.info.autoReset` é falso, e o motor zera a conta por quadro,
-  senão ela mostraria só o último passe.
-- **Sem grão.** Entrou (um ladrilho de ruído animado por `transform`) e saiu em 14/11/2026: a 1,5% e
-  12 passos por segundo o Lucas achou intenso e agitado; a 0,7% e 4 passos, pediu para tirar.
-- **O play é um SVG**, e não o caractere `▶`, que no iOS e no Android vira emoji.
-- **Com movimento reduzido** a hora perde os segundos.
-- **Doses pela URL**, de 0 a 2: `?vinheta=`, `?veu=`, `?foco=`, `?halo=`, `?cor=`; `?filtro=0`
-  desliga tudo, inclusive as marcas.
-
-Recusados, por ora: defeitos de fita (tracking, tremor, chiado), que foi o que pesou no VHS da
-assinatura; aberração cromática e linhas de varredura. A `/abertura/` não recebe o filtro.
+Se voltar, duas coisas daquele código não eram óbvias: desenhar a cena numa textura comum muda a soma
+dos sprites aditivos e transparentes (o three grava em linear numa textura e em sRGB na tela), e uma
+textura com antisserrilhado precisa do formato dito por extenso (`RGBA8`), senão a cópia falha e a tela
+fica preta. Ele rodava a 60 fps em tela retina e custava 3 draw calls.
 
 ### Entrada, pausa e falha
 

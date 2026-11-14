@@ -1,7 +1,6 @@
 /** A página `/banner/`: põe o gradiente de fundo e sobe a cena por cima dele. */
 import { CARROS } from './carros';
 import { escolherCarro } from './catalogo';
-import { ligarFita, lerDose } from './fita';
 import { escolherHora, gradienteCss } from './hora';
 import urlPosto from './modelos/posto.glb?url';
 import type { Credito } from './tipos';
@@ -9,11 +8,6 @@ import type { Credito } from './tipos';
 const consulta = new URLSearchParams(location.search);
 const hora = escolherHora(consulta.get('hora'));
 document.body.style.backgroundImage = gradienteCss(hora);
-
-const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const dose = lerDose(consulta);
-// antes da cena, e sem depender dela: se o WebGL falhar, o gradiente fica com a fita por cima
-ligarFita(document.getElementById('fita') as HTMLElement, dose, reduzido);
 
 const canvas = document.getElementById('cena') as HTMLCanvasElement;
 const rodape = document.getElementById('creditos') as HTMLElement;
@@ -39,10 +33,9 @@ Promise.all([import('./index'), import('./ceu'), import('./cenario'), import('./
       canvas,
       [Ceu(), Cenario(urlPosto), Carro(CARROS[escolherCarro(consulta.get('carro'))])],
       {
-        reduzido,
+        reduzido: matchMedia('(prefers-reduced-motion: reduce)').matches,
         debug: consulta.has('debug'),
         hora,
-        dose,
         aoCreditar: creditar,
       },
     ),
