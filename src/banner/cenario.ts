@@ -35,7 +35,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brilho, mancha } from './brilho';
 import { PALCO } from './camera';
 import type { Componente, Contexto } from './tipos';
-import { materialAnime } from './toon';
+import { CINZA_ARTE, excecao, materialAnime, preservaAlfa } from './toon';
 
 /**
  * As linhas da pista, em z: a borda de lá e o eixo tracejado. A borda de cá não é
@@ -126,6 +126,9 @@ export function Cenario(urlPosto: string): Componente {
       cena = c;
       reduzido = ctx.reduzido;
       const { hora } = ctx;
+      // filtro de traço: tudo no cinza da luz pura, o longe some no preto, e só o neon passa em cor
+      const arte = ctx.arte !== 'nenhum';
+      const cinza = new Color(CINZA_ARTE);
       const acaso = semeado(930);
       const az = hora.clarao.azimute;
       const claraoDir = new Vector3(-Math.sin(az), 0, -Math.cos(az));
@@ -133,7 +136,7 @@ export function Cenario(urlPosto: string): Componente {
       const ceuBaixo = new Color(hora.ceu[1].cor);
       // a névoa do horizonte: o chão distante derrete na cor do pé do céu
       const nevoa = new Color(hora.ceu[0].cor).lerp(ceuBaixo, 0.55).multiplyScalar(0.8);
-      c.fog = new Fog(nevoa, 70, 520);
+      c.fog = new Fog(arte ? '#000000' : nevoa, 70, 520);
       // o que um chão plano recebe: o sol rasante (quente) e o céu por cima (frio)
       const luzChao = new Color(hora.luz.cor)
         .multiplyScalar(hora.luz.forca * 0.29)
@@ -158,6 +161,8 @@ export function Cenario(urlPosto: string): Componente {
             uLuz: { value: luzChao },
             uTerra: { value: ['#a07862', '#835f51', '#b08768'].map((t) => new Color(t)) },
             uCascalho: { value: new Color('#a08d80') },
+            uArte: { value: arte },
+            uCinza: { value: cinza },
             uClarao: { value: clarao },
             uClaraoDir: { value: claraoDir },
           },
@@ -167,6 +172,8 @@ export function Cenario(urlPosto: string): Componente {
             uniform vec3 uLuz;
             uniform vec3 uTerra[3];
             uniform vec3 uCascalho;
+            uniform bool uArte;
+            uniform vec3 uCinza;
             uniform vec3 uClarao;
             uniform vec3 uClaraoDir;
             varying vec3 vMundo;
@@ -184,12 +191,16 @@ export function Cenario(urlPosto: string): Componente {
               cor *= 1.0 + (grao - 0.5) * 0.42 * nitidez(p, 29.0);
               float pedra = smoothstep(0.8, 0.86, ruido(p * 4.3 + 3.0)) * nitidez(p, 4.3);
               cor *= 1.0 - pedra * 0.45;
+              // luz pura: sem a cor da terra, sem grão (o grão viraria aresta de claridade)
+              // o chão plano pega o sol de frente: meio cinza, senão o deserto inteiro vira hachura cheia
+              if (uArte) cor = uCinza * 0.5;
               cor *= uLuz;
               // de frente para o clarão, o chão rasante devolve a luz dele
               vec3 v = normalize(cameraPosition - vMundo);
               float rasante = pow(1.0 - v.y, 6.0);
               float lado = max(dot(normalize(-v.xz), uClaraoDir.xz), 0.0);
-              cor += uClarao * rasante * (0.03 + 0.18 * lado * lado);
+              // o brilho rasante do sol no chão: no traço viraria uma faixa branca cheia no horizonte
+              if (!uArte) cor += uClarao * rasante * (0.03 + 0.18 * lado * lado);
               gl_FragColor = vec4(cor, 1.0);
               #include <colorspace_fragment>
               #include <fog_fragment>
@@ -229,7 +240,8 @@ export function Cenario(urlPosto: string): Componente {
         faixa.setAttribute('position', new BufferAttribute(vertices, 3));
         faixa.setAttribute('color', new BufferAttribute(cores, 3));
         faixa.setIndex(indices);
-        malha(faixa, new MeshBasicMaterial({ vertexColors: true, fog: false }));
+        // no traço as montanhas são preto: fica só a silhueta delas contra o céu
+        malha(faixa, new MeshBasicMaterial({ color: arte ? '#000000' : '#ffffff', vertexColors: !arte, fog: false }));
       }
 
       // ── a estrada: asfalto gasto até debaixo da câmera, que reflete o céu no ângulo rasante ──
@@ -250,12 +262,16 @@ export function Cenario(urlPosto: string): Componente {
             uBranca: { value: new Color('#bdb6c6') },
             uAmarela: { value: new Color('#cfa052') },
             uCeu: { value: ceuBaixo },
+            uArte: { value: arte },
+            uCinza: { value: cinza },
             uClarao: { value: clarao },
             uClaraoDir: { value: claraoDir },
           },
           vertexShader: VERTICE,
           fragmentShader: /* glsl */ `
             #include <fog_pars_fragment>
+            uniform bool uArte;
+            uniform vec3 uCinza;
             uniform vec3 uAsfalto;
             uniform vec3 uBranca;
             uniform vec3 uAmarela;
@@ -287,6 +303,14 @@ export function Cenario(urlPosto: string): Componente {
               float ax = fwidth(p.x) / 12.0;
               float fase = fract(p.x / 12.0);
               float traco = smoothstep(0.0, ax, fase) * (1.0 - smoothstep(0.25, 0.25 + ax, fase));
+              if (uArte) {
+                // luz pura, e a pintura da pista como traço branco: sem ela a estrada não se lê
+                // o asfalto é preto: só o que a luz dos faróis soma a ele vira hachura
+                gl_FragColor = vec4(mix(vec3(0.0), vec3(1.0), max(borda, linha(${EIXO.toFixed(2)}) * traco)), 1.0);
+                #include <colorspace_fragment>
+                #include <fog_fragment>
+                return;
+              }
               cor = mix(cor, uBranca, borda * 0.7 * gasto);
               cor = mix(cor, uAmarela, linha(${EIXO.toFixed(2)}) * traco * 0.85 * gasto);
 
@@ -316,7 +340,7 @@ export function Cenario(urlPosto: string): Componente {
       const moita = mergeGeometries(bolas);
       for (const g of bolas) g.dispose();
       const ARBUSTOS = 170;
-      const arbustos = new InstancedMesh(moita, materialAnime({ rugosidade: 1, borda: hora.clarao.cor }), ARBUSTOS);
+      const arbustos = new InstancedMesh(moita, materialAnime({ rugosidade: 1, borda: hora.clarao.cor, arte }), ARBUSTOS);
       const molde = new Object3D();
       const verdes = ['#8f8f5e', '#7a865c', '#a39766', '#6b7a55'].map((t) => new Color(t));
       for (let i = 0; i < ARBUSTOS; ) {
@@ -332,7 +356,7 @@ export function Cenario(urlPosto: string): Componente {
         molde.rotation.set(0, giro, 0);
         molde.updateMatrix();
         arbustos.setMatrixAt(i, molde.matrix);
-        arbustos.setColorAt(i, tom);
+        if (!arte) arbustos.setColorAt(i, tom);
         i++;
       }
       objetos.push(arbustos);
@@ -362,7 +386,7 @@ export function Cenario(urlPosto: string): Componente {
       const saguaro = mergeGeometries(pecas);
       for (const p of pecas) p.dispose();
       const CACTOS = 11;
-      const cactos = new InstancedMesh(saguaro, materialAnime({ cor: '#5d6f55', rugosidade: 0.9, borda: hora.clarao.cor }), CACTOS);
+      const cactos = new InstancedMesh(saguaro, materialAnime({ cor: '#5d6f55', rugosidade: 0.9, borda: hora.clarao.cor, arte }), CACTOS);
       for (let i = 0; i < CACTOS; ) {
         const z = -14 - acaso() * 75;
         const x = (acaso() * 2 - 1) * (30 + -z * 0.8);
@@ -386,8 +410,8 @@ export function Cenario(urlPosto: string): Componente {
       const posto = new Group().add(gltf.scene);
       // três acabamentos, para o posto ficar à altura do carro: o concreto e a borracha foscos,
       // o esmalte da lataria e das bombas liso, e o que está aceso
-      const fosco = materialAnime({ rugosidade: 0.85, borda: hora.clarao.cor });
-      const esmalte = materialAnime({ rugosidade: 0.22, metal: 0.15, borda: hora.clarao.cor });
+      const fosco = materialAnime({ rugosidade: 0.85, borda: hora.clarao.cor, arte });
+      const esmalte = materialAnime({ rugosidade: 0.22, metal: 0.15, borda: hora.clarao.cor, arte });
       // aceso: vidro liso que reflete o céu por cima da própria luz. A cor do vértice é a da luz.
       const aceso = materialAnime({ cor: '#2a2a2e', rugosidade: 0.1, borda: hora.clarao.cor });
       aceso.emissive.set('#ffffff');
@@ -421,7 +445,10 @@ export function Cenario(urlPosto: string): Componente {
           );
       };
       aceso.customProgramCacheKey = () => 'anime-aceso';
-      for (const m of [fosco, esmalte, aceso]) m.vertexColors = true;
+      // depois do onBeforeCompile próprio: a marca de exceção encadeia nele
+      if (arte) excecao(aceso);
+      // no traço a cor por vértice do posto sai (luz pura); o aceso a mantém, é ela que diz a cor da luz
+      for (const m of arte ? [aceso] : [fosco, esmalte, aceso]) m.vertexColors = true;
       descartaveis.push(fosco, esmalte, aceso);
       gltf.scene.traverse((o) => {
         const m = o as Mesh;
@@ -437,12 +464,15 @@ export function Cenario(urlPosto: string): Componente {
       gltf.scene.traverse((o) => {
         if (o.name.startsWith('ancora_brilho')) {
           const luz = brilho({ cor: NEON, tamanho: 2.6, forca: hora.neon * 0.08 });
+          // o clarão do neon é exceção, como o do farol: leva a cor e o halo
+          if (arte) excecao(luz.material);
           o.add(luz);
           descartaveis.push(luz.material);
         } else if (o.name === 'ancora_chao') {
           const poca = mancha({ cor: NEON, raio: 1, forca: hora.neon * 0.08, aditiva: true });
           poca.scale.set(6, 6, 1);
           poca.position.y = 0.04;
+          if (arte) preservaAlfa(poca.material as Material);
           o.add(poca);
           descartaveis.push(poca.geometry, poca.material as Material);
         }

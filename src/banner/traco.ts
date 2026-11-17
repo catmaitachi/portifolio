@@ -163,18 +163,18 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         float z = dist(vUv);
         float zl = dist(vUv - dx), zr = dist(vUv + dx), zd = dist(vUv - dy), zu = dist(vUv + dy);
 
-        // silhueta: um vizinho bem mais longe; a linha fica do lado de cá, com 1 traço de largura
-        float longe = max(max(zl, zr), max(zd, zu)) - z;
-        float silhueta = step(0.02 * z, longe);
-        // quina: 1/z é plano na tela para uma superfície plana, então a curvatura dele é a quina
+        // silhueta e quina: 1/z é plano na tela para uma superfície plana, então a curvatura dele só
+        // acende onde a forma muda (o chão rasante, que muda muito de z por pixel, fica de fora)
         float iz = 1.0 / z;
         float curva = max(abs(1.0 / zl + 1.0 / zr - 2.0 * iz), abs(1.0 / zd + 1.0 / zu - 2.0 * iz)) * z;
-        float quina = step(0.006, curva);
+        // na silhueta, só o lado de cá: o pixel com um vizinho bem mais perto é o fundo
+        float fundo = step(0.02 * z, z - min(min(zl, zr), min(zd, zu)));
+        float quina = step(0.006, curva) * (1.0 - fundo);
         // claridade: o que muda de repente sem mudar de forma (um vidro aceso, a borda de uma mancha de luz)
         float gx = clara(textureLod(tCena, vUv + dx, 0.0).rgb) - clara(textureLod(tCena, vUv - dx, 0.0).rgb);
         float gy = clara(textureLod(tCena, vUv + dy, 0.0).rgb) - clara(textureLod(tCena, vUv - dy, 0.0).rgb);
         float borda = step(0.12, length(vec2(gx, gy)));
-        float traco = max(silhueta, max(quina, borda));
+        float traco = max(quina, borda);
 
         // a luz vira linha: cada faixa de claridade acende uma família, como numa gravura
         float hachura = 0.0;
