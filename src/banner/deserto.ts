@@ -14,7 +14,7 @@ export interface RegraPeca {
   /** a distância ao carro, em metros, em que a peça pode cair */
   perto: number;
   longe: number;
-  /** o ângulo em torno do carro, em radianos (π aponta para a frente dele, −X); padrão: todo o lado de lá */
+  /** o ângulo em torno do carro, em radianos (π aponta para a frente dele, −X); padrão: o leque que a câmera vê */
   lado?: [number, number];
   /** o orçamento de triângulos do contrato: é o que cada cópia custa na cena */
   triangulos: number;
@@ -34,7 +34,7 @@ export const PECAS: Record<IdPeca, RegraPeca> = {
   'planta-creosote': { copias: 2, perto: 8, longe: 34, triangulos: 1700, escala: [0.9, 1.4] },
   'pedra-grande': { copias: 1, perto: 10, longe: 36, triangulos: 1400, escala: [0.8, 1.2] },
   'pedra-media': { copias: 3, perto: 5, longe: 30, triangulos: 600, escala: [0.6, 1.3] },
-  'cacto-barril': { copias: 4, perto: 12, longe: 80, triangulos: 1200, escala: [0.8, 1.4] },
+  'cacto-barril': { copias: 4, perto: 22, longe: 80, triangulos: 1200, escala: [0.7, 1.2] },
   // no acostamento do lado do carro, à frente dele: à vista, e fora da silhueta dele na tela
   cranio: { copias: 1, perto: 5, longe: 7, lado: [Math.PI + 0.08, Math.PI + 0.3], triangulos: 2500, escala: [1, 1] },
 };
@@ -51,7 +51,8 @@ const BEIRA = PALCO.estrada.longe - 2.4;
 /** As cópias de uma peça: posição no chão, escala e giro. `acaso` dá números em [0, 1). */
 export function espalhar(id: IdPeca, acaso: () => number): { x: number; z: number; escala: number; giro: number }[] {
   const r = PECAS[id];
-  const [a0, a1] = r.lado ?? [Math.PI + 0.1, 2 * Math.PI - 0.1];
+  // a câmera tem 25° de abertura e olha por cima do carro para −Z: fora deste leque a peça não aparece
+  const [a0, a1] = r.lado ?? [Math.PI + 0.55, 2 * Math.PI - 0.85];
   const [cx, , cz] = PALCO.carro.posicao;
   const saida = [];
   // a área cresce com o raio: a raiz deixa a densidade igual em toda a faixa

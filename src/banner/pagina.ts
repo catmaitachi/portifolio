@@ -4,6 +4,7 @@ import { CARROS } from './carros';
 import { escolherCarro } from './catalogo';
 import { escolherHora, gradienteCss } from './hora';
 import urlPosto from './modelos/posto.glb?url';
+import { PECAS_URL } from './pecas';
 import type { Credito } from './tipos';
 
 const consulta = new URLSearchParams(location.search);
@@ -17,7 +18,11 @@ const canvas = document.getElementById('cena') as HTMLCanvasElement;
 const rodape = document.getElementById('creditos') as HTMLElement;
 
 /** uma linha por modelo: título com link, autor, licença e o aviso de que foi modificado */
+const creditados = new Set<string>();
 function creditar(c: Credito): void {
+  // várias peças do deserto vêm do mesmo pacote: uma linha por pacote
+  if (creditados.has(c.url)) return;
+  creditados.add(c.url);
   const linha = document.createElement('p');
   const link = document.createElement('a');
   link.textContent = `“${c.titulo}”`;
@@ -35,7 +40,7 @@ Promise.all([import('./index'), import('./ceu'), import('./cenario'), import('./
   .then(([{ criarBanner }, { Ceu }, { Cenario }, { Carro }]) =>
     criarBanner(
       canvas,
-      [Ceu(), Cenario(urlPosto), Carro(CARROS[escolherCarro(consulta.get('carro'))])],
+      [Ceu(), Cenario(urlPosto, PECAS_URL), Carro(CARROS[escolherCarro(consulta.get('carro'))])],
       {
         reduzido: matchMedia('(prefers-reduced-motion: reduce)').matches,
         debug: consulta.has('debug'),

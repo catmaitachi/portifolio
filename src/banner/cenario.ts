@@ -12,7 +12,6 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  CylinderGeometry,
   Fog,
   Group,
   IcosahedronGeometry,
@@ -22,11 +21,11 @@ import {
   Object3D,
   PlaneGeometry,
   ShaderMaterial,
-  SphereGeometry,
   UniformsLib,
   UniformsUtils,
   Vector3,
   type Material,
+  type MeshStandardMaterial,
   type Scene,
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -35,7 +34,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brilho, mancha } from './brilho';
 import { PALCO } from './camera';
 import type { Componente, Contexto } from './tipos';
-import { noPatio } from './deserto';
+import { PERTO, espalhar, noPatio, type IdPeca } from './deserto';
 import { CINZA_ARTE, excecao, materialAnime, preservaAlfa } from './toon';
 
 /**
@@ -109,7 +108,7 @@ const degrau = (a: number, b: number, x: number) => {
 };
 
 /** dentro do pátio do posto (e da frente dele) nada cresce */
-export function Cenario(urlPosto: string): Componente {
+export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Componente {
   const objetos: Object3D[] = [];
   const descartaveis: { dispose(): void }[] = [];
   let cena: Scene | null = null;
@@ -335,7 +334,8 @@ export function Cenario(urlPosto: string): Componente {
       });
       const moita = mergeGeometries(bolas);
       for (const g of bolas) g.dispose();
-      const ARBUSTOS = 170;
+      // só ao longe (além de PERTO): de perto quem faz o deserto são os modelos
+      const ARBUSTOS = 80;
       const arbustos = new InstancedMesh(moita, materialAnime({ rugosidade: 1, borda: hora.clarao.cor, arte }), ARBUSTOS);
       const molde = new Object3D();
       const verdes = ['#8f8f5e', '#7a865c', '#a39766', '#6b7a55'].map((t) => new Color(t));
@@ -346,7 +346,7 @@ export function Cenario(urlPosto: string): Componente {
         const largura = 0.25 + acaso() * 0.4;
         const giro = acaso() * Math.PI * 2;
         const tom = verdes[Math.floor(acaso() * verdes.length)];
-        if (noPatio(x, z) || (Math.abs(x) < 3.6 && z > -2.6)) continue;
+        if (noPatio(x, z) || Math.hypot(x, z) < PERTO) continue;
         molde.position.set(x, 0, z);
         molde.scale.set(largura, largura * (0.7 + acaso() * 0.5), largura);
         molde.rotation.set(0, giro, 0);
@@ -358,50 +358,46 @@ export function Cenario(urlPosto: string): Componente {
       objetos.push(arbustos);
       descartaveis.push(moita, arbustos.material as Material);
 
-      // ── cactos: um saguaro de tronco e dois braços, com as pontas arredondadas, numa malha só ──
-      const haste = (raio: number, alto: number, x: number, base: number) => {
-        const corpo = new CylinderGeometry(raio * 0.92, raio, alto, 10);
-        corpo.translate(x, base + alto / 2, 0);
-        const ponta = new SphereGeometry(raio * 0.92, 10, 6);
-        ponta.translate(x, base + alto, 0);
-        return [corpo, ponta];
-      };
-      const cotovelo = (lado: number, base: number) => {
-        const g = new CylinderGeometry(0.12, 0.12, 0.5, 8);
-        g.rotateZ(Math.PI / 2);
-        g.translate(lado * 0.38, base, 0);
-        return g;
-      };
-      const pecas = [
-        ...haste(0.23, 3.4, 0, 0),
-        cotovelo(1, 1.5),
-        ...haste(0.13, 1.25, 0.62, 1.44),
-        cotovelo(-1, 1.15),
-        ...haste(0.13, 0.9, -0.62, 1.09),
-      ];
-      const saguaro = mergeGeometries(pecas);
-      for (const p of pecas) p.dispose();
-      const CACTOS = 11;
-      const cactos = new InstancedMesh(saguaro, materialAnime({ cor: '#5d6f55', rugosidade: 0.9, borda: hora.clarao.cor, arte }), CACTOS);
-      for (let i = 0; i < CACTOS; ) {
-        const z = -14 - acaso() * 75;
-        const x = (acaso() * 2 - 1) * (30 + -z * 0.8);
-        const tamanho = 0.85 + acaso() * 0.7;
-        const giro = acaso() * Math.PI * 2;
-        // nenhum colado no carro: de perto um saguaro disputa a silhueta com ele
-        if (noPatio(x, z) || (Math.abs(x) < 9 && z > -28)) continue;
-        molde.position.set(x, 0, z);
-        molde.scale.setScalar(tamanho);
-        molde.rotation.set(0, giro, 0);
-        molde.updateMatrix();
-        cactos.setMatrixAt(i, molde.matrix);
-        i++;
-      }
-      objetos.push(cactos);
-      descartaveis.push(saguaro, cactos.material as Material);
+      // ── os modelos do deserto (plantas, pedras, cactos e o crânio): cada peça uma InstancedMesh ──
+      const carregador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+      const ids = Object.keys(pecas) as IdPeca[];
+      const [gltf, ...modelos] = await Promise.all([carregador.loadAsync(urlPosto), ...ids.map((id) => carregador.loadAsync(pecas[id]))]);
+      modelos.forEach((m, k) => {
+        const id = ids[k];
+        ctx.creditar((m.asset as { extras?: unknown }).extras);
+        let malha: Mesh | undefined;
+        m.scene.traverse((o) => {
+          if ((o as Mesh).isMesh) malha ??= o as Mesh;
+        });
+        if (!malha) return;
+        m.scene.updateMatrixWorld(true);
+        const origem = malha.material as MeshStandardMaterial;
+        // uma folha recortada (MASK) chega com alphaTest: no traço ela guarda o recorte
+        const material = materialAnime({
+          mapa: origem.map ?? undefined,
+          rugosidade: 0.9,
+          borda: hora.clarao.cor,
+          arte,
+          recorte: origem.alphaTest > 0 ? origem.alphaTest : undefined,
+        });
+        material.side = origem.side;
+        origem.dispose();
+        const posicoes = espalhar(id, semeado(17 + k * 101));
+        const copias = new InstancedMesh(malha.geometry, material, posicoes.length);
+        posicoes.forEach(({ x, z, escala, giro }, i) => {
+          molde.position.set(x, 0, z);
+          molde.scale.setScalar(escala);
+          molde.rotation.set(0, giro, 0);
+          molde.updateMatrix();
+          // a geometria vem quantizada (meshopt), com a escala no nó: a transformação do nó entra na cópia
+          copias.setMatrixAt(i, molde.matrix.clone().multiply(malha!.matrixWorld));
+        });
+        objetos.push(copias);
+        descartaveis.push(malha.geometry, material);
+        if (origem.map) descartaveis.push(origem.map);
+      });
 
       // ── o posto: do pipeline, com a cor por vértice e o neon aceso ──
-      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(urlPosto);
       ctx.creditar((gltf.asset as { extras?: unknown }).extras);
       const posto = new Group().add(gltf.scene);
       // três acabamentos, para o posto ficar à altura do carro: o concreto e a borracha foscos,
