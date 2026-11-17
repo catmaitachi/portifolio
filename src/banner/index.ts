@@ -22,6 +22,7 @@ import {
 import type { Arte } from './arte';
 import { enquadrar } from './camera';
 import { CREPUSCULO, type Hora } from './hora';
+import { criarTraco } from './traco';
 import { NIVEIS, iniciarRegua, julgarJanela, type Nivel } from './regua';
 import type { Componente, Contexto, Credito } from './tipos';
 
@@ -164,6 +165,9 @@ export async function criarBanner(
   const renderer = new WebGLRenderer({ canvas, antialias: (salvo ?? 'medio') !== 'baixo', alpha: false });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.setClearColor(hora.ceu[hora.ceu.length - 1].cor);
+  // os passes do traço são desenhos à parte: a conta de draw calls é zerada por quadro, e não por desenho
+  renderer.info.autoReset = false;
+  const traco = criarTraco(renderer, opcoes.arte ?? 'nenhum', NIVEIS[salvo ?? 'medio']);
 
   const cena = new Scene();
   const camera = new PerspectiveCamera(40, 1, 0.5, 1400);
@@ -210,6 +214,9 @@ export async function criarBanner(
     const a = NIVEIS[regua.nivel];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, a.dprMax) * a.escala);
     renderer.setSize(largura, altura, false);
+    // o nível entra aqui também: a régua recomeça depois de os componentes montarem
+    traco.aplicarNivel(a);
+    traco.redimensionar();
     const q = enquadrar(largura / altura);
     [baseX, baseY, baseZ] = q.posicao;
     camera.fov = q.fov;
@@ -223,7 +230,8 @@ export async function criarBanner(
   }
 
   function desenhar(): void {
-    renderer.render(cena, camera);
+    renderer.info.reset();
+    traco.desenhar(cena, camera);
     info.calls = renderer.info.render.calls;
     info.triangulos = renderer.info.render.triangles;
     info.quadros++;
@@ -357,6 +365,7 @@ export async function criarBanner(
     window.removeEventListener('pointermove', aoMover);
     canvas.removeEventListener('webglcontextlost', aoPerderContexto);
     for (const c of componentes) c.descartar();
+    traco.descartar();
     ambiente.dispose();
     renderer.dispose();
     painel?.remover();

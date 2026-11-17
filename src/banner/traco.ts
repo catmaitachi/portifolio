@@ -1,0 +1,245 @@
+/**
+ * O filtro de traço: a cena é desenhada numa textura, e dois passes de tela cheia a levam ao preto
+ * `#000` com traço e hachura brancos. O traço vem de três arestas (profundidade, quina e claridade);
+ * a hachura acende onde há luz. O que é exceção (alfa 0 na cena, marcado por `excecao()`) passa em
+ * cor, com um halo curto. Com `arte = 'nenhum'`, a cena vai direto para a tela e nada é alocado.
+ *
+ * O esqueleto (alvo em sRGB/RGBA8, quadro e câmera ortográfica) é o do filtro retrô (`1824661`).
+ */
+import {
+  DepthTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Mesh,
+  NoBlending,
+  OrthographicCamera,
+  PlaneGeometry,
+  ShaderMaterial,
+  SRGBColorSpace,
+  Vector2,
+  Vector3,
+  WebGLRenderTarget,
+  type PerspectiveCamera,
+  type Scene,
+  type WebGLRenderer,
+} from 'three';
+import type { Arte } from './arte';
+import { PALCO } from './camera';
+import type { Ajustes } from './regua';
+
+export interface Traco {
+  desenhar(cena: Scene, camera: PerspectiveCamera): void;
+  /** depois de o renderer mudar de tamanho ou de densidade */
+  redimensionar(): void;
+  aplicarNivel(a: Ajustes): void;
+  descartar(): void;
+}
+
+const VERTICE = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }`;
+
+/** 13 amostras num disco, em espiral: o ângulo de ouro espalha sem padrão visível */
+const DISCO = /* glsl */ `
+  vec2 disco(int i, float raio) {
+    float fi = float(i);
+    float a = fi * 2.39996;
+    return vec2(cos(a), sin(a)) * sqrt(fi / 12.0) * raio;
+  }`;
+
+/** 0 sem hachura, 1 a luz vira linha, 2 a luz e um pouco de sombra */
+function modoHachura(arte: Arte, a: Ajustes): number {
+  if (!a.hachura || arte === 'traco') return 0;
+  return arte === 'sombra' ? 2 : 1;
+}
+
+export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes): Traco {
+  if (arte === 'nenhum') {
+    return {
+      desenhar: (cena, camera) => renderer.render(cena, camera),
+      redimensionar() {},
+      aplicarNivel() {},
+      descartar() {},
+    };
+  }
+
+  // a cena, com profundidade, antisserrilhado (o alfa da máscara sai na média) e mipmaps para o halo
+  const alvo = new WebGLRenderTarget(1, 1, {
+    samples: 4,
+    depthTexture: new DepthTexture(1, 1),
+    generateMipmaps: true,
+    minFilter: LinearMipmapLinearFilter,
+    magFilter: LinearFilter,
+  });
+  // as duas armadilhas do retrô (ver banner.md): a cor em sRGB como na tela, para os sprites aditivos
+  // somarem como somam lá, e o formato por extenso, senão a cópia do antisserrilhado falha
+  alvo.texture.colorSpace = SRGBColorSpace;
+  alvo.texture.internalFormat = 'RGBA8';
+  (alvo as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+
+  const halo = new WebGLRenderTarget(1, 1, {
+    depthBuffer: false,
+    generateMipmaps: true,
+    minFilter: LinearMipmapLinearFilter,
+    magFilter: LinearFilter,
+  });
+
+  const semMistura = { depthTest: false, depthWrite: false, blending: NoBlending };
+
+  // 1. halo: a cor das exceções, pesada pela cobertura (contínua: a translúcida chega à tela por aqui)
+  const passeHalo = new ShaderMaterial({
+    ...semMistura,
+    uniforms: { tCena: { value: alvo.texture }, uTexel: { value: new Vector2() } },
+    vertexShader: VERTICE,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D tCena;
+      uniform vec2 uTexel;
+      varying vec2 vUv;
+      ${DISCO}
+      void main() {
+        vec3 soma = vec3(0.0);
+        for (int i = 0; i < 13; i++) {
+          vec4 c = textureLod(tCena, vUv + disco(i, 2.2) * uTexel, 2.0);
+          soma += c.rgb * (1.0 - c.a);
+        }
+        gl_FragColor = vec4(soma / 13.0, 1.0);
+      }`,
+  });
+
+  // 2. a composição, na tela: preto, traço e hachura brancos, exceções em cor e o halo por cima
+  const passeFinal = new ShaderMaterial({
+    ...semMistura,
+    uniforms: {
+      tCena: { value: alvo.texture },
+      tProf: { value: alvo.depthTexture },
+      tHalo: { value: halo.texture },
+      uTexel: { value: new Vector2() },
+      uNear: { value: 0.5 },
+      uFar: { value: 1400 },
+      uLinha: { value: 1 },
+      uHachura: { value: modoHachura(arte, ajustes) },
+      uAncora: { value: new Vector2() },
+    },
+    vertexShader: VERTICE,
+    fragmentShader: /* glsl */ `
+      #include <packing>
+      uniform sampler2D tCena;
+      uniform sampler2D tProf;
+      uniform sampler2D tHalo;
+      uniform vec2 uTexel;
+      uniform float uNear;
+      uniform float uFar;
+      uniform float uLinha;
+      uniform int uHachura;
+      uniform vec2 uAncora;
+      varying vec2 vUv;
+
+      float clara(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+      /** a distância no eixo da câmera, em metros; o céu (sem profundidade) fica no fundo */
+      float dist(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tProf, uv).x, uNear, uFar); }
+      /** uma família de linhas de 1 traço a cada esp px, presa à âncora (anda com o parallax) */
+      float linhas(vec2 dir, float esp) {
+        float d = dot(gl_FragCoord.xy - uAncora, normalize(dir));
+        return step(mod(d, esp * uLinha), uLinha - 0.001);
+      }
+
+      void main() {
+        vec4 cena = textureLod(tCena, vUv, 0.0);
+        float l = clara(cena.rgb);
+        vec3 vaza = textureLod(tHalo, vUv, 0.0).rgb * 0.45 + textureLod(tHalo, vUv, 2.0).rgb * 0.35 + textureLod(tHalo, vUv, 4.0).rgb * 0.2;
+        float m = 1.0 - cena.a;
+
+        // o céu, ou um transparente na frente dele: já vem em preto e branco do domo, só tira a cor
+        if (texture2D(tProf, vUv).x >= 0.99999) {
+          gl_FragColor = vec4(mix(vec3(l), cena.rgb, step(0.5, m)) + vaza, 1.0);
+          return;
+        }
+
+        vec2 dx = vec2(uTexel.x * uLinha, 0.0);
+        vec2 dy = vec2(0.0, uTexel.y * uLinha);
+        float z = dist(vUv);
+        float zl = dist(vUv - dx), zr = dist(vUv + dx), zd = dist(vUv - dy), zu = dist(vUv + dy);
+
+        // silhueta: um vizinho bem mais longe; a linha fica do lado de cá, com 1 traço de largura
+        float longe = max(max(zl, zr), max(zd, zu)) - z;
+        float silhueta = step(0.02 * z, longe);
+        // quina: 1/z é plano na tela para uma superfície plana, então a curvatura dele é a quina
+        float iz = 1.0 / z;
+        float curva = max(abs(1.0 / zl + 1.0 / zr - 2.0 * iz), abs(1.0 / zd + 1.0 / zu - 2.0 * iz)) * z;
+        float quina = step(0.006, curva);
+        // claridade: o que muda de repente sem mudar de forma (um vidro aceso, a borda de uma mancha de luz)
+        float gx = clara(textureLod(tCena, vUv + dx, 0.0).rgb) - clara(textureLod(tCena, vUv - dx, 0.0).rgb);
+        float gy = clara(textureLod(tCena, vUv + dy, 0.0).rgb) - clara(textureLod(tCena, vUv - dy, 0.0).rgb);
+        float borda = step(0.12, length(vec2(gx, gy)));
+        float traco = max(silhueta, max(quina, borda));
+
+        // a luz vira linha: cada faixa de claridade acende uma família, como numa gravura
+        float hachura = 0.0;
+        if (uHachura > 0) {
+          float esp = 6.0;
+          hachura = max(hachura, step(0.22, l) * linhas(vec2(0.0, 1.0), esp));
+          hachura = max(hachura, step(0.42, l) * linhas(vec2(1.0, 1.0), esp));
+          hachura = max(hachura, step(0.62, l) * linhas(vec2(1.0, -1.0), esp));
+          hachura = max(hachura, step(0.82, l) * linhas(vec2(1.0, 0.0), esp));
+          if (uHachura == 2) hachura = max(hachura, (1.0 - step(0.06, l)) * linhas(vec2(1.0, 1.0), 10.0) * 0.35);
+        }
+
+        vec3 bw = vec3(max(traco, hachura));
+        gl_FragColor = vec4(mix(bw, cena.rgb, step(0.5, m)) + vaza, 1.0);
+      }`,
+  });
+
+  const quadro = new Mesh(new PlaneGeometry(2, 2), passeHalo);
+  quadro.frustumCulled = false;
+  const tela = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const tamanho = new Vector2();
+  const ancora = new Vector3();
+
+  function passe(material: ShaderMaterial, destino: WebGLRenderTarget | null): void {
+    quadro.material = material;
+    renderer.setRenderTarget(destino);
+    renderer.render(quadro, tela);
+  }
+
+  return {
+    desenhar(cena, camera) {
+      const u = passeFinal.uniforms;
+      u.uNear.value = camera.near;
+      u.uFar.value = camera.far;
+      // a hachura presa ao meio do carro: anda junto com o parallax (aproximação; ver o spec, item 4)
+      ancora.set(...PALCO.carro.posicao).project(camera);
+      u.uAncora.value.set((ancora.x * 0.5 + 0.5) * tamanho.x, (ancora.y * 0.5 + 0.5) * tamanho.y);
+      renderer.setRenderTarget(alvo);
+      renderer.render(cena, camera);
+      passe(passeHalo, halo);
+      passe(passeFinal, null);
+    },
+
+    redimensionar() {
+      // o tamanho do desenho, em pixels de verdade: muda com a janela e com o nível da régua
+      renderer.getDrawingBufferSize(tamanho);
+      alvo.setSize(tamanho.x, tamanho.y);
+      halo.setSize(Math.ceil(tamanho.x / 8), Math.ceil(tamanho.y / 8));
+      passeHalo.uniforms.uTexel.value.set(1 / halo.width, 1 / halo.height);
+      passeFinal.uniforms.uTexel.value.set(1 / tamanho.x, 1 / tamanho.y);
+      // a linha de 1 px de CSS: 2 px de desenho numa tela densa
+      passeFinal.uniforms.uLinha.value = renderer.getPixelRatio() >= 2 ? 2 : 1;
+    },
+
+    aplicarNivel(a) {
+      passeFinal.uniforms.uHachura.value = modoHachura(arte, a);
+    },
+
+    descartar() {
+      alvo.depthTexture?.dispose();
+      alvo.dispose();
+      halo.dispose();
+      quadro.geometry.dispose();
+      passeHalo.dispose();
+      passeFinal.dispose();
+    },
+  };
+}
