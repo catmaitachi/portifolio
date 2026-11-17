@@ -685,6 +685,20 @@ await secao('pipeline', async (teste) => {
     assert.equal(materiais.find((m) => m !== corte).getAlphaMode(), 'OPAQUE');
   });
 
+  teste('textura: um material specular-glossiness vira textura com o mapa difuso', async () => {
+    const { KHRMaterialsPBRSpecularGlossiness } = await import('@gltf-transform/extensions');
+    const doc = new Document();
+    const difuso = doc.createTexture('difuso').setImage(await png('#884422')).setMimeType('image/png');
+    const sg = doc.createExtension(KHRMaterialsPBRSpecularGlossiness).createPBRSpecularGlossiness().setDiffuseTexture(difuso);
+    const cacto = doc.createMaterial('Cacto').setExtension('KHR_materials_pbrSpecularGlossiness', sg);
+    caixa(doc, 'Cacto', cacto, [1, 1, 1], [0, 0, 0]);
+    const c = { ...contratoCarro(), tipo: 'cenario', modo: 'textura', mapa: { porMaterial: { Cacto: 'textura' } }, remover: [], ajuste: { comprimento: 1 }, ancoras: {}, pintura: undefined };
+    const pronto = await processar(doc, c);
+    const m = pronto.getRoot().listMaterials().find((x) => x.getName() === 'textura_0');
+    assert.ok(m?.getBaseColorTexture(), 'a fatia ficou sem o mapa difuso');
+    assert.ok(pronto.getRoot().listMaterials().every((x) => !x.getExtension('KHR_materials_pbrSpecularGlossiness')));
+  });
+
   teste('textura: outra UV pedida dentro do KHR_texture_transform também é erro', async () => {
     const { KHRTextureTransform } = await import('@gltf-transform/extensions');
     const doc = new Document();

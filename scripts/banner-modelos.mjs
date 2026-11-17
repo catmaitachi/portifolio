@@ -22,6 +22,7 @@ import {
   getBounds,
   join,
   meshopt,
+  metalRough,
   prune,
   simplifyPrimitive,
   textureCompress,
@@ -270,6 +271,12 @@ export async function processar(doc, contrato, { ossos = {} } = {}) {
   doc.setLogger(new Logger(Logger.Verbosity.WARN));
   const raiz = doc.getRoot();
   const cena = raiz.getDefaultScene() ?? raiz.listScenes()[0];
+
+  // 0. um original no formato antigo (specular-glossiness) guarda a cor na extensão, onde o resto do
+  //    pipeline não lê: vira metal-rough antes de tudo (o "Desert" do Sketchfab é assim)
+  if (raiz.listExtensionsUsed().some((e) => e.extensionName === 'KHR_materials_pbrSpecularGlossiness')) {
+    await doc.transform(metalRough());
+  }
 
   // 1. remove o que o contrato lista: um nó ou uma malha (com tudo o que pende deles) ou
   //    as primitivas de um material. Um nome terminado em * vale como prefixo.
