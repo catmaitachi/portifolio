@@ -183,11 +183,11 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         float fl = dist(vUv - ex), fr = dist(vUv + ex), fd = dist(vUv - ey), fu = dist(vUv + ey);
         float curvaFina = max(abs(1.0 / fl + 1.0 / fr - 2.0 * iz), abs(1.0 / fd + 1.0 / fu - 2.0 * iz)) * z;
         float perto = 1.0 - smoothstep(16.0, 32.0, z);
-        float vinco = smoothstep(0.004, 0.02, curvaFina) * mix(0.15, 0.6, perto);
+        float vinco = smoothstep(0.002, 0.012, curvaFina) * mix(0.15, 0.9, perto);
         // a pintura de perto (o visor e as faixas da bomba): a mesma linha fina, pela claridade
         float gx = clara(textureLod(tCena, vUv + ex, 0.0).rgb) - clara(textureLod(tCena, vUv - ex, 0.0).rgb);
         float gy = clara(textureLod(tCena, vUv + ey, 0.0).rgb) - clara(textureLod(tCena, vUv - ey, 0.0).rgb);
-        vinco = max(vinco, smoothstep(0.06, 0.16, length(vec2(gx, gy))) * 0.6 * perto);
+        vinco = max(vinco, smoothstep(0.04, 0.12, length(vec2(gx, gy))) * 0.8 * perto);
         float traco = max(silhueta, vinco) * (1.0 - fundo);
         // o branco puro da cena (a pintura da pista) continua cheio: é traço, e não luz
         traco = max(traco, smoothstep(0.96, 0.99, l));

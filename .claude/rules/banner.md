@@ -221,7 +221,7 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
 - **O passe** (`traco.ts`, esqueleto do retrô): o halo lê `cor × (1 − alfa)` contínuo (é por ele que o
   translúcido chega à tela); o final faz o traço pela **curvatura de 1/z** (zero em plano): a
   silhueta (curvatura ≥ 0,2) sai branca cheia. O detalhe interno é **linha fina** (a curvatura medida a
-  1 pixel, e a claridade da pintura), forte perto (até 16 m: o carro, a bomba, os pneus) e sumindo até
+  1 pixel, limiar 0,002, e a claridade da pintura), a 90% perto (até 16 m: o carro, a bomba, os pneus) e sumindo até
   32 m. O esmalte do posto (as bombas) guarda a cor por vértice só como diferença de claridade: é ela
   que desenha o visor e as faixas. A hachura são
   duas famílias a 45° e −45° a cada 10 px, a 55%, presa ao meio do carro na tela. As nuvens são linhas
@@ -237,7 +237,7 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
   `opaque_fragment`.
 - **No traço o carro não treme**: os 2 mm do motor faziam as linhas finas da lataria vibrarem.
 - A exceção entra por rampa (`smoothstep(0,2, 0,8)` da máscara), e não por corte: com corte o miolo do
-  clarão do farol virava um disco duro, que lia como marcador de depuração.
+  clarão do farol virava um disco duro, que lia como marcador de depuração. No traço o clarão do farol é\n  branco e pequeno (0,28 m): quente e grande, ele lia como uma bola amarela.
 - **A assinatura** (`<luuspz-signature>`, de `/signature/signature.js`) fica no meio do céu, em HTML por
   cima do canvas (`banner/index.html`), nas duas cenas.
 - **Medido em 17/11/2026** (painel do app, 1440×900): 45 calls, 60 fps; a claridade média
