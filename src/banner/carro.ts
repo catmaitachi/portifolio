@@ -21,6 +21,7 @@ import {
   type MeshStandardMaterial,
   type Object3D,
   type Scene,
+  type Sprite,
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -28,7 +29,7 @@ import { brilho, facho, mancha, sopro } from './brilho';
 import { PALCO } from './camera';
 import type { Ajustes } from './regua';
 import type { Componente, Contexto } from './tipos';
-import { contorno, materialAnime } from './toon';
+import { contorno, excecao, materialAnime, preservaAlfa } from './toon';
 
 /** como cada fatia de carro pega a luz: a cor, e o quanto é lisa e metálica. A cor da pintura vem do contrato. */
 const FATIAS: Record<string, { cor: string; rugosidade: number; metal: number }> = {
@@ -46,6 +47,8 @@ const FATIAS: Record<string, { cor: string; rugosidade: number; metal: number }>
 };
 /** as fatias que ganham contorno: as que fazem a silhueta (cada casco redesenha a malha inteira) */
 const COM_CONTORNO = new Set(['pintura', 'vidro']);
+/** no filtro de traço, as fatias que passam em cor (o resto vira o cinza da luz pura) */
+const EM_COR = new Set(['detalhe', 'farol', 'lanterna']);
 
 const FAROL = '#ffe9c2';
 const LANTERNA = '#ff3b2e';
@@ -65,12 +68,14 @@ export function Carro(url: string): Componente {
   const tempo = { value: 0 };
   const tela = { value: 900 };
   let renderer: Contexto['renderer'] | null = null;
+  let arte = false;
 
   return {
     async montar(cena: Scene, ctx: Contexto) {
       const { hora } = ctx;
       reduzido = ctx.reduzido;
       renderer = ctx.renderer;
+      arte = ctx.arte !== 'nenhum';
       const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
       const extras = (gltf.asset as { extras?: { pintura?: string; detalhe?: string } }).extras;
       ctx.creditar(extras);
@@ -90,12 +95,15 @@ export function Carro(url: string): Componente {
             // o atlas das luzes: aceso pelo próprio mapa, e escuro por baixo para não estourar
             toon = materialAnime({ cor: '#3a3a40', mapa: origem.map ?? undefined, emissivo: origem.emissiveMap ?? undefined, rugosidade: 0.2, borda });
             toon.emissiveIntensity = hora.farois * 0.9;
+            if (arte) excecao(toon);
           } else if (fatia.startsWith('textura_')) {
-            toon = materialAnime({ mapa: origem.map ?? undefined, rugosidade: 0.5, metal: 0.25, borda });
+            toon = materialAnime({ mapa: origem.map ?? undefined, rugosidade: 0.5, metal: 0.25, borda, arte });
           } else {
             const f = FATIAS[fatia] ?? FATIAS.escuro;
             const cor = (fatia === 'pintura' ? extras?.pintura : fatia === 'detalhe' ? extras?.detalhe : undefined) ?? f.cor;
-            toon = materialAnime({ cor, rugosidade: f.rugosidade, metal: f.metal, borda });
+            const emCor = arte && EM_COR.has(fatia);
+            toon = materialAnime({ cor, rugosidade: f.rugosidade, metal: f.metal, borda, arte: arte && !emCor });
+            if (emCor) excecao(toon);
             if (fatia === 'farol' || fatia === 'lanterna') {
               toon.emissive.set(cor);
               toon.emissiveIntensity = hora.farois * 0.8;
@@ -114,7 +122,8 @@ export function Carro(url: string): Componente {
 
         if (COM_CONTORNO.has(fatia)) {
           const casco = contorno(malha, hora.contorno);
-          casco.visible = ctx.ajustes.contorno;
+          // no filtro de traço quem desenha a silhueta é o passe de tela: o casco só custaria calls
+          casco.visible = ctx.ajustes.contorno && !arte;
           malha.add(casco);
           cascos.push(casco);
           descartaveis.push(casco.geometry, casco.material as Material);
@@ -138,13 +147,16 @@ export function Carro(url: string): Componente {
       for (const lado of ['e', 'd']) {
         const farol = ancora(`farol_${lado}`);
         if (farol) {
-          const luz = brilho({ cor: FAROL, tamanho: 0.5, forca: hora.farois * 0.45 });
+          // no traço o clarão é o destaque da frente: mais forte, para o miolo passar do limiar da máscara
+          const luz = brilho({ cor: FAROL, tamanho: arte ? 0.8 : 0.5, forca: Math.min(hora.farois * (arte ? 1.2 : 0.45), 1) });
           const feixe = facho({ cor: FAROL, comprimento: 12, abertura: 0.34 });
           (feixe.material as ShaderMaterial).uniforms.uForca.value = hora.farois * 0.05;
           // um pouco para baixo: o facho morre no chão, e não no horizonte
           feixe.rotation.x = 0.045;
           farol.add(luz, feixe);
           aceso.push(luz, feixe);
+          // o clarão do farol é exceção: é ele que leva a cor e o halo (a malha do farol é pequena)
+          if (arte) excecao(luz.material);
         }
       }
       // a luz dos faróis no chão, à frente do carro, e a das lanternas atrás
@@ -157,6 +169,17 @@ export function Carro(url: string): Componente {
       rubro.position.set(0, 0.03, -2.75);
       grupo.add(clarao, rubro);
       aceso.push(clarao, rubro);
+      if (arte) {
+        // o reflexo dos frisos no asfalto: luz azul debaixo do carro, que chega à tela pelo halo
+        const azul = mancha({ cor: extras?.detalhe ?? FATIAS.detalhe.cor, raio: 1, forca: 0.6, aditiva: true });
+        azul.scale.set(1.15, 2.6, 1);
+        azul.position.y = 0.035;
+        excecao(azul.material as Material);
+        grupo.add(azul);
+        aceso.push(azul);
+        // as luzes que não são exceção somam a cor sem apagar a máscara do que está atrás (o facho sobre o farol)
+        for (const o of aceso.filter((o) => o !== azul && !(o as Sprite).isSprite)) preservaAlfa((o as Mesh).material as Material);
+      }
       for (const o of aceso) {
         const m = o as Mesh;
         // a geometria de um Sprite é uma só para todos os sprites do three: não é nossa para descartar
@@ -170,6 +193,7 @@ export function Carro(url: string): Componente {
         // o mínimo: sobe, vai para trás e se abre, e some antes de virar nuvem
         fumaca = sopro({ origens: escapes, por: 9, cor: '#cdc4c8', rumo: [0, 0.42, -0.95], espalha: 0.08, tamanho: [0.1, 0.5], forca: 0.085, tempo, tela });
         grupo.add(fumaca);
+        if (arte) preservaAlfa(fumaca.material);
         descartaveis.push(fumaca.geometry, fumaca.material);
       }
       const farolE = ancora('farol_e')?.position;
@@ -231,6 +255,7 @@ export function Carro(url: string): Componente {
           }),
         );
         poeira.frustumCulled = false;
+        if (arte) preservaAlfa(poeira.material);
         grupo.add(poeira);
         descartaveis.push(g, poeira.material);
       }
@@ -265,7 +290,7 @@ export function Carro(url: string): Componente {
     },
 
     aplicarNivel(a: Ajustes) {
-      for (const casco of cascos) casco.visible = a.contorno;
+      for (const casco of cascos) casco.visible = a.contorno && !arte;
     },
 
     descartar() {
