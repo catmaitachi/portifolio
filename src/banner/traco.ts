@@ -140,10 +140,14 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       float clara(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
       /** a distância no eixo da câmera, em metros; o céu (sem profundidade) fica no fundo */
       float dist(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tProf, uv).x, uNear, uFar); }
-      /** uma família de linhas de 1 traço a cada esp px, presa à âncora (anda com o parallax) */
+      /**
+       * Uma família de linhas a cada esp px, presa à âncora (anda com o parallax). A borda é suave
+       * (1 px de rampa): uma linha seca de 1 px liga e desliga quando a câmera anda meio pixel.
+       */
       float linhas(vec2 dir, float esp) {
         float d = dot(gl_FragCoord.xy - uAncora, normalize(dir));
-        return step(mod(d, esp * uLinha), uLinha - 0.001);
+        float aoCentro = abs(fract(d / (esp * uLinha)) - 0.5) * esp * uLinha;
+        return 1.0 - smoothstep(uLinha * 0.5, uLinha * 0.5 + 1.0, aoCentro);
       }
 
       void main() {
@@ -163,29 +167,28 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         float z = dist(vUv);
         float zl = dist(vUv - dx), zr = dist(vUv + dx), zd = dist(vUv - dy), zu = dist(vUv + dy);
 
-        // silhueta e quina: 1/z é plano na tela para uma superfície plana, então a curvatura dele só
-        // acende onde a forma muda (o chão rasante, que muda muito de z por pixel, fica de fora)
+        // 1/z é plano na tela para uma superfície plana, então a curvatura dele só acende onde a
+        // forma muda (o chão rasante, que muda muito de z por pixel, fica de fora)
         float iz = 1.0 / z;
         float curva = max(abs(1.0 / zl + 1.0 / zr - 2.0 * iz), abs(1.0 / zd + 1.0 / zu - 2.0 * iz)) * z;
         // na silhueta, só o lado de cá: o pixel com um vizinho bem mais perto é o fundo
         float fundo = step(0.02 * z, z - min(min(zl, zr), min(zd, zu)));
-        float quina = step(0.006, curva) * (1.0 - fundo);
-        // claridade: o que muda de repente sem mudar de forma (um vidro aceso, a borda de uma mancha de luz)
-        float gx = clara(textureLod(tCena, vUv + dx, 0.0).rgb) - clara(textureLod(tCena, vUv - dx, 0.0).rgb);
-        float gy = clara(textureLod(tCena, vUv + dy, 0.0).rgb) - clara(textureLod(tCena, vUv - dy, 0.0).rgb);
-        float borda = step(0.12, length(vec2(gx, gy)));
-        float traco = max(quina, borda);
+        // forças contínuas, e não liga/desliga: no parallax o valor anda devagar, e a linha não pisca.
+        // A silhueta (objeto contra o que está atrás) tem curvatura da ordem de 0,5; um vinco, de 0,02.
+        float silhueta = smoothstep(0.08, 0.2, curva);
+        // o desenho é o contorno; o interno (vincos, portas, janelas) entra fraco
+        float vinco = smoothstep(0.015, 0.05, curva) * 0.3;
+        float traco = max(silhueta, vinco) * (1.0 - fundo);
+        // o branco puro da cena (a pintura da pista) continua cheio: é traço, e não luz
+        traco = max(traco, smoothstep(0.96, 0.99, l));
 
-        // a luz vira linha: cada faixa de claridade acende uma família, como numa gravura
+        // a luz vira linha, pouca: uma família onde a luz é clara, a cruzada só no mais forte
         float hachura = 0.0;
         if (uHachura > 0) {
-          // 8 px: a 6 px a hachura cheia cobria metade do pixel, e o preto virava cinza
-          float esp = 8.0;
-          hachura = max(hachura, step(0.22, l) * linhas(vec2(0.0, 1.0), esp));
-          hachura = max(hachura, step(0.42, l) * linhas(vec2(1.0, 1.0), esp));
-          hachura = max(hachura, step(0.62, l) * linhas(vec2(1.0, -1.0), esp));
-          hachura = max(hachura, step(0.82, l) * linhas(vec2(1.0, 0.0), esp));
-          if (uHachura == 2) hachura = max(hachura, (1.0 - step(0.06, l)) * linhas(vec2(1.0, 1.0), 10.0) * 0.35);
+          float esp = 10.0;
+          hachura = smoothstep(0.3, 0.4, l) * linhas(vec2(1.0, 1.0), esp) * 0.55;
+          hachura = max(hachura, smoothstep(0.65, 0.75, l) * linhas(vec2(1.0, -1.0), esp) * 0.55);
+          if (uHachura == 2) hachura = max(hachura, (1.0 - smoothstep(0.03, 0.06, l)) * linhas(vec2(1.0, 1.0), 14.0) * 0.18);
         }
 
         vec3 bw = vec3(max(traco, hachura));
@@ -210,11 +213,12 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       const u = passeFinal.uniforms;
       u.uNear.value = camera.near;
       u.uFar.value = camera.far;
-      // a hachura presa ao meio do carro: anda junto com o parallax (aproximação; ver o spec, item 4)
-      ancora.set(...PALCO.carro.posicao).project(camera);
-      u.uAncora.value.set((ancora.x * 0.5 + 0.5) * tamanho.x, (ancora.y * 0.5 + 0.5) * tamanho.y);
       renderer.setRenderTarget(alvo);
       renderer.render(cena, camera);
+      // a hachura presa ao meio do carro: anda junto com o parallax (aproximação; ver o spec, item 4).
+      // Depois do render, que é quem atualiza a matriz da câmera: antes, a âncora ficava um quadro atrás
+      ancora.set(...PALCO.carro.posicao).project(camera);
+      u.uAncora.value.set((ancora.x * 0.5 + 0.5) * tamanho.x, (ancora.y * 0.5 + 0.5) * tamanho.y);
       passe(passeHalo, halo);
       passe(passeFinal, null);
     },

@@ -209,7 +209,7 @@ topo, serra). O personagem saiu em 17/11 e o posto voltou a 70 mil (sai com 66 m
 A arte única do Lucas: tudo em preto `#000` com traço e hachura brancos, a linguagem do site, e cor só
 no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-traco-design.md`.
 `?arte=luz` (a luz vira linha), `sombra` (mais hachura cruzada fraca no escuro), `traco` (só traço) e
-`nenhum` (a cena realista, idêntica à de antes). As capturas para comparar estão em
+`nenhum` (a cena realista, idêntica à de antes). As capturas do crepúsculo para comparar estão em
 `docs/superpowers/refs/banner/traco/`. **O Lucas ainda não escolheu a variante.**
 
 - **A máscara mora no alfa da cena** (1 é preto e branco, 0 é exceção). As exceções: os frisos
@@ -219,17 +219,25 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
   do objeto. O asfalto é preto e a pintura da pista é branco puro; o chão é meio cinza e sem o brilho
   rasante do sol; as montanhas são preto; as vidraças do posto são luz (hachura), e só o tubo é cor.
 - **O passe** (`traco.ts`, esqueleto do retrô): o halo lê `cor × (1 − alfa)` contínuo (é por ele que o
-  translúcido chega à tela); o final faz o traço pela **curvatura de 1/z** (zero em plano) e pela
-  claridade, e a hachura em quatro famílias a cada 8 px, presa ao meio do carro na tela.
+  translúcido chega à tela); o final faz o traço pela **curvatura de 1/z** (zero em plano): a
+  silhueta (curvatura ≥ 0,2) sai branca cheia, e o vinco interno (0,015 a 0,05) a 30%. A hachura são
+  duas famílias a 45° e −45° a cada 10 px, a 55%, presa ao meio do carro na tela. As nuvens são linhas
+  finas a meia força.
+- **O Lucas recusou o excesso de linha** (17/11/2026): a primeira versão tinha aresta de claridade,
+  quatro famílias de hachura a 8 px e traço cheio em toda quina, e piscava no parallax. **O desenho é o
+  contorno; o interno entra fraco.** E nada de liga/desliga: toda aresta e toda linha da hachura têm
+  rampa (`smoothstep`), senão o meio pixel que a câmera anda faz a linha acender e apagar.
 - Três coisas custaram uma tentativa: o teste de silhueta por salto de profundidade acendia o chão
   inteiro visto rasante (virou a curvatura de 1/z); `blendSrcAlpha`/`blendDstAlpha` só valem com
   `CustomBlending`, e todo transparente que não é exceção tem de preservar o alfa (`Zero, One`), senão
   o facho apaga o farol; e o `#define OPAQUE` força alfa 1, então a exceção opaca grava 0 **depois** do
   `opaque_fragment`.
-- **Medido em 17/11/2026** (painel do app): 45 calls, 60 fps; a claridade média (`__banner.luz()`) é
-  0,060 na noite em paisagem, 0,080 em retrato e 0,084 no nível baixo no crepúsculo. **Passa da meta
-  de 0,03 do spec**: cortar mais apagava o desenho, e a dose fica para o Lucas julgar.
-- **Não conferido:** a hachura escorregando com o parallax (aproximação declarada no spec, item 4).
+- **Medido em 17/11/2026** (painel do app, 1440×900): 45 calls, 60 fps; a claridade média
+  (`__banner.luz()`) é 0,033 no crepúsculo e 0,022 na noite (meta do spec: 0,03).
+- As estrelas e as cadentes no traço mandam a cor **pré-multiplicada** (`blendSrc = One`): dividir pelo
+  alfa estourava o RGBA8, e o halo sumia.
+- **Não conferido em movimento de verdade:** o pisca e o escorregar da hachura no parallax (o painel do
+  app só dá quadros parados).
 
 ### O filtro retrô, recusado
 

@@ -15,6 +15,7 @@
  */
 import {
   AdditiveBlending,
+  OneFactor,
   BackSide,
   BufferAttribute,
   BufferGeometry,
@@ -272,10 +273,12 @@ export function Ceu(): Componente {
                 // e a linha engrossa onde a nuvem é mais clara
                 float luz = dot(nuvem.rgb, vec3(0.299, 0.587, 0.114)) * nuvem.a * dentro;
                 float faixa = asin(clamp(d.y, -1.0, 1.0)) / 0.0035;
-                float meia = mix(0.08, 0.3, smoothstep(0.35, 0.9, luz)) * step(0.35, luz);
+                float meia = mix(0.05, 0.16, smoothstep(0.35, 0.9, luz)) * step(0.35, luz);
                 float aa = fwidth(faixa);
                 float linha = 1.0 - smoothstep(meia - aa, meia + aa, abs(fract(faixa) - 0.5));
-                gl_FragColor = vec4(vec3(linha * step(0.001, meia)), 1.0);
+                // a meia força: o céu é fundo, e o desenho é o que está no chão
+                gl_FragColor = vec4(vec3(linha * step(0.001, meia) * 0.5), 1.0);
+                #include <colorspace_fragment>
                 return;
               }
               cor = mix(cor, pow(nuvem.rgb, vec3(2.2)), nuvem.a * dentro);
@@ -352,12 +355,12 @@ export function Ceu(): Componente {
               // só onde o céu já escureceu
               float escuro = smoothstep(uDe + 0.03, uDe + 0.5, alturaNaTela());
               if (uArte) {
-                // exceção: o alfa é a cobertura do núcleo (a máscara), e a cor é dividida por ele,
-                // porque a mistura a multiplica de volta
+                // exceção: o alfa é a cobertura do núcleo (a máscara), e a cor vai pré-multiplicada
+                // (a mistura soma ela inteira; dividir pelo alfa estourava o RGBA8 e o halo sumia)
                 float nucleo = 1.0 - smoothstep(0.08, 0.2, r);
                 vec3 c = vec3(0.9, 0.93, 1.0) * (nucleo + (1.0 - smoothstep(0.0, 0.5, r)) * 0.3) * vBrilho * escuro * uForca * 1.8;
-                float a = max(nucleo * escuro, 0.002);
-                gl_FragColor = vec4(c / a, a);
+                gl_FragColor = vec4(c, nucleo * escuro);
+                #include <colorspace_fragment>
                 return;
               }
               gl_FragColor = vec4(vec3(0.9, 0.93, 1.0) * disco * vBrilho * escuro * uForca * 1.8, 1.0);
@@ -366,7 +369,11 @@ export function Ceu(): Componente {
         }),
       );
       estrelas.frustumCulled = false;
-      if (arte) excecao(estrelas.material);
+      if (arte) {
+        excecao(estrelas.material);
+        // a cor já vem pré-multiplicada: soma inteira, e o alfa só serve à máscara
+        estrelas.material.blendSrc = OneFactor;
+      }
       cena.add(estrelas);
       contar(ctx.ajustes);
 
@@ -440,15 +447,17 @@ export function Ceu(): Componente {
                 float aceso = step(vVida, 1.0) * sin(clamp(vVida, 0.0, 1.0) * 3.14159);
                 float fio = (1.0 - abs(vLado)) * vAoLongo * vAoLongo;
                 vec3 c = vec3(0.85, 0.92, 1.0) * fio * aceso * 1.3;
-                // no traço, a cobertura do risco vai para a máscara (exceção), e a cor é dividida por ela
-                float a = max(fio * aceso, 0.002);
-                gl_FragColor = uArte ? vec4(c / a, a) : vec4(c, 1.0);
+                // no traço, a cobertura do risco vai para a máscara (exceção), e a cor vai pré-multiplicada
+                gl_FragColor = vec4(c, uArte ? fio * aceso : 1.0);
                 #include <colorspace_fragment>
               }`,
           }),
         );
         cadentes.frustumCulled = false;
-        if (arte) excecao(cadentes.material);
+        if (arte) {
+          excecao(cadentes.material);
+          cadentes.material.blendSrc = OneFactor;
+        }
         cena.add(cadentes);
       }
     },
