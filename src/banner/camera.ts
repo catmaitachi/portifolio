@@ -60,3 +60,10 @@ export const PALCO = {
    */
   estrada: { perto: 16, longe: 3 },
 };
+
+/**
+ * O que o filtro deixa nítido, em metros ao longo do eixo da câmera: de `perto` a `longe` (o carro, quem está
+ * escorado nele e a primeira bomba). Para cá de `perto` o asfalto desfoca; para lá de `longe` o
+ * desfoque cresce até `fundo`, onde chega ao máximo.
+ */
+export const FOCO = { perto: 11, longe: 24, fundo: 150 };

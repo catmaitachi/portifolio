@@ -20,6 +20,8 @@ import {
   type WebGLRenderTarget,
 } from 'three';
 import { enquadrar } from './camera';
+import { criarFiltro } from './filtro';
+import { lerDose, type Dose } from './fita';
 import { CREPUSCULO, type Hora } from './hora';
 import { NIVEIS, iniciarRegua, julgarJanela, type Nivel } from './regua';
 import type { Componente, Contexto, Credito } from './tipos';
@@ -29,6 +31,8 @@ export interface OpcoesBanner {
   debug?: boolean;
   /** a hora da cena; sem ela, o crepúsculo */
   hora?: Hora;
+  /** as doses do filtro retrô; sem elas, a dose padrão de cada efeito */
+  dose?: Dose;
   /** chamado uma vez por modelo carregado, com o crédito dele */
   aoCreditar?(credito: Credito): void;
 }
@@ -161,6 +165,9 @@ export async function criarBanner(
   const renderer = new WebGLRenderer({ canvas, antialias: (salvo ?? 'medio') !== 'baixo', alpha: false });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.setClearColor(hora.ceu[hora.ceu.length - 1].cor);
+  // os passes do filtro são desenhos à parte: a conta de draw calls é zerada por quadro, e não por desenho
+  renderer.info.autoReset = false;
+  const filtro = criarFiltro(renderer, opcoes.dose ?? lerDose(new URLSearchParams()), NIVEIS[salvo ?? 'medio']);
 
   const cena = new Scene();
   const camera = new PerspectiveCamera(40, 1, 0.5, 1400);
@@ -206,6 +213,9 @@ export async function criarBanner(
     const a = NIVEIS[regua.nivel];
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, a.dprMax) * a.escala);
     renderer.setSize(largura, altura, false);
+    // o nível entra aqui, e não só na troca: a régua recomeça depois de os componentes montarem
+    filtro.aplicarNivel(a);
+    filtro.redimensionar();
     const q = enquadrar(largura / altura);
     [baseX, baseY, baseZ] = q.posicao;
     camera.fov = q.fov;
@@ -219,7 +229,8 @@ export async function criarBanner(
   }
 
   function desenhar(): void {
-    renderer.render(cena, camera);
+    renderer.info.reset();
+    filtro.desenhar(cena, camera);
     info.calls = renderer.info.render.calls;
     info.triangulos = renderer.info.render.triangles;
     info.quadros++;
@@ -353,6 +364,7 @@ export async function criarBanner(
     window.removeEventListener('pointermove', aoMover);
     canvas.removeEventListener('webglcontextlost', aoPerderContexto);
     for (const c of componentes) c.descartar();
+    filtro.descartar();
     ambiente.dispose();
     renderer.dispose();
     painel?.remover();

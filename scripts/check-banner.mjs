@@ -222,6 +222,60 @@ await secao('camera', async (teste) => {
   });
 });
 
+await secao('fita', async (teste) => {
+  const { lerDose, relogio } = await carregar('src/banner/fita.ts');
+  const { FOCO, PAISAGEM, RETRATO, PALCO } = await carregar('src/banner/camera.ts');
+  const { NIVEIS } = await carregar('src/banner/regua.ts');
+  const { readFileSync } = await import('node:fs');
+  const dose = (texto) => lerDose(new URLSearchParams(texto));
+  const TODAS = ['vinheta', 'veu', 'foco', 'halo', 'cor'];
+
+  teste('sem parâmetro, toda dose vale 1', () => {
+    assert.deepEqual(dose(''), Object.fromEntries(TODAS.map((d) => [d, 1])));
+  });
+
+  teste('a URL regula cada dose, presa entre 0 e 2', () => {
+    assert.equal(dose('vinheta=0.5').vinheta, 0.5);
+    assert.equal(dose('vinheta=0.5').halo, 1);
+    assert.equal(dose('halo=9').halo, 2);
+    assert.equal(dose('cor=-1').cor, 0);
+    assert.equal(dose('veu=muito').veu, 1);
+    assert.equal(dose('veu=').veu, 1);
+  });
+
+  teste('?filtro=0 zera todas, e vale mais que as outras', () => {
+    assert.deepEqual(dose('filtro=0&halo=2'), Object.fromEntries(TODAS.map((d) => [d, 0])));
+  });
+
+  teste('relogio: a hora real com zero à esquerda, e sem segundos com movimento reduzido', () => {
+    assert.equal(relogio(new Date(2026, 10, 13, 19, 42, 7), false), '19:42:07');
+    assert.equal(relogio(new Date(2026, 10, 13, 7, 5, 9), false), '07:05:09');
+    assert.equal(relogio(new Date(2026, 10, 13, 19, 42, 7), true), '19:42');
+  });
+
+  teste('o foco cobre o carro e a primeira bomba, nos dois enquadramentos', () => {
+    const posto = JSON.parse(readFileSync('scripts/banner/contratos/posto.json', 'utf8'));
+    // a mancha do neon no chão fica ao pé da primeira bomba
+    const bomba = PALCO.posto.posicao.map((v, i) => v + posto.ancoras.chao[i]);
+    // as duas pontas do carro (4,7 m ao longo de X) e a bomba
+    const pontos = { frente: [-2.36, 0.7, 0], traseira: [2.36, 0.7, 0], bomba };
+    for (const q of [PAISAGEM, RETRATO]) {
+      // o filtro mede a profundidade ao longo do eixo da câmera, e não a distância em linha reta
+      const eixo = q.alvo.map((v, i) => v - q.posicao[i]);
+      const norma = Math.hypot(...eixo);
+      for (const [nome, ponto] of Object.entries(pontos)) {
+        const z = ponto.reduce((soma, v, i) => soma + ((v - q.posicao[i]) * eixo[i]) / norma, 0);
+        assert.ok(z > FOCO.perto && z < FOCO.longe, `${nome} a ${z.toFixed(1)} m, fora de ${FOCO.perto}..${FOCO.longe}`);
+      }
+    }
+    assert.ok(FOCO.fundo > FOCO.longe);
+  });
+
+  teste('a régua: os passes do filtro rodam no alto e no médio, e não no baixo', () => {
+    assert.deepEqual([NIVEIS.alto.passes, NIVEIS.medio.passes, NIVEIS.baixo.passes], [true, true, false]);
+  });
+});
+
 await secao('contrato', async (teste) => {
   const { validarContrato, fatiaDe, nomeValido } = await import('./banner/contrato.mjs');
 
