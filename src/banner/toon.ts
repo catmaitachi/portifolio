@@ -91,19 +91,22 @@ function misturaPropria(m: Material, alfaSrc: typeof ZeroFactor, alfaDst: typeof
  * (o `#define OPAQUE` força 1 antes dele). Transparente: a cobertura dele apaga a máscara na mesma
  * medida (`dst · (1 − a)`), sem marcar o quad inteiro.
  */
-export function excecao(m: Material): void {
+export function excecao(m: Material, alfa = 0): void {
   if (m.transparent) return misturaPropria(m, ZeroFactor, OneMinusSrcAlphaFactor);
   const antes = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (shader, renderer) => {
     antes(shader, renderer);
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
-      '#include <opaque_fragment>\n\tgl_FragColor.a = 0.0;',
+      `#include <opaque_fragment>\n\tgl_FragColor.a = ${alfa.toFixed(1)};`,
     );
   };
   const chave = m.customProgramCacheKey.bind(m);
-  m.customProgramCacheKey = () => `${chave()}-excecao`;
+  m.customProgramCacheKey = () => `${chave()}-excecao${alfa ? alfa : ''}`;
 }
+
+/** O objeto sai invertido no traço (branco cheio, linhas pretas): o carro. Alfa 0,5 na máscara. */
+export const INVERTIDO = 0.5;
 
 /** Um transparente que não é exceção: soma a cor como antes e deixa intacta a máscara do que está atrás. */
 export function preservaAlfa(m: Material): void {

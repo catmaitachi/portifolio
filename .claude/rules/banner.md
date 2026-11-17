@@ -212,9 +212,18 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
 `nenhum` (a cena realista, idêntica à de antes). As capturas do crepúsculo para comparar estão em
 `docs/superpowers/refs/banner/traco/`. **O Lucas ainda não escolheu a variante.**
 
-- **A máscara mora no alfa da cena** (1 é preto e branco, 0 é exceção). As exceções: os frisos
-  `detalhe`, `farol`, `lanterna`, o atlas `neon_*`, o clarão (`brilho`) do farol e do neon, o tubo de
-  LED do posto, as estrelas e as estrelas cadentes, e a mancha azul sob o carro (o reflexo dos frisos).
+- **A máscara mora no alfa da cena** (1 é preto e branco, **0,5 é o carro invertido**, 0 é exceção).
+  As exceções: os frisos `detalhe`, `farol`, `lanterna`, o atlas `neon_*`, o clarão (`brilho`) do
+  neon, o tubo de LED do posto, as estrelas e as estrelas cadentes.
+- **O carro é invertido** (decisão do Lucas, 17/11/2026): branco cheio com as linhas em preto, o
+  desenho no papel contra o deserto preto. Pneu e chassi (`escuro`) não invertem: o de baixo fica
+  preto. A exceção só começa acima da faixa do carro (`smoothstep(0,6, 0,9)` de `1 − alfa`), e o halo
+  também, senão o carro vazaria como luz.
+- **O azul é o da assinatura** (`#2454FF`): os frisos no traço, acesos (emissivo 1,2), e o halo azul
+  vaza até 5× mais que as outras luzes. Mais emissivo estoura o friso para um azul quase branco.
+  **Saíram**: a mancha azul sob o carro (marcada inteira como exceção, mostrava o chão cru num
+  retângulo; proporcional, caía na faixa de 0,5 e virava branco) e o clarão (`brilho`) do farol, que
+  no traço lia como uma bola de luz solta.
 - **Luz pura**: todo o resto troca a cor por `CINZA_ARTE`, então o que vira linha é a luz, e não a cor
   do objeto. O asfalto é preto e a pintura da pista é branco puro; o chão é meio cinza e sem o brilho
   rasante do sol; as montanhas são preto; as vidraças do posto são luz (hachura), e só o tubo é cor.
@@ -236,8 +245,8 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
   o facho apaga o farol; e o `#define OPAQUE` força alfa 1, então a exceção opaca grava 0 **depois** do
   `opaque_fragment`.
 - **No traço o carro não treme**: os 2 mm do motor faziam as linhas finas da lataria vibrarem.
-- A exceção entra por rampa (`smoothstep(0,2, 0,8)` da máscara), e não por corte: com corte o miolo do
-  clarão do farol virava um disco duro, que lia como marcador de depuração. No traço o clarão do farol é\n  branco e pequeno (0,28 m): quente e grande, ele lia como uma bola amarela.
+- A exceção entra por rampa, e não por corte: com corte o miolo de um brilho virava um disco duro, que
+  lia como marcador de depuração.
 - **A assinatura** (`<luuspz-signature>`, de `/signature/signature.js`) fica no meio do céu, em HTML por
   cima do canvas (`banner/index.html`), nas duas cenas.
 - **Medido em 17/11/2026** (painel do app, 1440×900): 45 calls, 60 fps; a claridade média

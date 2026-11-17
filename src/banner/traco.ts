@@ -103,7 +103,8 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         vec3 soma = vec3(0.0);
         for (int i = 0; i < 13; i++) {
           vec4 c = textureLod(tCena, vUv + disco(i, 2.2) * uTexel, 2.0);
-          soma += c.rgb * (1.0 - c.a);
+          // o alfa 0,5 é o carro invertido, e não pode vazar como halo: só o que é exceção de verdade
+          soma += c.rgb * smoothstep(0.6, 1.0, 1.0 - c.a);
         }
         gl_FragColor = vec4(soma / 13.0, 1.0);
       }`,
@@ -154,6 +155,8 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         vec4 cena = textureLod(tCena, vUv, 0.0);
         float l = clara(cena.rgb);
         vec3 vaza = textureLod(tHalo, vUv, 0.0).rgb * 0.45 + textureLod(tHalo, vUv, 2.0).rgb * 0.35 + textureLod(tHalo, vUv, 4.0).rgb * 0.2;
+        // o azul (os frisos, o tom da assinatura) vaza mais que as outras luzes: é o destaque do carro
+        vaza *= 1.0 + 4.0 * clamp((vaza.b - max(vaza.r, vaza.g)) * 6.0, 0.0, 1.0);
         float m = 1.0 - cena.a;
 
         // o céu, ou um transparente na frente dele: já vem em preto e branco do domo, só tira a cor
@@ -202,8 +205,12 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         }
 
         vec3 bw = vec3(max(traco, hachura));
-        // rampa, e não corte: com corte o miolo de um brilho virava um disco duro
-        gl_FragColor = vec4(mix(bw, cena.rgb, smoothstep(0.2, 0.8, m)) + vaza, 1.0);
+        // o alfa 0,5 é o carro, que sai em branco cheio com as linhas em preto (o desenho no papel)
+        bw = mix(bw, 1.0 - bw, 1.0 - smoothstep(0.12, 0.3, abs(cena.a - 0.5)));
+        // a exceção começa acima da faixa do carro; rampa, e não corte: com corte o miolo de um brilho
+        // virava um disco duro
+        float exc = smoothstep(0.6, 0.9, m);
+        gl_FragColor = vec4(mix(bw, cena.rgb, exc) + vaza, 1.0);
       }`,
   });
 

@@ -21,7 +21,6 @@ import {
   type MeshStandardMaterial,
   type Object3D,
   type Scene,
-  type Sprite,
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -29,7 +28,7 @@ import { brilho, facho, mancha, sopro } from './brilho';
 import { PALCO } from './camera';
 import type { Ajustes } from './regua';
 import type { Componente, Contexto } from './tipos';
-import { contorno, excecao, materialAnime, preservaAlfa } from './toon';
+import { INVERTIDO, contorno, excecao, materialAnime, preservaAlfa } from './toon';
 
 /** como cada fatia de carro pega a luz: a cor, e o quanto é lisa e metálica. A cor da pintura vem do contrato. */
 const FATIAS: Record<string, { cor: string; rugosidade: number; metal: number }> = {
@@ -49,6 +48,10 @@ const FATIAS: Record<string, { cor: string; rugosidade: number; metal: number }>
 const COM_CONTORNO = new Set(['pintura', 'vidro']);
 /** no filtro de traço, as fatias que passam em cor (o resto vira o cinza da luz pura) */
 const EM_COR = new Set(['detalhe', 'farol', 'lanterna']);
+/** no traço o carro é branco com linha preta; o que fica embaixo (pneu, chassi) continua preto */
+const NO_ESCURO = new Set(['pneu', 'escuro']);
+/** o azul da assinatura (a cópia da esquerda): é o dos frisos e do reflexo no traço */
+const AZUL = '#2454FF';
 
 const FAROL = '#ffe9c2';
 const LANTERNA = '#ff3b2e';
@@ -98,12 +101,21 @@ export function Carro(url: string): Componente {
             if (arte) excecao(toon);
           } else if (fatia.startsWith('textura_')) {
             toon = materialAnime({ mapa: origem.map ?? undefined, rugosidade: 0.5, metal: 0.25, borda, arte });
+            if (arte) excecao(toon, INVERTIDO);
           } else {
             const f = FATIAS[fatia] ?? FATIAS.escuro;
-            const cor = (fatia === 'pintura' ? extras?.pintura : fatia === 'detalhe' ? extras?.detalhe : undefined) ?? f.cor;
+            const cor =
+              (fatia === 'pintura' ? extras?.pintura : fatia === 'detalhe' ? (arte ? AZUL : extras?.detalhe) : undefined) ?? f.cor;
             const emCor = arte && EM_COR.has(fatia);
             toon = materialAnime({ cor, rugosidade: f.rugosidade, metal: f.metal, borda, arte: arte && !emCor });
             if (emCor) excecao(toon);
+            else if (arte && !NO_ESCURO.has(fatia)) excecao(toon, INVERTIDO);
+            // os frisos acesos no traço: o azul da assinatura. O halo deles é o reflexo no asfalto (uma
+            // mancha azul de exceção mostrava o chão cru sob o carro, num retângulo)
+            if (arte && fatia === 'detalhe') {
+              toon.emissive.set(AZUL);
+              toon.emissiveIntensity = 1.2;
+            }
             if (fatia === 'farol' || fatia === 'lanterna') {
               toon.emissive.set(cor);
               toon.emissiveIntensity = hora.farois * 0.8;
@@ -147,16 +159,18 @@ export function Carro(url: string): Componente {
       for (const lado of ['e', 'd']) {
         const farol = ancora(`farol_${lado}`);
         if (farol) {
-          // no traço o clarão é um ponto branco pequeno: grande e quente, ele lia como uma bola amarela
-          const luz = brilho({ cor: arte ? '#ffffff' : FAROL, tamanho: arte ? 0.28 : 0.5, forca: Math.min(hora.farois * (arte ? 0.8 : 0.45), 1) });
           const feixe = facho({ cor: FAROL, comprimento: 12, abertura: 0.34 });
           (feixe.material as ShaderMaterial).uniforms.uForca.value = hora.farois * 0.05;
           // um pouco para baixo: o facho morre no chão, e não no horizonte
           feixe.rotation.x = 0.045;
-          farol.add(luz, feixe);
-          aceso.push(luz, feixe);
-          // o clarão do farol é exceção: é ele que leva a cor e o halo (a malha do farol é pequena)
-          if (arte) excecao(luz.material);
+          farol.add(feixe);
+          aceso.push(feixe);
+          // o clarão (sprite) só no realista: no traço ele lia como uma bola de luz solta
+          if (!arte) {
+            const luz = brilho({ cor: FAROL, tamanho: 0.5, forca: hora.farois * 0.45 });
+            farol.add(luz);
+            aceso.push(luz);
+          }
         }
       }
       // a luz dos faróis no chão, à frente do carro, e a das lanternas atrás
@@ -170,15 +184,8 @@ export function Carro(url: string): Componente {
       grupo.add(clarao, rubro);
       aceso.push(clarao, rubro);
       if (arte) {
-        // o reflexo dos frisos no asfalto: luz azul debaixo do carro, que chega à tela pelo halo
-        const azul = mancha({ cor: extras?.detalhe ?? FATIAS.detalhe.cor, raio: 1, forca: 0.6, aditiva: true });
-        azul.scale.set(1.15, 2.6, 1);
-        azul.position.y = 0.035;
-        excecao(azul.material as Material);
-        grupo.add(azul);
-        aceso.push(azul);
         // as luzes que não são exceção somam a cor sem apagar a máscara do que está atrás (o facho sobre o farol)
-        for (const o of aceso.filter((o) => o !== azul && !(o as Sprite).isSprite)) preservaAlfa((o as Mesh).material as Material);
+        for (const o of aceso) preservaAlfa((o as Mesh).material as Material);
       }
       for (const o of aceso) {
         const m = o as Mesh;
