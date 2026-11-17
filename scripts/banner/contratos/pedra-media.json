@@ -1,0 +1,40 @@
+{
+  "id": "pedra-media",
+  "tipo": "cenario",
+  "origem": "assets-src/pedras/scene.gltf",
+  "modo": "textura",
+  "remover": [
+    "small_rock",
+    "Midle_rock_1",
+    "Midle_rock_2",
+    "Small_rock_2",
+    "Big_rock_1",
+    "Big_rock_2",
+    "Big_rock_3",
+    "Cube.017_Midle_rock_3_0"
+  ],
+  "mapa": {
+    "porMaterial": {
+      "Midle_rock_3": "textura"
+    }
+  },
+  "ajuste": {
+    "rotacao": [
+      0,
+      0,
+      0
+    ],
+    "comprimento": 0.9
+  },
+  "credito": {
+    "titulo": "Desert | Rocks | Stones | Pack",
+    "autor": "Erroratten",
+    "url": "https://sketchfab.com/3d-models/desert-rocks-stones-pack-c2208f5ccc004f1681d27de67fe75799",
+    "licenca": "CC-BY-4.0"
+  },
+  "orcamento": {
+    "triangulos": 600,
+    "bytes": 200000,
+    "primitivas": 1
+  }
+}

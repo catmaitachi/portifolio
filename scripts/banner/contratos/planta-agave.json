@@ -1,0 +1,41 @@
+{
+  "id": "planta-agave",
+  "tipo": "cenario",
+  "origem": "assets-src/plantas/scene.gltf",
+  "modo": "textura",
+  "remover": [
+    "bark_02_0Mat",
+    "bark_1Mat",
+    "yacca_leaf_01_3Mat",
+    "yacca_leaf_02_4Mat",
+    "ocotillo_branch_01_5Mat",
+    "ocotillo_branch_02_6Mat",
+    "creosote_branch_02_7Mat",
+    "cholla_02_8Mat",
+    "cholla_01_9Mat"
+  ],
+  "mapa": {
+    "porMaterial": {
+      "agave_2Mat": "textura"
+    }
+  },
+  "ajuste": {
+    "rotacao": [
+      0,
+      0,
+      0
+    ],
+    "comprimento": 1.0
+  },
+  "credito": {
+    "titulo": "Desert Shrubs",
+    "autor": "evolveduk",
+    "url": "https://sketchfab.com/3d-models/desert-shrubs-3f116a7e0c464f2798fe25c7dae4fabb",
+    "licenca": "Sketchfab Standard"
+  },
+  "orcamento": {
+    "triangulos": 2400,
+    "bytes": 200000,
+    "primitivas": 1
+  }
+}

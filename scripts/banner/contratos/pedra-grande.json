@@ -1,0 +1,39 @@
+{
+  "id": "pedra-grande",
+  "tipo": "cenario",
+  "origem": "assets-src/pedras/scene.gltf",
+  "modo": "textura",
+  "remover": [
+    "small_rock",
+    "Midle_rock_1",
+    "Midle_rock_2",
+    "Midle_rock_3",
+    "Small_rock_2",
+    "Big_rock_1",
+    "Big_rock_2"
+  ],
+  "mapa": {
+    "porMaterial": {
+      "Big_rock_3": "textura"
+    }
+  },
+  "ajuste": {
+    "rotacao": [
+      0,
+      0,
+      0
+    ],
+    "comprimento": 2.2
+  },
+  "credito": {
+    "titulo": "Desert | Rocks | Stones | Pack",
+    "autor": "Erroratten",
+    "url": "https://sketchfab.com/3d-models/desert-rocks-stones-pack-c2208f5ccc004f1681d27de67fe75799",
+    "licenca": "CC-BY-4.0"
+  },
+  "orcamento": {
+    "triangulos": 1400,
+    "bytes": 200000,
+    "primitivas": 1
+  }
+}
