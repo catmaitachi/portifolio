@@ -4,15 +4,28 @@
  * `Hora`), e o que fica de anime é a borda quente do contraluz e um contorno fino.
  */
 import {
+  AdditiveBlending,
   BackSide,
   BufferAttribute,
   BufferGeometry,
   Color,
+  CustomBlending,
+  type Material,
   Mesh,
   MeshStandardMaterial,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   ShaderMaterial,
+  SrcAlphaFactor,
   type Texture,
+  ZeroFactor,
 } from 'three';
+
+/**
+ * No filtro de traço, a cor de base de todo material que não é exceção: a claridade da cena vira só
+ * a luz (o facho, o lado iluminado), e não a cor do objeto. O carro branco não vira um bloco de linhas.
+ */
+export const CINZA_ARTE = '#8c8c8c';
 
 /**
  * Um material que pega a luz do céu. `rugosidade` e `metal` dizem como: a pintura
@@ -26,10 +39,12 @@ export function materialAnime(o: {
   rugosidade?: number;
   metal?: number;
   borda: string;
+  /** filtro de traço: o cinza neutro no lugar da cor e do mapa; o emissivo fica */
+  arte?: boolean;
 }): MeshStandardMaterial {
   const m = new MeshStandardMaterial({
-    color: o.cor ?? '#ffffff',
-    map: o.mapa ?? null,
+    color: o.arte ? CINZA_ARTE : (o.cor ?? '#ffffff'),
+    map: o.arte ? null : (o.mapa ?? null),
     roughness: o.rugosidade ?? 0.6,
     metalness: o.metal ?? 0,
   });
@@ -55,6 +70,44 @@ export function materialAnime(o: {
   };
   m.customProgramCacheKey = () => 'anime-borda';
   return m;
+}
+
+/**
+ * A máscara do filtro de traço mora no alfa da cena: 1 é preto e branco, 0 é exceção (passa em cor).
+ * Um transparente refaz os fatores de cor da mistura que tinha, porque `blendSrcAlpha` e
+ * `blendDstAlpha` só valem com `CustomBlending`.
+ */
+function misturaPropria(m: Material, alfaSrc: typeof ZeroFactor, alfaDst: typeof OneFactor | typeof OneMinusSrcAlphaFactor): void {
+  const aditiva = m.blending === AdditiveBlending;
+  m.blending = CustomBlending;
+  m.blendSrc = SrcAlphaFactor;
+  m.blendDst = aditiva ? OneFactor : OneMinusSrcAlphaFactor;
+  m.blendSrcAlpha = alfaSrc;
+  m.blendDstAlpha = alfaDst;
+}
+
+/**
+ * Marca o material como exceção do filtro de traço. Opaco: grava alfa 0 depois do `opaque_fragment`
+ * (o `#define OPAQUE` força 1 antes dele). Transparente: a cobertura dele apaga a máscara na mesma
+ * medida (`dst · (1 − a)`), sem marcar o quad inteiro.
+ */
+export function excecao(m: Material): void {
+  if (m.transparent) return misturaPropria(m, ZeroFactor, OneMinusSrcAlphaFactor);
+  const antes = m.onBeforeCompile.bind(m);
+  m.onBeforeCompile = (shader, renderer) => {
+    antes(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      '#include <opaque_fragment>\n\tgl_FragColor.a = 0.0;',
+    );
+  };
+  const chave = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => `${chave()}-excecao`;
+}
+
+/** Um transparente que não é exceção: soma a cor como antes e deixa intacta a máscara do que está atrás. */
+export function preservaAlfa(m: Material): void {
+  misturaPropria(m, ZeroFactor, OneFactor);
 }
 
 /**

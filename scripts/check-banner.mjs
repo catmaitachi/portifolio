@@ -200,6 +200,44 @@ await secao('arte', async (teste) => {
   });
 });
 
+await secao('marcas', async (teste) => {
+  const toon = await carregar('src/banner/toon.ts');
+  const three = await import('three');
+  const { CustomBlending, AdditiveBlending, NormalBlending, SrcAlphaFactor, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor } = three;
+  const transparente = (blending) => new three.MeshBasicMaterial({ transparent: true, blending });
+
+  teste('preservaAlfa: o transparente soma a cor como antes e não toca no alfa do que está atrás', () => {
+    const m = transparente(AdditiveBlending);
+    toon.preservaAlfa(m);
+    assert.equal(m.blending, CustomBlending);
+    assert.deepEqual([m.blendSrc, m.blendDst], [SrcAlphaFactor, OneFactor]);
+    assert.deepEqual([m.blendSrcAlpha, m.blendDstAlpha], [ZeroFactor, OneFactor]);
+  });
+
+  teste('excecao num transparente: mistura a cor como antes e grava a cobertura na máscara', () => {
+    const m = transparente(NormalBlending);
+    toon.excecao(m);
+    assert.equal(m.blending, CustomBlending);
+    assert.deepEqual([m.blendSrc, m.blendDst], [SrcAlphaFactor, OneMinusSrcAlphaFactor]);
+    assert.deepEqual([m.blendSrcAlpha, m.blendDstAlpha], [ZeroFactor, OneMinusSrcAlphaFactor]);
+  });
+
+  teste('excecao num opaco: alfa 0 depois do opaque_fragment, num programa à parte', () => {
+    const m = toon.materialAnime({ borda: '#ffffff' });
+    toon.excecao(m);
+    const shader = { fragmentShader: 'a\n#include <common>\n#include <opaque_fragment>\nb', uniforms: {} };
+    m.onBeforeCompile(shader, null);
+    assert.match(shader.fragmentShader, /#include <opaque_fragment>\s*gl_FragColor\.a = 0\.0;/);
+    assert.ok(m.customProgramCacheKey().endsWith('-excecao'));
+  });
+
+  teste('materialAnime em modo arte: o cinza neutro no lugar da cor e sem mapa', () => {
+    const m = toon.materialAnime({ borda: '#ffffff', arte: true, cor: '#ff0000', mapa: new three.Texture() });
+    assert.equal(m.color.getHexString(), toon.CINZA_ARTE.slice(1));
+    assert.equal(m.map, null);
+  });
+});
+
 await secao('camera', async (teste) => {
   const { PAISAGEM, RETRATO, enquadrar } = await carregar('src/banner/camera.ts');
 
