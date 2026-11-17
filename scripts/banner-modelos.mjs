@@ -276,6 +276,11 @@ export async function processar(doc, contrato, { ossos = {} } = {}) {
   //    pipeline não lê: vira metal-rough antes de tudo (o "Desert" do Sketchfab é assim)
   if (raiz.listExtensionsUsed().some((e) => e.extensionName === 'KHR_materials_pbrSpecularGlossiness')) {
     await doc.transform(metalRough());
+    // a conversão pendura specular e ior nos materiais de origem, que seguram as texturas deles mesmo
+    // depois que o material sai: sem isto o prune as deixava no .glb (uns 96 kB órfãos por modelo)
+    for (const e of raiz.listExtensionsUsed()) {
+      if (['KHR_materials_specular', 'KHR_materials_ior'].includes(e.extensionName)) e.dispose();
+    }
   }
 
   // 1. remove o que o contrato lista: um nó ou uma malha (com tudo o que pende deles) ou

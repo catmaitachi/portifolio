@@ -5,9 +5,18 @@
  * Os modelos ficam perto do carro (até `PERTO`), onde o detalhe aparece; ao longe ficam as moitas de
  * código, que são pontos baratos.
  */
-import { PALCO } from './camera';
+import { PAISAGEM, PALCO } from './camera';
 
-export type IdPeca = 'planta-agave' | 'planta-cholla' | 'planta-creosote' | 'pedra-grande' | 'pedra-media' | 'cacto-barril' | 'cranio';
+export type IdPeca =
+  | 'planta-agave'
+  | 'planta-cholla'
+  | 'planta-creosote'
+  | 'pedra-grande'
+  | 'pedra-media'
+  | 'pedra-longe'
+  | 'cacto-barril'
+  | 'cacto-longe'
+  | 'cranio';
 
 export interface RegraPeca {
   copias: number;
@@ -20,21 +29,33 @@ export interface RegraPeca {
   triangulos: number;
   /** a escala de cada cópia, sorteada entre os dois */
   escala: [number, number];
+  /** vira para a câmera o lado largo da peça (o +Z do modelo): os braços do cacto aparecem */
+  encarar?: boolean;
 }
 
 /** até onde vão os modelos; as moitas de código ficam além */
 export const PERTO = 40;
 
-/** os triângulos que as peças podem ocupar na cena (os saguaros e as moitas de perto que saíram, menos a folga) */
-export const ORCAMENTO_DESERTO = 21000;
+/**
+ * Os triângulos que as peças podem ocupar na cena: o que sobra do teto de 250 mil no realista (o modo
+ * mais pesado, por causa dos cascos de contorno) depois do resto da cena e das moitas de longe.
+ */
+export const ORCAMENTO_DESERTO = 29000;
 
+/**
+ * Perto, o modelo inteiro; ao fundo, versões leves (`*-longe`, simplificadas no contrato): é lá que
+ * cabem as cópias. As plantas não têm versão leve (são cartões recortados, que não simplificam).
+ */
 export const PECAS: Record<IdPeca, RegraPeca> = {
-  'planta-agave': { copias: 1, perto: 6, longe: 22, triangulos: 2400, escala: [0.8, 1.2] },
-  'planta-cholla': { copias: 2, perto: 6, longe: 30, triangulos: 1700, escala: [0.8, 1.3] },
+  'planta-agave': { copias: 2, perto: 6, longe: 24, triangulos: 2400, escala: [0.8, 1.2] },
+  'planta-cholla': { copias: 3, perto: 6, longe: 30, triangulos: 1700, escala: [0.8, 1.3] },
   'planta-creosote': { copias: 2, perto: 8, longe: 34, triangulos: 1700, escala: [0.9, 1.4] },
-  'pedra-grande': { copias: 1, perto: 10, longe: 36, triangulos: 1400, escala: [0.8, 1.2] },
-  'pedra-media': { copias: 3, perto: 5, longe: 30, triangulos: 600, escala: [0.6, 1.3] },
-  'cacto-barril': { copias: 4, perto: 22, longe: 80, triangulos: 1200, escala: [0.7, 1.2] },
+  'pedra-grande': { copias: 2, perto: 10, longe: 36, triangulos: 1400, escala: [0.8, 1.2] },
+  'pedra-media': { copias: 4, perto: 5, longe: 30, triangulos: 600, escala: [0.6, 1.3] },
+  'pedra-longe': { copias: 14, perto: 26, longe: 80, triangulos: 260, escala: [0.8, 2] },
+  // o cacto da frente: à esquerda do carro, à vista, com os braços para a câmera
+  'cacto-barril': { copias: 2, perto: 12, longe: 22, lado: [Math.PI + 0.45, Math.PI + 0.9], triangulos: 1200, escala: [0.9, 1.1], encarar: true },
+  'cacto-longe': { copias: 6, perto: 30, longe: 90, triangulos: 300, escala: [0.7, 1.3], encarar: true },
   // no acostamento do lado do carro, à frente dele: à vista, e fora da silhueta dele na tela
   cranio: { copias: 1, perto: 5, longe: 7, lado: [Math.PI + 0.08, Math.PI + 0.3], triangulos: 2500, escala: [1, 1] },
 };
@@ -62,7 +83,9 @@ export function espalhar(id: IdPeca, acaso: () => number): { x: number; z: numbe
     const x = cx + Math.cos(angulo) * raio;
     const z = cz + Math.sin(angulo) * raio;
     const escala = r.escala[0] + acaso() * (r.escala[1] - r.escala[0]);
-    const giro = acaso() * Math.PI * 2;
+    const aleatorio = acaso() * Math.PI * 2;
+    // encarar: o +Z do modelo aponta para a câmera (com um desvio pequeno, para não parecer carimbo)
+    const giro = r.encarar ? Math.atan2(PAISAGEM.posicao[0] - x, PAISAGEM.posicao[2] - z) + (aleatorio / Math.PI - 1) * 0.25 : aleatorio;
     if (z >= BEIRA || noPatio(x, z) || Math.hypot(x - cx, z - cz) <= 3.5) continue;
     saida.push({ x, z, escala, giro });
   }

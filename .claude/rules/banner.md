@@ -342,6 +342,9 @@ Publicar com eles é decisão do Lucas (ver *Pendências*, abaixo).
 
 ### Pendências
 
+- **Os créditos estão escondidos** (17/11/2026, a pedido do Lucas): o rodapé continua sendo
+  preenchido, mas um `display: none` em `banner/index.html` o tira da tela. **Voltam antes de
+  publicar**: os CC-BY exigem o crédito.
 - **As licenças.** O Elantra e o posto são não comerciais, e os arbustos são Sketchfab Standard (o `.glb`
   publicado fica baixável). Antes de publicar, o Lucas decide se o
   portfólio cabe nisso ou se os modelos são trocados por CC-BY.

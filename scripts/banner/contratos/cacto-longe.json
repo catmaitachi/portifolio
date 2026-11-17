@@ -1,0 +1,37 @@
+{
+  "id": "cacto-longe",
+  "tipo": "cenario",
+  "origem": "assets-src/desert/scene.gltf",
+  "modo": "textura",
+  "remover": [
+    "material_1",
+    "material_2",
+    "material_3",
+    "Object_7",
+    "Object_22"
+  ],
+  "mapa": {
+    "porMaterial": {
+      "material": "textura"
+    }
+  },
+  "ajuste": {
+    "rotacao": [
+      0,
+      0,
+      0
+    ],
+    "comprimento": 0.45
+  },
+  "credito": {
+    "titulo": "Desert",
+    "autor": "FIELDFLY3R",
+    "url": "https://sketchfab.com/3d-models/desert-8891baf0be3843fe830a555a8b80b641",
+    "licenca": "CC-BY-4.0"
+  },
+  "orcamento": {
+    "triangulos": 300,
+    "bytes": 200000,
+    "primitivas": 1
+  }
+}

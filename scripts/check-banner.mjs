@@ -300,17 +300,26 @@ await secao('deserto', async (teste) => {
     }
   });
 
-  teste('plantas e pedras ficam perto (até PERTO); o crânio é uma peça só', () => {
-    for (const id of ids.filter((i) => i.startsWith('planta-') || i.startsWith('pedra-'))) {
+  teste('plantas e pedras ficam perto (até PERTO), menos as versões de longe; o crânio é uma peça só', () => {
+    for (const id of ids.filter((i) => (i.startsWith('planta-') || i.startsWith('pedra-')) && !i.endsWith('-longe'))) {
       for (const { x, z } of espalhar(id, acaso())) assert.ok(Math.hypot(x, z) <= PERTO, id);
     }
     assert.equal(PECAS.cranio.copias, 1);
   });
 
+  teste('o cacto encara a câmera: o +Z dele aponta para ela, com no máximo 0,25 rad de desvio', () => {
+    const { PAISAGEM } = { PAISAGEM: [6.5, 1.5, 14.5] };
+    for (const { x, z, giro } of espalhar('cacto-barril', acaso())) {
+      const alvo = Math.atan2(PAISAGEM[0] - x, PAISAGEM[2] - z);
+      const desvio = Math.atan2(Math.sin(giro - alvo), Math.cos(giro - alvo));
+      assert.ok(Math.abs(desvio) <= 0.25 + 1e-9, `desvio ${desvio.toFixed(2)}`);
+    }
+  });
+
   teste('as peças cabem no orçamento de triângulos do deserto', () => {
     const soma = ids.reduce((n, id) => n + PECAS[id].copias * PECAS[id].triangulos, 0);
     assert.ok(soma <= ORCAMENTO_DESERTO, `${soma} de ${ORCAMENTO_DESERTO}`);
-    assert.ok(ORCAMENTO_DESERTO <= 21000);
+    assert.ok(ORCAMENTO_DESERTO <= 29000);
   });
 
   teste('as peças são os contratos de peça do deserto, nem um a mais nem a menos', () => {
@@ -753,6 +762,9 @@ await secao('pipeline', async (teste) => {
     const m = pronto.getRoot().listMaterials().find((x) => x.getName() === 'textura_0');
     assert.ok(m?.getBaseColorTexture(), 'a fatia ficou sem o mapa difuso');
     assert.ok(pronto.getRoot().listMaterials().every((x) => !x.getExtension('KHR_materials_pbrSpecularGlossiness')));
+    // a conversão pendura specular e ior nos materiais de origem: as texturas deles não podem ir junto
+    assert.equal(pronto.getRoot().listTextures().length, 1, 'texturas órfãs da conversão');
+    assert.deepEqual(pronto.getRoot().listExtensionsUsed().map((e) => e.extensionName).filter((n) => /specular|ior/.test(n)), []);
   });
 
   teste('textura: outra UV pedida dentro do KHR_texture_transform também é erro', async () => {

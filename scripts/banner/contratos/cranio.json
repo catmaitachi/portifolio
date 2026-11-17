@@ -29,7 +29,7 @@
   },
   "orcamento": {
     "triangulos": 2500,
-    "bytes": 260000,
+    "bytes": 200000,
     "primitivas": 1
   }
 }

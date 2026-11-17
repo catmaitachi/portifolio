@@ -327,15 +327,16 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
         [0, 0.42, 0, 1],
         [0.8, 0.3, 0.25, 0.68],
       ].map(([x, y, z, r]) => {
-        const g = new IcosahedronGeometry(r, 1);
+        const g = new IcosahedronGeometry(r, 0);
         g.scale(1, 0.6, 1);
         g.translate(x, y, z);
         return g;
       });
       const moita = mergeGeometries(bolas);
       for (const g of bolas) g.dispose();
-      // só ao longe (além de PERTO): de perto quem faz o deserto são os modelos
-      const ARBUSTOS = 80;
+      // só ao longe (além de PERTO): de perto quem faz o deserto são os modelos. Lá elas são pontos:
+      // o icosaedro sem subdivisão (20 faces por bola, e não 80) basta, e cabem muitas mais
+      const ARBUSTOS = 200;
       const arbustos = new InstancedMesh(moita, materialAnime({ rugosidade: 1, borda: hora.clarao.cor, arte }), ARBUSTOS);
       const molde = new Object3D();
       const verdes = ['#8f8f5e', '#7a865c', '#a39766', '#6b7a55'].map((t) => new Color(t));
@@ -361,8 +362,13 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
       // ── os modelos do deserto (plantas, pedras, cactos e o crânio): cada peça uma InstancedMesh ──
       const carregador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
       const ids = Object.keys(pecas) as IdPeca[];
-      const [gltf, ...modelos] = await Promise.all([carregador.loadAsync(urlPosto), ...ids.map((id) => carregador.loadAsync(pecas[id]))]);
+      // só o posto é obrigatório: uma peça que não carrega fica de fora, e a cena sobe sem ela
+      const [gltf, ...modelos] = await Promise.all([
+        carregador.loadAsync(urlPosto),
+        ...ids.map((id) => carregador.loadAsync(pecas[id]).catch((e: unknown) => (console.warn(`banner: a peça ${id} não carregou`, e), null))),
+      ]);
       modelos.forEach((m, k) => {
+        if (!m) return;
         const id = ids[k];
         ctx.creditar((m.asset as { extras?: unknown }).extras);
         let malha: Mesh | undefined;
@@ -393,7 +399,7 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
           copias.setMatrixAt(i, molde.matrix.clone().multiply(malha!.matrixWorld));
         });
         objetos.push(copias);
-        descartaveis.push(malha.geometry, material);
+        descartaveis.push(copias, malha.geometry, material);
         if (origem.map) descartaveis.push(origem.map);
       });
 
