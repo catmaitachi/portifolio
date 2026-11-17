@@ -53,6 +53,8 @@ const NO_ESCURO = new Set(['pneu', 'escuro']);
 
 const FAROL = '#ffe9c2';
 const LANTERNA = '#ff3b2e';
+/** o azul da assinatura (a cópia da esquerda): no traço, o da luz de freio */
+const AZUL = '#2454FF';
 /** o tremor do motor em marcha lenta: nunca mais que 2 mm */
 const TREMOR = 0.0015;
 const TREMOR_HZ = 13;
@@ -103,7 +105,9 @@ export function Carro(url: string): Componente {
             if (arte) excecao(toon, INVERTIDO);
           } else {
             const f = FATIAS[fatia] ?? FATIAS.escuro;
-            const cor = (fatia === 'pintura' ? extras?.pintura : fatia === 'detalhe' ? extras?.detalhe : undefined) ?? f.cor;
+            // no traço a luz de freio é o azul da assinatura
+            const cor =
+              (fatia === 'pintura' ? extras?.pintura : fatia === 'detalhe' ? extras?.detalhe : arte && fatia === 'lanterna' ? AZUL : undefined) ?? f.cor;
             const emCor = arte && EM_COR.has(fatia);
             const t = materialAnime({ cor, rugosidade: f.rugosidade, metal: f.metal, borda, arte: arte && !emCor });
             if (emCor) excecao(t);
