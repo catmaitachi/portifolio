@@ -183,8 +183,7 @@ await secao('regua', async (teste) => {
 });
 
 await secao('camera', async (teste) => {
-  const { PAISAGEM, RETRATO, PALCO, enquadrar } = await carregar('src/banner/camera.ts');
-  const { readFileSync } = await import('node:fs');
+  const { PAISAGEM, RETRATO, enquadrar } = await carregar('src/banner/camera.ts');
 
   teste('de 16/9 para cima é a paisagem', () => {
     assert.deepEqual(enquadrar(16 / 9), PAISAGEM);
@@ -207,18 +206,6 @@ await secao('camera', async (teste) => {
       if (a === b) assert.equal(m, a);
       else assert.ok(m > Math.min(a, b) && m < Math.max(a, b), `${m} fora de ${a}..${b}`);
     }
-  });
-
-  teste('o personagem fica junto do encosto do Elantra, e o encosto está do lado que a câmera vê', () => {
-    const carro = JSON.parse(readFileSync('scripts/banner/contratos/hyundai-elantra-n.json', 'utf8'));
-    const [x, , z] = carro.ancoras.encosto;
-    const g = PALCO.carro.giro;
-    // a âncora no espaço do carro, girada em Y e levada para onde o carro está
-    const mundo = [x * Math.cos(g) + z * Math.sin(g) + PALCO.carro.posicao[0], -x * Math.sin(g) + z * Math.cos(g) + PALCO.carro.posicao[2]];
-    const [px, , pz] = PALCO.personagem.posicao;
-    const d = Math.hypot(px - mundo[0], pz - mundo[1]);
-    assert.ok(d < 0.5, `o personagem a ${d.toFixed(2)} m do encosto`);
-    assert.ok(mundo[1] > PALCO.carro.posicao[2], 'o encosto não está do lado da câmera');
   });
 });
 

@@ -49,11 +49,6 @@ export const PALCO = {
   carro: { posicao: [0, 0, 0] as [number, number, number], giro: -Math.PI / 2 },
   posto: { posicao: [8.9, 0, -7] as [number, number, number], giro: 0 },
   /**
-   * Escorado no paralama dianteiro, do lado da câmera, de frente para ela (o VRM olha para +Z).
-   * shortcut: o lugar é o do Elantra; trocar junto se o carro mudar (um teste confere o encosto)
-   */
-  personagem: { posicao: [-1.45, 0, 1.08] as [number, number, number], giro: 0 },
-  /**
    * As bordas do asfalto, em z: as duas faixas e o acostamento pavimentado de cá, que
    * passa por baixo da câmera. O pé do quadro é sempre asfalto, nos dois enquadramentos,
    * para a página poder continuar na cor dele.

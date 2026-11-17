@@ -47,7 +47,6 @@ quente e um traço fino.
 | `catalogo.ts` / `carros.ts` | os ids dos carros (puro) e a URL do `.glb` de cada um |
 | `toon.ts` / `brilho.ts` | os materiais e o contorno; brilho, mancha e facho |
 | `ceu.ts`, `cenario.ts`, `carro.ts` | os três componentes. **Nenhum importa outro** |
-| `personagem.ts` | o personagem: o `.glb` já posado, os materiais e o copo com o vapor na `ancora_copo` |
 | `pagina.ts` | a página: gradiente, `import()` dinâmico do resto, `?carro=`, `?hora=`, `?debug`, créditos |
 
 Os módulos puros são cobertos por `npm run check:banner`, que os empacota com esbuild como o
@@ -200,11 +199,9 @@ Tudo é animado no shader, sem alocação por quadro, e para com movimento reduz
 **Orçamento:** 50 draw calls, 250 mil triângulos, 3 MB de modelos. Medido em 13/11/2026, 1440×900:
 39 calls, 248 mil triângulos e 60 fps; os modelos somam 1,7 MB (Elantra 1078 kB, posto 597 kB). O chunk
 `three` tem 663 kB (167 kB gzip), e o Vite avisa que passou de 500 kB. **Os triângulos estão no limite**:
-o personagem da rodada 2 pede um corte em outro lugar. Com o personagem (14/11/2026), o posto desceu para 56 mil
-triângulos (sai com 55 mil; pneus e bombas conferidos) e a cena tem 246 mil. **Os draw calls estão
-estourados: 54 de produção (58 com `?debug`)**, porque o boneco de teste do VRoid saiu com 13 materiais,
-um por textura. O personagem final tem de ser exportado com "reduzir materiais" (2), o que deixa a conta
-em ~43. 60 fps em tela retina.
+um personagem pede um corte em outro lugar, e **o posto não pode ser esse corte**: com o boneco de teste
+(14 a 17/11/2026) ele desceu para 56 mil triângulos e as bombas amassaram (o aro de cima virou lasca e o
+topo, serra). O personagem saiu em 17/11 e o posto voltou a 70 mil (sai com 66 mil).
 
 ### O filtro retrô, recusado
 
@@ -267,5 +264,6 @@ Publicar com eles é decisão do Lucas (ver *Pendências*, abaixo).
   conferidos só em quadro parado. O Lucas precisa olhar e dizer se a dose está certa.
 - **`npm audit` aponta o Vite 7.3.6** (servidor de desenvolvimento, e não o site publicado). É do
   projeto inteiro, e `npm audit fix` resolve.
-- **O personagem** é a rodada 2, em andamento: um VRM 1.0 do VRoid com a pose no contrato, assada no
-  pipeline (spec e plano em `docs/superpowers/`, `2026-11-13-banner-personagem*`). Encosta na âncora `encosto`.
+- **O personagem** saiu da cena em 17/11/2026, a pedido do Lucas (o componente estava no commit
+  `6808468`). O pipeline continua sabendo assar um VRM (`tipo: 'personagem'`, acima), e o carro continua
+  com a âncora `encosto`. Spec e plano em `docs/superpowers/` (`2026-11-13-banner-personagem*`).
