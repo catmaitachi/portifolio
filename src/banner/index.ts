@@ -339,10 +339,22 @@ export async function criarBanner(
   // ── painel do ?debug ──
   const painel = debug ? criarPainel(canvas, info) : null;
   type Trio = [number, number, number];
-  const janelaGlobal = window as unknown as { __banner?: { info(): Info; olhar(posicao: Trio, alvo: Trio, fov?: number): void } };
+  const janelaGlobal = window as unknown as { __banner?: { info(): Info; olhar(posicao: Trio, alvo: Trio, fov?: number): void; luz(): number } };
   if (debug) {
     janelaGlobal.__banner = {
       info: () => ({ ...info }),
+      // a claridade média do quadro (0 a 1): o filtro de traço tem de ficar abaixo de 0,03
+      luz() {
+        desenhar();
+        // logo depois do desenho, antes de o navegador apresentar e limpar o buffer
+        const gl = renderer.getContext();
+        const [l, a] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+        const px = new Uint8Array(l * a * 4);
+        gl.readPixels(0, 0, l, a, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let soma = 0;
+        for (let i = 0; i < px.length; i += 4) soma += px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
+        return soma / (l * a * 255);
+      },
       // aproxima a câmera, para acertar uma pose ou um detalhe; um resize volta ao enquadramento
       olhar(posicao, alvo, fov = camera.fov) {
         [baseX, baseY, baseZ] = posicao;

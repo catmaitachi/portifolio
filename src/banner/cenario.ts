@@ -443,10 +443,20 @@ export function Cenario(urlPosto: string): Componente {
             float vivo = mix(1.0, mix(zumbido, treme, engasga), falha);
             totalEmissiveRadiance *= vColor.rgb * vivo * uNeon * 0.62;`,
           );
+        // no traço só o tubo de LED passa em cor (exceção); as vidraças são luz, e viram hachura
+        if (arte) {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            '#include <opaque_fragment>\n\tgl_FragColor.a = 1.0 - tubo;',
+          );
+          // as vidraças pela metade: acesas, elas acendiam as quatro famílias da hachura
+          shader.fragmentShader = shader.fragmentShader.replace(
+            'totalEmissiveRadiance *= vColor.rgb * vivo * uNeon * 0.62;',
+            'totalEmissiveRadiance *= vColor.rgb * vivo * uNeon * 0.62 * mix(0.5, 1.0, tubo);',
+          );
+        }
       };
-      aceso.customProgramCacheKey = () => 'anime-aceso';
-      // depois do onBeforeCompile próprio: a marca de exceção encadeia nele
-      if (arte) excecao(aceso);
+      aceso.customProgramCacheKey = () => (arte ? 'anime-aceso-arte' : 'anime-aceso');
       // no traço a cor por vértice do posto sai (luz pura); o aceso a mantém, é ela que diz a cor da luz
       for (const m of arte ? [aceso] : [fosco, esmalte, aceso]) m.vertexColors = true;
       descartaveis.push(fosco, esmalte, aceso);

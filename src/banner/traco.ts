@@ -179,7 +179,8 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         // a luz vira linha: cada faixa de claridade acende uma família, como numa gravura
         float hachura = 0.0;
         if (uHachura > 0) {
-          float esp = 6.0;
+          // 8 px: a 6 px a hachura cheia cobria metade do pixel, e o preto virava cinza
+          float esp = 8.0;
           hachura = max(hachura, step(0.22, l) * linhas(vec2(0.0, 1.0), esp));
           hachura = max(hachura, step(0.42, l) * linhas(vec2(1.0, 1.0), esp));
           hachura = max(hachura, step(0.62, l) * linhas(vec2(1.0, -1.0), esp));

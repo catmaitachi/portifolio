@@ -45,7 +45,8 @@ quente e um traço fino.
 | `regua.ts` | os três níveis de qualidade e `julgarJanela`. Puro |
 | `camera.ts` | `PAISAGEM`, `RETRATO`, `enquadrar` e o `PALCO` (onde cada coisa fica). Puro |
 | `catalogo.ts` / `carros.ts` | os ids dos carros (puro) e a URL do `.glb` de cada um |
-| `toon.ts` / `brilho.ts` | os materiais e o contorno; brilho, mancha e facho |
+| `toon.ts` / `brilho.ts` | os materiais e o contorno, e as marcas do traço (`excecao`, `preservaAlfa`, `CINZA_ARTE`); brilho, mancha e facho |
+| `arte.ts` / `traco.ts` | a variante do `?arte=` (puro) e o passe de traço e hachura |
 | `ceu.ts`, `cenario.ts`, `carro.ts` | os três componentes. **Nenhum importa outro** |
 | `pagina.ts` | a página: gradiente, `import()` dinâmico do resto, `?carro=`, `?hora=`, `?debug`, créditos |
 
@@ -203,6 +204,33 @@ um personagem pede um corte em outro lugar, e **o posto não pode ser esse corte
 (14 a 17/11/2026) ele desceu para 56 mil triângulos e as bombas amassaram (o aro de cima virou lasca e o
 topo, serra). O personagem saiu em 17/11 e o posto voltou a 70 mil (sai com 66 mil).
 
+### O filtro de traço (`?arte=`)
+
+A arte única do Lucas: tudo em preto `#000` com traço e hachura brancos, a linguagem do site, e cor só
+no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-traco-design.md`.
+`?arte=luz` (a luz vira linha), `sombra` (mais hachura cruzada fraca no escuro), `traco` (só traço) e
+`nenhum` (a cena realista, idêntica à de antes). As capturas para comparar estão em
+`docs/superpowers/refs/banner/traco/`. **O Lucas ainda não escolheu a variante.**
+
+- **A máscara mora no alfa da cena** (1 é preto e branco, 0 é exceção). As exceções: os frisos
+  `detalhe`, `farol`, `lanterna`, o atlas `neon_*`, o clarão (`brilho`) do farol e do neon, o tubo de
+  LED do posto, as estrelas e as estrelas cadentes, e a mancha azul sob o carro (o reflexo dos frisos).
+- **Luz pura**: todo o resto troca a cor por `CINZA_ARTE`, então o que vira linha é a luz, e não a cor
+  do objeto. O asfalto é preto e a pintura da pista é branco puro; o chão é meio cinza e sem o brilho
+  rasante do sol; as montanhas são preto; as vidraças do posto são luz (hachura), e só o tubo é cor.
+- **O passe** (`traco.ts`, esqueleto do retrô): o halo lê `cor × (1 − alfa)` contínuo (é por ele que o
+  translúcido chega à tela); o final faz o traço pela **curvatura de 1/z** (zero em plano) e pela
+  claridade, e a hachura em quatro famílias a cada 8 px, presa ao meio do carro na tela.
+- Três coisas custaram uma tentativa: o teste de silhueta por salto de profundidade acendia o chão
+  inteiro visto rasante (virou a curvatura de 1/z); `blendSrcAlpha`/`blendDstAlpha` só valem com
+  `CustomBlending`, e todo transparente que não é exceção tem de preservar o alfa (`Zero, One`), senão
+  o facho apaga o farol; e o `#define OPAQUE` força alfa 1, então a exceção opaca grava 0 **depois** do
+  `opaque_fragment`.
+- **Medido em 17/11/2026** (painel do app): 45 calls, 60 fps; a claridade média (`__banner.luz()`) é
+  0,060 na noite em paisagem, 0,080 em retrato e 0,084 no nível baixo no crepúsculo. **Passa da meta
+  de 0,03 do spec**: cortar mais apagava o desenho, e a dose fica para o Lucas julgar.
+- **Não conferido:** a hachura escorregando com o parallax (aproximação declarada no spec, item 4).
+
 ### O filtro retrô, recusado
 
 Entre 13 e 14/11/2026 o banner teve um filtro retrô, pedido do Lucas a partir de quatro fotos de
@@ -264,6 +292,7 @@ Publicar com eles é decisão do Lucas (ver *Pendências*, abaixo).
   conferidos só em quadro parado. O Lucas precisa olhar e dizer se a dose está certa.
 - **`npm audit` aponta o Vite 7.3.6** (servidor de desenvolvimento, e não o site publicado). É do
   projeto inteiro, e `npm audit fix` resolve.
+- **O filtro de traço** espera a escolha da variante; depois dela, as outras saem do código.
 - **O personagem** saiu da cena em 17/11/2026, a pedido do Lucas (o componente estava no commit
   `6808468`). O pipeline continua sabendo assar um VRM (`tipo: 'personagem'`, acima), e o carro continua
   com a âncora `encosto`. Spec e plano em `docs/superpowers/` (`2026-11-13-banner-personagem*`).
