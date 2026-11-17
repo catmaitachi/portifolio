@@ -47,14 +47,12 @@ const FATIAS: Record<string, { cor: string; rugosidade: number; metal: number }>
 /** as fatias que ganham contorno: as que fazem a silhueta (cada casco redesenha a malha inteira) */
 const COM_CONTORNO = new Set(['pintura', 'vidro']);
 /** no filtro de traço, as fatias que passam em cor (o resto vira o cinza da luz pura) */
-const EM_COR = new Set(['farol', 'lanterna']);
-/** no traço o carro é branco com linha preta; o que fica embaixo (pneu, chassi) continua preto */
-const NO_ESCURO = new Set(['pneu', 'escuro']);
+const EM_COR = new Set(['farol']);
+/** no traço o carro é branco com linha preta; pneu, chassi e a luz de freio continuam pretos */
+const NO_ESCURO = new Set(['pneu', 'escuro', 'lanterna']);
 
 const FAROL = '#ffe9c2';
 const LANTERNA = '#ff3b2e';
-/** o azul da assinatura (a cópia da esquerda): no traço, o da luz de freio */
-const AZUL = '#2454FF';
 /** o tremor do motor em marcha lenta: nunca mais que 2 mm */
 const TREMOR = 0.0015;
 const TREMOR_HZ = 13;
@@ -98,21 +96,40 @@ export function Carro(url: string): Componente {
             // o atlas das luzes: aceso pelo próprio mapa, e escuro por baixo para não estourar
             const t = materialAnime({ cor: '#3a3a40', mapa: origem.map ?? undefined, emissivo: origem.emissiveMap ?? undefined, rugosidade: 0.2, borda });
             t.emissiveIntensity = hora.farois * 0.9;
-            if (arte) excecao(t);
+            if (arte) {
+              // o atlas guarda os LEDs da frente e de trás numa textura só. No traço só a frente acende e
+              // passa em cor (exceção); a metade de trás fica apagada e em preto e branco, como a luz de
+              // freio. A frente do carro é +Z do modelo, girada pelo palco
+              const g = PALCO.carro.giro;
+              const frente = `vec3(${Math.sin(g).toFixed(4)}, 0.0, ${Math.cos(g).toFixed(4)})`;
+              const meio = (Math.sin(g) * PALCO.carro.posicao[0] + Math.cos(g) * PALCO.carro.posicao[2]).toFixed(4);
+              const atras = `(dot(vMundoLuz, ${frente}) < ${meio})`;
+              const antes = t.onBeforeCompile.bind(t);
+              t.onBeforeCompile = (shader, r) => {
+                antes(shader, r);
+                shader.vertexShader = shader.vertexShader
+                  .replace('#include <common>', '#include <common>\nvarying vec3 vMundoLuz;')
+                  .replace('#include <project_vertex>', '#include <project_vertex>\nvMundoLuz = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+                shader.fragmentShader = shader.fragmentShader
+                  .replace('#include <common>', '#include <common>\nvarying vec3 vMundoLuz;')
+                  .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\nif ${atras} totalEmissiveRadiance = vec3(0.0);`)
+                  .replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.a = ${atras} ? 1.0 : 0.0;`);
+              };
+              t.customProgramCacheKey = () => 'anime-luzes-traco';
+            }
             toon = t;
           } else if (fatia.startsWith('textura_')) {
             toon = materialAnime({ mapa: origem.map ?? undefined, rugosidade: 0.5, metal: 0.25, borda, arte });
             if (arte) excecao(toon, INVERTIDO);
           } else {
             const f = FATIAS[fatia] ?? FATIAS.escuro;
-            // no traço a luz de freio é o azul da assinatura
-            const cor =
-              (fatia === 'pintura' ? extras?.pintura : fatia === 'detalhe' ? extras?.detalhe : arte && fatia === 'lanterna' ? AZUL : undefined) ?? f.cor;
+            const cor = (fatia === 'pintura' ? extras?.pintura : fatia === 'detalhe' ? extras?.detalhe : undefined) ?? f.cor;
             const emCor = arte && EM_COR.has(fatia);
             const t = materialAnime({ cor, rugosidade: f.rugosidade, metal: f.metal, borda, arte: arte && !emCor });
             if (emCor) excecao(t);
             else if (arte && !NO_ESCURO.has(fatia)) excecao(t, INVERTIDO);
-            if (fatia === 'farol' || fatia === 'lanterna') {
+            // no traço a luz de freio é preta: sem o emissivo, que a acenderia em hachura
+            if (fatia === 'farol' || (fatia === 'lanterna' && !arte)) {
               t.emissive.set(cor);
               t.emissiveIntensity = hora.farois * 0.8;
             }

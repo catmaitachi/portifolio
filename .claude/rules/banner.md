@@ -221,7 +221,9 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
   também, senão o carro vazaria como luz.
 - **Sem azul no carro** (17/11/2026): os frisos azuis (sólidos, no tom da assinatura) e o LED azul do
   farol foram testados e recusados. Os frisos invertem com a lataria, e o LED acende na cor dele.
-  **A luz de freio (lanterna) é o azul da assinatura** (`#2454FF`) no traço.
+  **A luz de freio (lanterna) é preta** no traço, como pneu e chassi (o azul foi testado e recusado).
+  O atlas de luzes (`neon`) guarda os LEDs da frente e de trás: no traço só a metade da frente (pelo
+  `PALCO.carro.giro`) acende e passa em cor; a de trás fica apagada, senão a lanterna saía avermelhada.
 - **No traço o vidro deixa ver o que está atrás** (`depthWrite: false`, `renderOrder: −1`): a lente
   cobria o LED do farol. Pelas janelas aparece de leve o interior.
 - **A fumaça do escapamento vai por cima do filtro** (`CAMADA_SOBRE`, em `tipos.ts`): branca, somada à
