@@ -48,6 +48,7 @@ quente e um traço fino.
 | `toon.ts` / `brilho.ts` | os materiais e o contorno, e as marcas do traço (`excecao`, `preservaAlfa`, `CINZA_ARTE`); brilho, mancha e facho |
 | `arte.ts` / `traco.ts` | a variante do `?arte=` (puro) e o passe de traço e hachura |
 | `ceu.ts`, `cenario.ts`, `carro.ts` | os três componentes. **Nenhum importa outro** |
+| `deserto.ts` / `pecas.ts` | onde cada peça do deserto entra (puro) e a URL do `.glb` de cada uma |
 | `pagina.ts` | a página: gradiente, `import()` dinâmico do resto, `?carro=`, `?hora=`, `?debug`, créditos |
 
 Os módulos puros são cobertos por `npm run check:banner`, que os empacota com esbuild como o
@@ -266,6 +267,29 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
 - **Não conferido em movimento de verdade:** o pisca e o escorregar da hachura no parallax (o painel do
   app só dá quadros parados).
 
+### O deserto com modelos
+
+Spec e plano em `docs/superpowers/` (`2026-11-17-banner-deserto*`). Os saguaros e as moitas de perto,
+feitos em código, deram lugar a sete peças de três pacotes do Sketchfab, uma `InstancedMesh` cada:
+`planta-agave`, `planta-cholla`, `planta-creosote`, `pedra-grande`, `pedra-media`, `cacto-barril` e
+`cranio` (um contrato por peça, em `scripts/banner/contratos/`). As moitas de código ficam só além de
+`PERTO` (40 m), 80 delas.
+
+- **Onde cada uma cai** é o `deserto.ts` (puro e testado): cópias, faixa de distância ao carro e o
+  leque de ângulo que a câmera vê (ela tem 25° de abertura; fora do leque a peça não aparece). O crânio
+  tem leque próprio, no acostamento à frente do carro. O total de triângulos (`copias × orçamento do
+  contrato`) cabe em `ORCAMENTO_DESERTO` (21 mil), com teste.
+- **As folhas são cartões recortados (`MASK`)**: não simplificam (roeria o contorno), e no traço o
+  `materialAnime({ recorte })` guarda o mapa só pelo alfa, com a cor no cinza da luz pura.
+- **O "Desert" é specular-glossiness**: o pipeline converte para metal-rough antes de tudo
+  (`metalRough()`). As pedras não simplificam abaixo de ~1,4 mil e 600 triângulos.
+- O `remover` isola a peça pelos **outros** materiais e nós, nunca por um ancestral (ele leva o que
+  pende do nó). O `comprimento` mede a profundidade: num cacto alto e fino, é o diâmetro.
+- **Créditos**: um por pacote; o `pagina.ts` ignora a linha repetida (mesma URL).
+- **Medido em 17/11/2026** (1440×900, `?debug`): realista 48 calls e 246 mil triângulos; traço 46 e
+  205 mil; 60 fps. Os sete `.glb` somam 835 kB.
+- **Em aberto:** o carro esconde boa parte das peças; o deserto de perto ainda é ralo.
+
 ### O filtro retrô, recusado
 
 Entre 13 e 14/11/2026 o banner teve um filtro retrô, pedido do Lucas a partir de quatro fotos de
@@ -303,6 +327,9 @@ do plano:
 |---|---|---|
 | 2024 Hyundai Elantra N | Ddiaz Design | CC BY-NC-SA 4.0 (o `.glb` modificado leva a mesma licença) |
 | Retro Gas Station | DEVIZENCE \| ART | CC BY-NC 4.0 |
+| Desert \| Rocks \| Stones \| Pack | Erroratten | CC BY 4.0 |
+| Desert Shrubs | evolveduk | Sketchfab Standard |
+| Desert (o crânio e o cacto) | FIELDFLY3R | CC BY 4.0 |
 
 Publicar com eles é decisão do Lucas (ver *Pendências*, abaixo).
 
@@ -315,7 +342,8 @@ Publicar com eles é decisão do Lucas (ver *Pendências*, abaixo).
 
 ### Pendências
 
-- **As licenças.** O Elantra e o posto são não comerciais. Antes de publicar, o Lucas decide se o
+- **As licenças.** O Elantra e o posto são não comerciais, e os arbustos são Sketchfab Standard (o `.glb`
+  publicado fica baixável). Antes de publicar, o Lucas decide se o
   portfólio cabe nisso ou se os modelos são trocados por CC-BY.
 - **O segundo carro.** `?carro=` só tem o Elantra: um id desconhecido cai nele, mas a troca de verdade
   só fica provada com outro modelo.
