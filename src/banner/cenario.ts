@@ -35,6 +35,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brilho, mancha } from './brilho';
 import { PALCO } from './camera';
 import type { Componente, Contexto } from './tipos';
+import { noPatio } from './deserto';
 import { CINZA_ARTE, excecao, materialAnime, preservaAlfa } from './toon';
 
 /**
@@ -108,11 +109,6 @@ const degrau = (a: number, b: number, x: number) => {
 };
 
 /** dentro do pátio do posto (e da frente dele) nada cresce */
-function noPatio(x: number, z: number): boolean {
-  const [px, , pz] = PALCO.posto.posicao;
-  return Math.abs(x - px) < 11.5 && z > pz - 9 && z < PALCO.estrada.longe;
-}
-
 export function Cenario(urlPosto: string): Componente {
   const objetos: Object3D[] = [];
   const descartaveis: { dispose(): void }[] = [];

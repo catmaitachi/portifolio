@@ -265,6 +265,50 @@ await secao('camera', async (teste) => {
   });
 });
 
+await secao('deserto', async (teste) => {
+  const { PECAS, PERTO, ORCAMENTO_DESERTO, espalhar, noPatio } = await carregar('src/banner/deserto.ts');
+  const { PALCO } = await carregar('src/banner/camera.ts');
+  const { readdirSync } = await import('node:fs');
+  /** sempre a mesma sequência, para o teste não depender da sorte */
+  const acaso = () => {
+    let a = 7;
+    return () => ((a = (a * 16807) % 2147483647) - 1) / 2147483646;
+  };
+  const ids = Object.keys(PECAS);
+
+  teste('cada peça entra com o número de cópias, fora da pista, do pátio e do carro', () => {
+    for (const id of ids) {
+      const p = espalhar(id, acaso());
+      assert.equal(p.length, PECAS[id].copias, id);
+      for (const { x, z } of p) {
+        assert.ok(z < PALCO.estrada.longe, `${id} na pista (z ${z.toFixed(1)})`);
+        assert.ok(!noPatio(x, z), `${id} no pátio`);
+        assert.ok(Math.hypot(x, z) > 3.5, `${id} colado no carro`);
+      }
+    }
+  });
+
+  teste('plantas e pedras ficam perto (até PERTO); o crânio é uma peça só', () => {
+    for (const id of ids.filter((i) => i.startsWith('planta-') || i.startsWith('pedra-'))) {
+      for (const { x, z } of espalhar(id, acaso())) assert.ok(Math.hypot(x, z) <= PERTO, id);
+    }
+    assert.equal(PECAS.cranio.copias, 1);
+  });
+
+  teste('as peças cabem no orçamento de triângulos do deserto', () => {
+    const soma = ids.reduce((n, id) => n + PECAS[id].copias * PECAS[id].triangulos, 0);
+    assert.ok(soma <= ORCAMENTO_DESERTO, `${soma} de ${ORCAMENTO_DESERTO}`);
+    assert.ok(ORCAMENTO_DESERTO <= 21000);
+  });
+
+  teste('as peças são os contratos de peça do deserto, nem um a mais nem a menos', () => {
+    const contratos = readdirSync('scripts/banner/contratos')
+      .map((f) => f.replace('.json', ''))
+      .filter((f) => /^(planta|pedra|cacto|cranio)/.test(f));
+    assert.deepEqual([...ids].sort(), contratos.sort());
+  });
+});
+
 await secao('contrato', async (teste) => {
   const { validarContrato, fatiaDe, nomeValido } = await import('./banner/contrato.mjs');
 
