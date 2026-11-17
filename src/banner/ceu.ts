@@ -34,6 +34,7 @@ import {
 } from 'three';
 import type { Ajustes } from './regua';
 import type { Componente, Contexto } from './tipos';
+import { excecao } from './toon';
 
 const ESTRELAS = 3400;
 /** as nuvens derivam devagar: a amplitude (rad) e o período (s) do vaivém */
@@ -204,7 +205,9 @@ export function Ceu(): Componente {
       renderer = ctx.renderer;
       reduzido = ctx.reduzido;
       const { hora } = ctx;
-      visiveis = hora.estrelas;
+      // filtro de traço: céu preto, as nuvens em linhas de gravura, e as estrelas todas acesas
+      const arte = ctx.arte !== 'nenhum';
+      visiveis = arte ? 1 : hora.estrelas;
       nuvens = pintarNuvens(ctx);
       // as cores vão codificadas em sRGB: o gradiente é misturado como o CSS mistura
       const cores = hora.ceu.map((p) => new Color(p.cor).convertLinearToSRGB());
@@ -224,6 +227,7 @@ export function Ceu(): Componente {
             uClaraoForca: { value: hora.clarao.forca },
             uNuvens: { value: nuvens.texture },
             uDeriva: deriva,
+            uArte: { value: arte },
           },
           vertexShader: /* glsl */ `
             ${HORIZONTE}
@@ -241,6 +245,7 @@ export function Ceu(): Componente {
             uniform float uClaraoForca;
             uniform sampler2D uNuvens;
             uniform float uDeriva;
+            uniform bool uArte;
             varying vec3 vDir;
 
             void main() {
@@ -262,6 +267,17 @@ export function Ceu(): Componente {
               vec2 uv = vec2((az - (${AZ0.toFixed(3)})) / ${(AZ1 - AZ0).toFixed(3)}, asin(clamp(d.y, -1.0, 1.0)) / ${ELEV.toFixed(3)});
               vec4 nuvem = texture2D(uNuvens, uv);
               float dentro = smoothstep(0.0, 0.04, uv.x) * smoothstep(1.0, 0.96, uv.x) * step(0.0, uv.y) * smoothstep(1.0, 0.9, uv.y);
+              if (uArte) {
+                // a nuvem vira linhas horizontais, uma a cada 0,0035 rad de elevação (presas ao céu),
+                // e a linha engrossa onde a nuvem é mais clara
+                float luz = dot(nuvem.rgb, vec3(0.299, 0.587, 0.114)) * nuvem.a * dentro;
+                float faixa = asin(clamp(d.y, -1.0, 1.0)) / 0.0035;
+                float meia = mix(0.08, 0.3, smoothstep(0.35, 0.9, luz)) * step(0.35, luz);
+                float aa = fwidth(faixa);
+                float linha = 1.0 - smoothstep(meia - aa, meia + aa, abs(fract(faixa) - 0.5));
+                gl_FragColor = vec4(vec3(linha * step(0.001, meia)), 1.0);
+                return;
+              }
               cor = mix(cor, pow(nuvem.rgb, vec3(2.2)), nuvem.a * dentro);
 
               // um chuvisco menor que um degrau de 8 bits, para o gradiente não fazer faixas
@@ -301,9 +317,10 @@ export function Ceu(): Componente {
           uniforms: {
             uTempo: { value: 0 },
             uPixel: { value: 1 },
-            uForca: { value: hora.estrelas },
-            // no crepúsculo as estrelas só aparecem no alto; de noite, quase desde o horizonte
-            uDe: { value: 0.75 * (1 - hora.estrelas) },
+            uForca: { value: arte ? 1 : hora.estrelas },
+            // no crepúsculo as estrelas só aparecem no alto; de noite (e no traço), quase desde o horizonte
+            uDe: { value: arte ? 0 : 0.75 * (1 - hora.estrelas) },
+            uArte: { value: arte },
             // parado, sem cintilação
             uCintila: { value: ctx.reduzido ? 0 : 1 },
           },
@@ -313,29 +330,43 @@ export function Ceu(): Componente {
             uniform float uTempo;
             uniform float uPixel;
             uniform float uCintila;
+            uniform bool uArte;
             varying float vBrilho;
             void main() {
               projetar(position);
               float pisca = 1.0 - uCintila * 0.45 * (0.5 + 0.5 * sin(uTempo * (0.7 + semente * 1.9) + semente * 40.0));
               // poucas estrelas fortes e muitas fracas, como no céu
               vBrilho = (0.22 + 0.78 * pow(semente, 4.0)) * pisca;
-              gl_PointSize = (0.9 + pow(semente, 3.0) * 1.8) * uPixel;
+              // no traço a estrela é núcleo + halo, como no site: precisa de espaço para o halo
+              gl_PointSize = (0.9 + pow(semente, 3.0) * 1.8) * uPixel * (uArte ? 2.5 : 1.0);
             }`,
           fragmentShader: /* glsl */ `
             ${ALTURA}
             uniform float uForca;
             uniform float uDe;
+            uniform bool uArte;
             varying float vBrilho;
             void main() {
-              float disco = 1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5));
+              float r = length(gl_PointCoord - 0.5);
+              float disco = 1.0 - smoothstep(0.1, 0.5, r);
               // só onde o céu já escureceu
               float escuro = smoothstep(uDe + 0.03, uDe + 0.5, alturaNaTela());
+              if (uArte) {
+                // exceção: o alfa é a cobertura do núcleo (a máscara), e a cor é dividida por ele,
+                // porque a mistura a multiplica de volta
+                float nucleo = 1.0 - smoothstep(0.08, 0.2, r);
+                vec3 c = vec3(0.9, 0.93, 1.0) * (nucleo + (1.0 - smoothstep(0.0, 0.5, r)) * 0.3) * vBrilho * escuro * uForca * 1.8;
+                float a = max(nucleo * escuro, 0.002);
+                gl_FragColor = vec4(c / a, a);
+                return;
+              }
               gl_FragColor = vec4(vec3(0.9, 0.93, 1.0) * disco * vBrilho * escuro * uForca * 1.8, 1.0);
               #include <colorspace_fragment>
             }`,
         }),
       );
       estrelas.frustumCulled = false;
+      if (arte) excecao(estrelas.material);
       cena.add(estrelas);
       contar(ctx.ajustes);
 
@@ -364,6 +395,7 @@ export function Ceu(): Componente {
               uLargura: { value: 0.003 },
               // o período médio de cada risco, para dar `cadentes` por minuto com três
               uPeriodo: { value: 180 / hora.cadentes },
+              uArte: { value: arte },
             },
             vertexShader: /* glsl */ `
               uniform float uTempo;
@@ -403,15 +435,20 @@ export function Ceu(): Componente {
               varying float vAoLongo;
               varying float vLado;
               varying float vVida;
+              uniform bool uArte;
               void main() {
                 float aceso = step(vVida, 1.0) * sin(clamp(vVida, 0.0, 1.0) * 3.14159);
                 float fio = (1.0 - abs(vLado)) * vAoLongo * vAoLongo;
-                gl_FragColor = vec4(vec3(0.85, 0.92, 1.0) * fio * aceso * 1.3, 1.0);
+                vec3 c = vec3(0.85, 0.92, 1.0) * fio * aceso * 1.3;
+                // no traço, a cobertura do risco vai para a máscara (exceção), e a cor é dividida por ela
+                float a = max(fio * aceso, 0.002);
+                gl_FragColor = uArte ? vec4(c / a, a) : vec4(c, 1.0);
                 #include <colorspace_fragment>
               }`,
           }),
         );
         cadentes.frustumCulled = false;
+        if (arte) excecao(cadentes.material);
         cena.add(cadentes);
       }
     },
