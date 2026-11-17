@@ -1,10 +1,12 @@
 # O filtro retrô (design)
 
+> **Recusado e removido em 14/11/2026**, a pedido do Lucas. O código está no commit `1824661` e nos
+> três seguintes; o que valeu como lição está em `.claude/rules/banner.md`, *O filtro retrô, recusado*.
+
 Pedido do Lucas em 13/11/2026, para dar personalidade à versão nova do site (branch `nova-direcao`),
 começando pelo `/banner/`: cores fortes com leve blur, granulado sutil, desfoque no que é secundário e
 as marcas de VHS na tela (play em cima à esquerda, a hora em cima à direita). É para soar como fita de
-viagem, não como defeito. Saiu por inteiro em 14/11/2026 e voltou em 17/11/2026, já sem grão, junto com o
-personagem. Plano em `docs/superpowers/plans/2026-11-13-filtro-retro.md`.
+viagem, não como defeito. Plano em `docs/superpowers/plans/2026-11-13-filtro-retro.md`.
 
 ## O que as referências medem (`docs/superpowers/refs/filtro/`)
 

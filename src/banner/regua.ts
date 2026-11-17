@@ -13,15 +13,13 @@ export interface Ajustes {
   /** fração do total de estrelas */
   estrelas: number;
   contorno: boolean;
-  /** os passes do filtro na cena (`filtro.ts`): foco, halo e cor */
-  passes: boolean;
   fps: 30 | 60;
 }
 
 export const NIVEIS: Record<Nivel, Ajustes> = {
-  alto: { dprMax: 2, escala: 1, estrelas: 1, contorno: true, passes: true, fps: 60 },
-  medio: { dprMax: 1.5, escala: 1, estrelas: 0.5, contorno: true, passes: true, fps: 60 },
-  baixo: { dprMax: 1, escala: 0.85, estrelas: 0.5, contorno: false, passes: false, fps: 30 },
+  alto: { dprMax: 2, escala: 1, estrelas: 1, contorno: true, fps: 60 },
+  medio: { dprMax: 1.5, escala: 1, estrelas: 0.5, contorno: true, fps: 60 },
+  baixo: { dprMax: 1, escala: 0.85, estrelas: 0.5, contorno: false, fps: 30 },
 };
 
 export interface EstadoRegua {

@@ -1,5 +1,8 @@
 # O filtro retrô (plano)
 
+> **Recusado e removido em 14/11/2026**, a pedido do Lucas. O código está no commit `1824661` e nos
+> três seguintes; o que valeu como lição está em `.claude/rules/banner.md`, *O filtro retrô, recusado*.
+
 > Executado em 13/11/2026. O grão saiu depois, em 14/11/2026, a pedido do Lucas: as menções a ele
 > abaixo são do plano original.
 
