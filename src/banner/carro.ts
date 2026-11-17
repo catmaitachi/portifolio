@@ -47,12 +47,9 @@ const FATIAS: Record<string, { cor: string; rugosidade: number; metal: number }>
 /** as fatias que ganham contorno: as que fazem a silhueta (cada casco redesenha a malha inteira) */
 const COM_CONTORNO = new Set(['pintura', 'vidro']);
 /** no filtro de traço, as fatias que passam em cor (o resto vira o cinza da luz pura) */
-const EM_COR = new Set(['detalhe', 'farol', 'lanterna']);
+const EM_COR = new Set(['farol', 'lanterna']);
 /** no traço o carro é branco com linha preta; o que fica embaixo (pneu, chassi) continua preto */
 const NO_ESCURO = new Set(['pneu', 'escuro']);
-/** o azul da assinatura (a cópia da esquerda): no traço, o dos frisos e o do LED do farol (atlas `neon`) */
-const AZUL = '#2454FF';
-const AZUL_SOLIDO = new Set(['detalhe']);
 
 const FAROL = '#ffe9c2';
 const LANTERNA = '#ff3b2e';
@@ -95,21 +92,11 @@ export function Carro(url: string): Componente {
         const fatia = origem.name;
         let toon = feitos.get(fatia);
         if (!toon) {
-          if (arte && AZUL_SOLIDO.has(fatia)) {
-            // no traço os frisos são azul sólido, sem luz: a cor exata da assinatura
-            toon = new MeshBasicMaterial({ color: AZUL });
-            excecao(toon);
-          } else if (fatia.startsWith('neon_')) {
+          if (fatia.startsWith('neon_')) {
             // o atlas das luzes: aceso pelo próprio mapa, e escuro por baixo para não estourar
-            const t = arte
-              ? // no traço o LED do farol é a linha azul da assinatura: só o emissivo, sobre preto e sem reflexo
-                materialAnime({ cor: '#000000', emissivo: origem.emissiveMap ?? undefined, rugosidade: 1, borda: '#000000' })
-              : materialAnime({ cor: '#3a3a40', mapa: origem.map ?? undefined, emissivo: origem.emissiveMap ?? undefined, rugosidade: 0.2, borda });
-            if (arte) {
-              t.emissive.set(AZUL);
-              t.emissiveIntensity = 1.4;
-              excecao(t);
-            } else t.emissiveIntensity = hora.farois * 0.9;
+            const t = materialAnime({ cor: '#3a3a40', mapa: origem.map ?? undefined, emissivo: origem.emissiveMap ?? undefined, rugosidade: 0.2, borda });
+            t.emissiveIntensity = hora.farois * 0.9;
+            if (arte) excecao(t);
             toon = t;
           } else if (fatia.startsWith('textura_')) {
             toon = materialAnime({ mapa: origem.map ?? undefined, rugosidade: 0.5, metal: 0.25, borda, arte });
@@ -218,10 +205,11 @@ export function Carro(url: string): Componente {
         fumaca = sopro({ origens: escapes, por: 9, cor: '#cdc4c8', rumo: [0, 0.42, -0.95], espalha: 0.08, tamanho: [0.1, 0.5], forca: 0.085, tempo, tela });
         grupo.add(fumaca);
         if (arte) {
-          // no traço a fumaça vai na camada por cima do filtro (CAMADA_SOBRE): branca, somada à imagem
-          // final. Como exceção ela deixava à mostra o chão laranja por baixo, ou apagava as linhas atrás
+          // no traço a fumaça vai na camada por cima do filtro (CAMADA_SOBRE): linhas brancas somadas à
+          // imagem final. Como exceção ela deixava à mostra o chão laranja por baixo, ou apagava as linhas atrás
           fumaca.material.uniforms.uCor.value.set('#ffffff');
-          fumaca.material.uniforms.uForca.value = 0.22;
+          fumaca.material.uniforms.uForca.value = 0.7;
+          fumaca.material.uniforms.uLinhas.value = 4;
           fumaca.material.blending = AdditiveBlending;
           fumaca.material.depthTest = false;
           fumaca.layers.set(CAMADA_SOBRE);

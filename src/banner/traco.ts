@@ -156,8 +156,6 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         vec4 cena = textureLod(tCena, vUv, 0.0);
         float l = clara(cena.rgb);
         vec3 vaza = textureLod(tHalo, vUv, 0.0).rgb * 0.45 + textureLod(tHalo, vUv, 2.0).rgb * 0.35 + textureLod(tHalo, vUv, 4.0).rgb * 0.2;
-        // o azul (os frisos, o tom da assinatura) vaza mais que as outras luzes: é o destaque do carro
-        vaza *= 1.0 + 4.0 * clamp((vaza.b - max(vaza.r, vaza.g)) * 6.0, 0.0, 1.0);
         float m = 1.0 - cena.a;
 
         // o céu, ou um transparente na frente dele: já vem em preto e branco do domo, só tira a cor

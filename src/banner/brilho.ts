@@ -154,6 +154,8 @@ export function sopro(o: {
         uEspalha: { value: o.espalha },
         uTamanho: { value: o.tamanho },
         uForca: { value: o.forca },
+        // 0 desliga; em px de desenho
+        uLinhas: { value: 0 },
       },
       vertexShader: /* glsl */ `
         attribute float fase;
@@ -173,12 +175,16 @@ export function sopro(o: {
       fragmentShader: /* glsl */ `
         uniform vec3 uCor;
         uniform float uForca;
+        uniform float uLinhas;
         varying float vVida;
         void main() {
           float disco = 1.0 - smoothstep(0.0, 0.5, length(gl_PointCoord - 0.5));
           // fora do disco não desenha: no traço o ponto inteiro marcaria a máscara
           if (disco * sin(vVida * 3.14159) < 0.05) discard;
-          gl_FragColor = vec4(uCor, disco * sin(vVida * 3.14159) * uForca);
+          float a = disco * sin(vVida * 3.14159) * uForca;
+          // no traço o sopro é feito de linhas horizontais, uma a cada uLinhas px, como as nuvens
+          if (uLinhas > 0.0) a *= 1.0 - smoothstep(0.6, 1.4, abs(mod(gl_FragCoord.y, uLinhas) - uLinhas * 0.5));
+          gl_FragColor = vec4(uCor, a);
           #include <colorspace_fragment>
         }`,
     }),
