@@ -231,6 +231,18 @@ await secao('marcas', async (teste) => {
     assert.ok(m.customProgramCacheKey().endsWith('-excecao'));
   });
 
+  teste('materialAnime em modo arte com recorte: o mapa fica só pelo alfa, e a cor é o cinza', () => {
+    const mapa = new three.Texture();
+    const m = toon.materialAnime({ borda: '#ffffff', arte: true, mapa, recorte: 0.5 });
+    assert.equal(m.map, mapa);
+    assert.equal(m.alphaTest, 0.5);
+    assert.equal(m.color.getHexString(), toon.CINZA_ARTE.slice(1));
+    const shader = { fragmentShader: '#include <common>\n#include <map_fragment>\n#include <opaque_fragment>', uniforms: {} };
+    m.onBeforeCompile(shader, null);
+    assert.ok(!shader.fragmentShader.includes('#include <map_fragment>'), 'o mapa ainda tinge a cor');
+    assert.match(shader.fragmentShader, /diffuseColor\.a \*= texture2D\( map, vMapUv \)\.a;/);
+  });
+
   teste('materialAnime em modo arte: o cinza neutro no lugar da cor e sem mapa', () => {
     const m = toon.materialAnime({ borda: '#ffffff', arte: true, cor: '#ff0000', mapa: new three.Texture() });
     assert.equal(m.color.getHexString(), toon.CINZA_ARTE.slice(1));

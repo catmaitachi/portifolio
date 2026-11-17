@@ -41,13 +41,17 @@ export function materialAnime(o: {
   borda: string;
   /** filtro de traço: o cinza neutro no lugar da cor e do mapa; o emissivo fica */
   arte?: boolean;
+  /** o corte do alfa de uma folha recortada (`MASK`): no traço o mapa fica, mas só pelo alfa */
+  recorte?: number;
 }): MeshStandardMaterial {
+  const soAlfa = o.arte && o.recorte !== undefined && o.mapa !== undefined;
   const m = new MeshStandardMaterial({
     color: o.arte ? CINZA_ARTE : (o.cor ?? '#ffffff'),
-    map: o.arte ? null : (o.mapa ?? null),
+    map: o.arte && !soAlfa ? null : (o.mapa ?? null),
     roughness: o.rugosidade ?? 0.6,
     metalness: o.metal ?? 0,
   });
+  if (o.recorte !== undefined) m.alphaTest = o.recorte;
   if (o.emissivo) {
     m.emissive.set('#ffffff');
     m.emissiveMap = o.emissivo;
@@ -55,6 +59,8 @@ export function materialAnime(o: {
   const borda = new Color(o.borda);
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uBorda = { value: borda };
+    // no traço a folha recortada lê do mapa só o alfa: a cor continua o cinza da luz pura
+    if (soAlfa) shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= texture2D( map, vMapUv ).a;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uBorda;')
       .replace(
@@ -68,7 +74,7 @@ export function materialAnime(o: {
         #include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'anime-borda';
+  m.customProgramCacheKey = () => (soAlfa ? 'anime-borda-recorte' : 'anime-borda');
   return m;
 }
 
