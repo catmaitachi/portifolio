@@ -158,7 +158,7 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
 
         // o céu, ou um transparente na frente dele: já vem em preto e branco do domo, só tira a cor
         if (texture2D(tProf, vUv).x >= 0.99999) {
-          gl_FragColor = vec4(mix(vec3(l), cena.rgb, step(0.5, m)) + vaza, 1.0);
+          gl_FragColor = vec4(mix(vec3(l), cena.rgb, smoothstep(0.2, 0.8, m)) + vaza, 1.0);
           return;
         }
 
@@ -176,8 +176,18 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         // forças contínuas, e não liga/desliga: no parallax o valor anda devagar, e a linha não pisca.
         // A silhueta (objeto contra o que está atrás) tem curvatura da ordem de 0,5; um vinco, de 0,02.
         float silhueta = smoothstep(0.08, 0.2, curva);
-        // o desenho é o contorno; o interno (vincos, portas, janelas) entra fraco
-        float vinco = smoothstep(0.015, 0.05, curva) * 0.3;
+        // o interno (vincos, portas, rodas, a bomba) é linha fina: a mesma curvatura a 1 px, e não a
+        // uLinha. Forte perto (o carro, a bomba, os pneus), e some com a distância, onde viraria ruído
+        vec2 ex = vec2(uTexel.x, 0.0);
+        vec2 ey = vec2(0.0, uTexel.y);
+        float fl = dist(vUv - ex), fr = dist(vUv + ex), fd = dist(vUv - ey), fu = dist(vUv + ey);
+        float curvaFina = max(abs(1.0 / fl + 1.0 / fr - 2.0 * iz), abs(1.0 / fd + 1.0 / fu - 2.0 * iz)) * z;
+        float perto = 1.0 - smoothstep(16.0, 32.0, z);
+        float vinco = smoothstep(0.004, 0.02, curvaFina) * mix(0.15, 0.6, perto);
+        // a pintura de perto (o visor e as faixas da bomba): a mesma linha fina, pela claridade
+        float gx = clara(textureLod(tCena, vUv + ex, 0.0).rgb) - clara(textureLod(tCena, vUv - ex, 0.0).rgb);
+        float gy = clara(textureLod(tCena, vUv + ey, 0.0).rgb) - clara(textureLod(tCena, vUv - ey, 0.0).rgb);
+        vinco = max(vinco, smoothstep(0.06, 0.16, length(vec2(gx, gy))) * 0.6 * perto);
         float traco = max(silhueta, vinco) * (1.0 - fundo);
         // o branco puro da cena (a pintura da pista) continua cheio: é traço, e não luz
         traco = max(traco, smoothstep(0.96, 0.99, l));
@@ -192,7 +202,8 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         }
 
         vec3 bw = vec3(max(traco, hachura));
-        gl_FragColor = vec4(mix(bw, cena.rgb, step(0.5, m)) + vaza, 1.0);
+        // rampa, e não corte: com corte o miolo de um brilho virava um disco duro
+        gl_FragColor = vec4(mix(bw, cena.rgb, smoothstep(0.2, 0.8, m)) + vaza, 1.0);
       }`,
   });
 

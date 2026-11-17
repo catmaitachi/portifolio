@@ -220,7 +220,10 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
   rasante do sol; as montanhas são preto; as vidraças do posto são luz (hachura), e só o tubo é cor.
 - **O passe** (`traco.ts`, esqueleto do retrô): o halo lê `cor × (1 − alfa)` contínuo (é por ele que o
   translúcido chega à tela); o final faz o traço pela **curvatura de 1/z** (zero em plano): a
-  silhueta (curvatura ≥ 0,2) sai branca cheia, e o vinco interno (0,015 a 0,05) a 30%. A hachura são
+  silhueta (curvatura ≥ 0,2) sai branca cheia. O detalhe interno é **linha fina** (a curvatura medida a
+  1 pixel, e a claridade da pintura), forte perto (até 16 m: o carro, a bomba, os pneus) e sumindo até
+  32 m. O esmalte do posto (as bombas) guarda a cor por vértice só como diferença de claridade: é ela
+  que desenha o visor e as faixas. A hachura são
   duas famílias a 45° e −45° a cada 10 px, a 55%, presa ao meio do carro na tela. As nuvens são linhas
   finas a meia força.
 - **O Lucas recusou o excesso de linha** (17/11/2026): a primeira versão tinha aresta de claridade,
@@ -232,8 +235,13 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
   `CustomBlending`, e todo transparente que não é exceção tem de preservar o alfa (`Zero, One`), senão
   o facho apaga o farol; e o `#define OPAQUE` força alfa 1, então a exceção opaca grava 0 **depois** do
   `opaque_fragment`.
+- **No traço o carro não treme**: os 2 mm do motor faziam as linhas finas da lataria vibrarem.
+- A exceção entra por rampa (`smoothstep(0,2, 0,8)` da máscara), e não por corte: com corte o miolo do
+  clarão do farol virava um disco duro, que lia como marcador de depuração.
+- **A assinatura** (`<luuspz-signature>`, de `/signature/signature.js`) fica no meio do céu, em HTML por
+  cima do canvas (`banner/index.html`), nas duas cenas.
 - **Medido em 17/11/2026** (painel do app, 1440×900): 45 calls, 60 fps; a claridade média
-  (`__banner.luz()`) é 0,033 no crepúsculo e 0,022 na noite (meta do spec: 0,03).
+  (`__banner.luz()`) é 0,049 no crepúsculo, com as linhas de detalhe (0,033 sem elas; meta do spec: 0,03).
 - As estrelas e as cadentes no traço mandam a cor **pré-multiplicada** (`blendSrc = One`): dividir pelo
   alfa estourava o RGBA8, e o halo sumia.
 - **Não conferido em movimento de verdade:** o pisca e o escorregar da hachura no parallax (o painel do

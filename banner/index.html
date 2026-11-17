@@ -21,6 +21,8 @@
   /* entra só quando tudo carregou, compilou e um quadro inteiro já foi desenhado */
   #cena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.8s ease-out; }
   @media (prefers-reduced-motion: reduce) { #cena { transition: none; } }
+  /* a assinatura, no meio do céu: o desenho é a cena, e o nome assina o quadro */
+  #assinatura { position: fixed; top: 15svh; left: 50%; translate: -50% 0; font-size: clamp(2.6rem, 6vw, 5.5rem); }
   /* créditos CC-BY: discretos, mas legíveis */
   #creditos { position: fixed; right: 12px; bottom: 8px; left: 12px; font: 11px/1.4 var(--fonte); color: var(--credito); text-align: right; }
   #creditos a { color: inherit; }
@@ -29,7 +31,9 @@
 </head>
 <body>
   <canvas id="cena" role="img" aria-label="Um carro parado no acostamento de uma estrada no deserto, ao crepúsculo, com um posto de gasolina aceso ao fundo"></canvas>
+  <luuspz-signature id="assinatura"></luuspz-signature>
   <footer id="creditos"></footer>
+  <script src="/signature/signature.js" defer></script>
   <script type="module" src="/src/banner/pagina.ts"></script>
 </body>
 </html>

@@ -147,8 +147,9 @@ export function Carro(url: string): Componente {
       for (const lado of ['e', 'd']) {
         const farol = ancora(`farol_${lado}`);
         if (farol) {
-          // no traço o clarão é o destaque da frente: mais forte, para o miolo passar do limiar da máscara
-          const luz = brilho({ cor: FAROL, tamanho: arte ? 0.8 : 0.5, forca: Math.min(hora.farois * (arte ? 1.2 : 0.45), 1) });
+          // no traço o clarão é o destaque da frente: mais forte que no realista, mas pequeno (grande e
+          // cheio, ele lia como uma bola de depuração)
+          const luz = brilho({ cor: FAROL, tamanho: arte ? 0.55 : 0.5, forca: Math.min(hora.farois * (arte ? 0.9 : 0.45), 1) });
           const feixe = facho({ cor: FAROL, comprimento: 12, abertura: 0.34 });
           (feixe.material as ShaderMaterial).uniforms.uForca.value = hora.farois * 0.05;
           // um pouco para baixo: o facho morre no chão, e não no horizonte
@@ -282,7 +283,8 @@ export function Carro(url: string): Componente {
     atualizar(t) {
       if (reduzido) return;
       tempo.value = t;
-      grupo.position.y = baseY + Math.sin(t * TREMOR_HZ * Math.PI * 2) * TREMOR;
+      // no traço o carro fica parado: 2 mm de tremor fazem as linhas finas da lataria vibrarem
+      if (!arte) grupo.position.y = baseY + Math.sin(t * TREMOR_HZ * Math.PI * 2) * TREMOR;
     },
 
     redimensionar(_largura, altura) {

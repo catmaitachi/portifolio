@@ -457,8 +457,9 @@ export function Cenario(urlPosto: string): Componente {
         }
       };
       aceso.customProgramCacheKey = () => (arte ? 'anime-aceso-arte' : 'anime-aceso');
-      // no traço a cor por vértice do posto sai (luz pura); o aceso a mantém, é ela que diz a cor da luz
-      for (const m of arte ? [aceso] : [fosco, esmalte, aceso]) m.vertexColors = true;
+      // no traço a cor por vértice do concreto sai (luz pura). O esmalte (as bombas) a mantém: a cor nunca
+      // chega à tela, mas a diferença de claridade desenha o visor e as faixas. O aceso diz a cor da luz
+      for (const m of arte ? [esmalte, aceso] : [fosco, esmalte, aceso]) m.vertexColors = true;
       descartaveis.push(fosco, esmalte, aceso);
       gltf.scene.traverse((o) => {
         const m = o as Mesh;
