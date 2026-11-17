@@ -26,6 +26,7 @@ import {
 import type { Arte } from './arte';
 import { PALCO } from './camera';
 import type { Ajustes } from './regua';
+import { CAMADA_SOBRE } from './tipos';
 
 export interface Traco {
   desenhar(cena: Scene, camera: PerspectiveCamera): void;
@@ -239,6 +240,12 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       u.uAncora.value.set((ancora.x * 0.5 + 0.5) * tamanho.x, (ancora.y * 0.5 + 0.5) * tamanho.y);
       passe(passeHalo, halo);
       passe(passeFinal, null);
+      // a camada por cima (a fumaça): na tela, somada ao filtro pronto
+      camera.layers.set(CAMADA_SOBRE);
+      renderer.autoClear = false;
+      renderer.render(cena, camera);
+      renderer.autoClear = true;
+      camera.layers.set(0);
     },
 
     redimensionar() {

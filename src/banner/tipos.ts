@@ -4,6 +4,12 @@ import type { Arte } from './arte';
 import type { Hora } from './hora';
 import type { Ajustes } from './regua';
 
+/**
+ * No filtro de traço, o que vai nesta camada é desenhado depois do filtro, somado à imagem final
+ * (a fumaça): não passa pela máscara nem vira linha.
+ */
+export const CAMADA_SOBRE = 1;
+
 /** o crédito de um modelo, como o pipeline grava em `asset.extras.credito` */
 export interface Credito {
   titulo: string;

@@ -219,8 +219,15 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
   desenho no papel contra o deserto preto. Pneu e chassi (`escuro`) não invertem: o de baixo fica
   preto. A exceção só começa acima da faixa do carro (`smoothstep(0,6, 0,9)` de `1 − alfa`), e o halo
   também, senão o carro vazaria como luz.
-- **O azul é o da assinatura** (`#2454FF`): os frisos no traço, acesos (emissivo 1,2), e o halo azul
-  vaza até 5× mais que as outras luzes. Mais emissivo estoura o friso para um azul quase branco.
+- **O azul é o da assinatura** (`#2454FF`): no traço os frisos são azul **sólido** (`MeshBasicMaterial`,
+  sem luz), e o LED do farol (atlas `neon`) acende em azul sobre preto. O halo azul vaza até 5× mais
+  que as outras luzes. Emissivo alto estourava o friso para um azul quase branco.
+- **No traço o vidro deixa ver o que está atrás** (`depthWrite: false`, `renderOrder: −1`): a lente
+  cobria o LED do farol. Pelas janelas aparece de leve o interior.
+- **A fumaça do escapamento vai por cima do filtro** (`CAMADA_SOBRE`, em `tipos.ts`): branca, somada à
+  imagem final, depois da composição (1 call). Como exceção ela mostrava o chão laranja por baixo, ou
+  apagava as linhas atrás. O `sopro` descarta o que fica fora do disco. A luz vermelha das lanternas
+  no chão (`rubro`) só existe no realista.
   **Saíram**: a mancha azul sob o carro (marcada inteira como exceção, mostrava o chão cru num
   retângulo; proporcional, caía na faixa de 0,5 e virava branco) e o clarão (`brilho`) do farol, que
   no traço lia como uma bola de luz solta.

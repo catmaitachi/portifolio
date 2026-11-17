@@ -176,6 +176,8 @@ export function sopro(o: {
         varying float vVida;
         void main() {
           float disco = 1.0 - smoothstep(0.0, 0.5, length(gl_PointCoord - 0.5));
+          // fora do disco não desenha: no traço o ponto inteiro marcaria a máscara
+          if (disco * sin(vVida * 3.14159) < 0.05) discard;
           gl_FragColor = vec4(uCor, disco * sin(vVida * 3.14159) * uForca);
           #include <colorspace_fragment>
         }`,
