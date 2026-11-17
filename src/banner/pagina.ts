@@ -1,4 +1,5 @@
 /** A página `/banner/`: põe o gradiente de fundo e sobe a cena por cima dele. */
+import { escolherArte } from './arte';
 import { CARROS } from './carros';
 import { escolherCarro } from './catalogo';
 import { escolherHora, gradienteCss } from './hora';
@@ -7,7 +8,10 @@ import type { Credito } from './tipos';
 
 const consulta = new URLSearchParams(location.search);
 const hora = escolherHora(consulta.get('hora'));
-document.body.style.backgroundImage = gradienteCss(hora);
+const arte = escolherArte(consulta.get('arte'));
+// no filtro de traço o fundo é o preto do site, desde o começo e também se a cena falhar
+if (arte === 'nenhum') document.body.style.backgroundImage = gradienteCss(hora);
+else document.body.style.background = '#000';
 
 const canvas = document.getElementById('cena') as HTMLCanvasElement;
 const rodape = document.getElementById('creditos') as HTMLElement;
@@ -36,6 +40,7 @@ Promise.all([import('./index'), import('./ceu'), import('./cenario'), import('./
         reduzido: matchMedia('(prefers-reduced-motion: reduce)').matches,
         debug: consulta.has('debug'),
         hora,
+        arte,
         aoCreditar: creditar,
       },
     ),

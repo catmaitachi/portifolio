@@ -1,5 +1,6 @@
 /** O contrato entre o motor e os componentes. Nenhum componente importa outro. */
 import type { Scene, WebGLRenderer } from 'three';
+import type { Arte } from './arte';
 import type { Hora } from './hora';
 import type { Ajustes } from './regua';
 
@@ -14,6 +15,8 @@ export interface Credito {
 export interface Contexto {
   renderer: WebGLRenderer;
   hora: Hora;
+  /** a variante do filtro de traço; `nenhum` é a cena realista */
+  arte: Arte;
   /** os ajustes do nível corrente no momento do `montar`; depois chegam por `aplicarNivel` */
   ajustes: Ajustes;
   reduzido: boolean;

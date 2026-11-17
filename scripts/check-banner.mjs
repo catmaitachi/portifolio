@@ -108,6 +108,11 @@ await secao('regua', async (teste) => {
   }
   const BOM = 1000 / 60;
 
+  teste('o nível baixo tira a hachura do filtro de traço; os outros a mantêm', () => {
+    assert.equal(NIVEIS.baixo.hachura, false);
+    assert.ok(NIVEIS.medio.hachura && NIVEIS.alto.hachura);
+  });
+
   teste('começa no salvo, ou em medio', () => {
     assert.equal(iniciarRegua(null, 0).nivel, 'medio');
     assert.equal(iniciarRegua('alto', 0).nivel, 'alto');
@@ -179,6 +184,19 @@ await secao('regua', async (teste) => {
   teste('limites: baixo não desce e alto não sobe', () => {
     assert.equal(rodar(iniciarRegua('baixo', 0), 0, 9, 80).nivel, 'baixo');
     assert.equal(rodar(iniciarRegua('alto', 0), 0, 200, BOM).nivel, 'alto');
+  });
+});
+
+await secao('arte', async (teste) => {
+  const { escolherArte } = await carregar('src/banner/arte.ts');
+
+  teste('cada nome conhecido volta ele mesmo', () => {
+    for (const a of ['luz', 'sombra', 'traco', 'nenhum']) assert.equal(escolherArte(a), a);
+  });
+
+  teste('vazio ou desconhecido cai em luz', () => {
+    assert.equal(escolherArte(null), 'luz');
+    assert.equal(escolherArte('xyz'), 'luz');
   });
 });
 

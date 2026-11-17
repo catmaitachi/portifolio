@@ -19,6 +19,7 @@ import {
   WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
+import type { Arte } from './arte';
 import { enquadrar } from './camera';
 import { CREPUSCULO, type Hora } from './hora';
 import { NIVEIS, iniciarRegua, julgarJanela, type Nivel } from './regua';
@@ -29,6 +30,8 @@ export interface OpcoesBanner {
   debug?: boolean;
   /** a hora da cena; sem ela, o crepúsculo */
   hora?: Hora;
+  /** a variante do filtro de traço; sem ela, a cena realista (`nenhum`) */
+  arte?: Arte;
   /** chamado uma vez por modelo carregado, com o crédito dele */
   aoCreditar?(credito: Credito): void;
 }
@@ -173,6 +176,7 @@ export async function criarBanner(
   const ctx: Contexto = {
     renderer,
     hora,
+    arte: opcoes.arte ?? 'nenhum',
     ajustes: NIVEIS[salvo ?? 'medio'],
     reduzido,
     debug,
