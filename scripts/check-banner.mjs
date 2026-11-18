@@ -327,6 +327,16 @@ await secao('deserto', async (teste) => {
     assert.ok(PECAS['pedra-media'].inclina > PECAS['planta-cholla'].inclina);
   });
 
+  teste('cada cacto tem a sua proporção: alturas e larguras sorteadas à parte; o resto não deforma', () => {
+    for (const id of ['cacto-barril', 'cacto-longe']) {
+      const p = espalhar(id, acaso());
+      const razoes = p.map(({ proporcao: [x, y] }) => y / x);
+      assert.ok(Math.max(...razoes) / Math.min(...razoes) > 1.2, `${id}: proporções iguais`);
+      for (const { proporcao } of p) assert.ok(proporcao.every((v) => v >= 0.6 && v <= 1.5), `${id}: ${proporcao}`);
+    }
+    for (const { proporcao } of espalhar('pedra-media', acaso())) assert.deepEqual(proporcao, [1, 1, 1]);
+  });
+
   teste('as faixas de tamanho são largas: a maior cópia pode ter o dobro da menor (o crânio é único)', () => {
     for (const id of ids.filter((i) => i !== 'cranio')) {
       const [a, b] = PECAS[id].escala;

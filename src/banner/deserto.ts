@@ -33,6 +33,11 @@ export interface RegraPeca {
   encarar?: boolean;
   /** a inclinação máxima de cada cópia, em radianos, em torno de X e de Z: as pedras deitam, as plantas pendem */
   inclina: number;
+  /**
+   * a deformação máxima: largura, altura e profundidade sorteadas à parte, entre 1 − d e 1 + d. É como
+   * o diorama de origem varia o mesmo cacto (mais alto e fino, mais baixo e grosso), sem triângulo a mais
+   */
+  deforma?: number;
 }
 
 /** até onde vão os modelos; as moitas de código ficam além */
@@ -56,8 +61,8 @@ export const PECAS: Record<IdPeca, RegraPeca> = {
   'pedra-media': { copias: 4, perto: 5, longe: 30, triangulos: 600, escala: [0.4, 1.8], inclina: 0.45 },
   'pedra-longe': { copias: 9, perto: 26, longe: 80, triangulos: 260, escala: [0.5, 2.6], inclina: 0.45 },
   // o cacto da frente: à esquerda do carro, à vista, com os braços para a câmera
-  'cacto-barril': { copias: 2, perto: 12, longe: 22, lado: [Math.PI + 0.45, Math.PI + 0.9], triangulos: 1200, escala: [0.75, 1.3], encarar: true, inclina: 0.05 },
-  'cacto-longe': { copias: 6, perto: 30, longe: 90, triangulos: 300, escala: [0.5, 1.5], encarar: true, inclina: 0.06 },
+  'cacto-barril': { copias: 2, perto: 12, longe: 22, lado: [Math.PI + 0.45, Math.PI + 0.9], triangulos: 1200, escala: [0.75, 1.3], encarar: true, inclina: 0.05, deforma: 0.35 },
+  'cacto-longe': { copias: 6, perto: 30, longe: 90, triangulos: 300, escala: [0.5, 1.5], encarar: true, inclina: 0.06, deforma: 0.35 },
   // no acostamento do lado do carro, à frente dele: à vista, e fora da silhueta dele na tela
   cranio: { copias: 1, perto: 5, longe: 7, lado: [Math.PI + 0.08, Math.PI + 0.3], triangulos: 2500, escala: [1, 1], inclina: 0.15 },
 };
@@ -75,7 +80,7 @@ const BEIRA = PALCO.estrada.longe - 2.4;
 export function espalhar(
   id: IdPeca,
   acaso: () => number,
-): { x: number; z: number; escala: number; giro: number; inclina: [number, number] }[] {
+): { x: number; z: number; escala: number; giro: number; inclina: [number, number]; proporcao: [number, number, number] }[] {
   const r = PECAS[id];
   // a câmera tem 25° de abertura e olha por cima do carro para −Z: fora deste leque a peça não aparece
   const [a0, a1] = r.lado ?? [Math.PI + 0.55, 2 * Math.PI - 0.85];
@@ -93,8 +98,10 @@ export function espalhar(
     // os braços do cacto ainda se abrem para ela)
     const giro = r.encarar ? Math.atan2(PAISAGEM.posicao[0] - x, PAISAGEM.posicao[2] - z) + (aleatorio / Math.PI - 1) * 0.45 : aleatorio;
     const inclina: [number, number] = [(acaso() * 2 - 1) * r.inclina, (acaso() * 2 - 1) * r.inclina];
+    const d = r.deforma ?? 0;
+    const proporcao: [number, number, number] = d ? [1 + (acaso() * 2 - 1) * d, 1 + (acaso() * 2 - 1) * d, 1 + (acaso() * 2 - 1) * d] : [1, 1, 1];
     if (z >= BEIRA || noPatio(x, z) || Math.hypot(x - cx, z - cz) <= 3.5) continue;
-    saida.push({ x, z, escala, giro, inclina });
+    saida.push({ x, z, escala, giro, inclina, proporcao });
   }
   return saida;
 }

@@ -289,7 +289,9 @@ feitos em código, deram lugar a sete peças de três pacotes do Sketchfab, uma 
 - **Variação** (18/11/2026, pedido do Lucas): cada cópia sorteia tamanho numa faixa larga (a maior
   pode ter o dobro da menor, com teste) e inclinação própria em X e Z (`inclina`: as pedras deitam até
   0,45 rad, as plantas pendem até 0,15, os cactos quase nada). O cacto que encara a câmera desvia até
-  0,45 rad, e os braços continuam abertos para ela. As moitas de longe vão de 0,15 a 1 m.
+  0,45 rad, e os braços continuam abertos para ela. As moitas de longe vão de 0,15 a 1 m. **Cada cacto
+  tem a sua proporção** (`deforma`: largura, altura e profundidade sorteadas à parte, ±35%), como o
+  diorama de origem varia o mesmo cacto três vezes: mais alto e fino, mais baixo e grosso.
 - **O fundo é leve**: `pedra-longe` (250 triângulos) e `cacto-longe` (270), e as moitas de código sem
   subdivisão (40 triângulos cada).
 - **Medido em 18/11/2026** (1440×900, `?debug`): realista 51 calls (47 de produção) e 249 mil

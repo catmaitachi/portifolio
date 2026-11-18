@@ -391,9 +391,9 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
         origem.dispose();
         const posicoes = espalhar(id, semeado(17 + k * 101));
         const copias = new InstancedMesh(malha.geometry, material, posicoes.length);
-        posicoes.forEach(({ x, z, escala, giro, inclina }, i) => {
+        posicoes.forEach(({ x, z, escala, giro, inclina, proporcao: [px, py, pz] }, i) => {
           molde.position.set(x, 0, z);
-          molde.scale.setScalar(escala);
+          molde.scale.set(escala * px, escala * py, escala * pz);
           // o giro primeiro, a inclinação depois (no eixo da própria peça): cada cópia pende para um lado
           molde.rotation.set(inclina[0], giro, inclina[1], 'YXZ');
           molde.updateMatrix();
