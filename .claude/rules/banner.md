@@ -286,8 +286,14 @@ feitos em código, deram lugar a sete peças de três pacotes do Sketchfab, uma 
 - O `remover` isola a peça pelos **outros** materiais e nós, nunca por um ancestral (ele leva o que
   pende do nó). O `comprimento` mede a profundidade: num cacto alto e fino, é o diâmetro.
 - **Créditos**: um por pacote; o `pagina.ts` ignora a linha repetida (mesma URL).
-- **Medido em 17/11/2026** (1440×900, `?debug`): realista 48 calls e 246 mil triângulos; traço 46 e
-  205 mil; 60 fps. Os sete `.glb` somam 835 kB.
+- **Variação** (18/11/2026, pedido do Lucas): cada cópia sorteia tamanho numa faixa larga (a maior
+  pode ter o dobro da menor, com teste) e inclinação própria em X e Z (`inclina`: as pedras deitam até
+  0,45 rad, as plantas pendem até 0,15, os cactos quase nada). O cacto que encara a câmera desvia até
+  0,45 rad, e os braços continuam abertos para ela. As moitas de longe vão de 0,15 a 1 m.
+- **O fundo é leve**: `pedra-longe` (250 triângulos) e `cacto-longe` (270), e as moitas de código sem
+  subdivisão (40 triângulos cada).
+- **Medido em 18/11/2026** (1440×900, `?debug`): realista 51 calls (47 de produção) e 249 mil
+  triângulos, **no limite**; traço 48 e 207 mil; 60 fps. Mais uma peça perto pede um corte no fundo.
 - **Em aberto:** o carro esconde boa parte das peças; o deserto de perto ainda é ralo.
 
 ### O filtro retrô, recusado

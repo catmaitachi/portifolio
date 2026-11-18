@@ -336,7 +336,7 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
       for (const g of bolas) g.dispose();
       // só ao longe (além de PERTO): de perto quem faz o deserto são os modelos. Lá elas são pontos:
       // o icosaedro sem subdivisão (20 faces por bola, e não 80) basta, e cabem muitas mais
-      const ARBUSTOS = 200;
+      const ARBUSTOS = 170;
       const arbustos = new InstancedMesh(moita, materialAnime({ rugosidade: 1, borda: hora.clarao.cor, arte }), ARBUSTOS);
       const molde = new Object3D();
       const verdes = ['#8f8f5e', '#7a865c', '#a39766', '#6b7a55'].map((t) => new Color(t));
@@ -344,7 +344,8 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
         // mais densos perto, ralos longe; nunca na pista nem no pátio do posto
         const z = longe - 2.4 - Math.pow(acaso(), 1.9) * 150;
         const x = (acaso() * 2 - 1) * (36 + -z * 0.95);
-        const largura = 0.25 + acaso() * 0.4;
+        // das moitas ralas às grandes: no fundo o tamanho é o que diferencia uma da outra
+        const largura = 0.15 + acaso() * acaso() * 0.85;
         const giro = acaso() * Math.PI * 2;
         const tom = verdes[Math.floor(acaso() * verdes.length)];
         if (noPatio(x, z) || Math.hypot(x, z) < PERTO) continue;
@@ -390,10 +391,11 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
         origem.dispose();
         const posicoes = espalhar(id, semeado(17 + k * 101));
         const copias = new InstancedMesh(malha.geometry, material, posicoes.length);
-        posicoes.forEach(({ x, z, escala, giro }, i) => {
+        posicoes.forEach(({ x, z, escala, giro, inclina }, i) => {
           molde.position.set(x, 0, z);
           molde.scale.setScalar(escala);
-          molde.rotation.set(0, giro, 0);
+          // o giro primeiro, a inclinação depois (no eixo da própria peça): cada cópia pende para um lado
+          molde.rotation.set(inclina[0], giro, inclina[1], 'YXZ');
           molde.updateMatrix();
           // a geometria vem quantizada (meshopt), com a escala no nó: a transformação do nó entra na cópia
           copias.setMatrixAt(i, molde.matrix.clone().multiply(malha!.matrixWorld));

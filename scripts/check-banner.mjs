@@ -307,12 +307,30 @@ await secao('deserto', async (teste) => {
     assert.equal(PECAS.cranio.copias, 1);
   });
 
-  teste('o cacto encara a câmera: o +Z dele aponta para ela, com no máximo 0,25 rad de desvio', () => {
+  teste('o cacto encara a câmera: o +Z dele aponta para ela, com no máximo 0,45 rad de desvio', () => {
     const { PAISAGEM } = { PAISAGEM: [6.5, 1.5, 14.5] };
     for (const { x, z, giro } of espalhar('cacto-barril', acaso())) {
       const alvo = Math.atan2(PAISAGEM[0] - x, PAISAGEM[2] - z);
       const desvio = Math.atan2(Math.sin(giro - alvo), Math.cos(giro - alvo));
-      assert.ok(Math.abs(desvio) <= 0.25 + 1e-9, `desvio ${desvio.toFixed(2)}`);
+      assert.ok(Math.abs(desvio) <= 0.45 + 1e-9, `desvio ${desvio.toFixed(2)}`);
+    }
+  });
+
+  teste('cada cópia tem a sua inclinação, dentro do máximo da peça; as pedras deitam mais que as plantas', () => {
+    for (const id of ids) {
+      const p = espalhar(id, acaso());
+      for (const { inclina } of p) {
+        assert.ok(inclina.every((a) => Math.abs(a) <= PECAS[id].inclina + 1e-9), `${id} inclinada demais`);
+      }
+      if (p.length > 2 && PECAS[id].inclina > 0) assert.ok(new Set(p.map((c) => c.inclina[0].toFixed(3))).size > 1, `${id} sem variação`);
+    }
+    assert.ok(PECAS['pedra-media'].inclina > PECAS['planta-cholla'].inclina);
+  });
+
+  teste('as faixas de tamanho são largas: a maior cópia pode ter o dobro da menor (o crânio é único)', () => {
+    for (const id of ids.filter((i) => i !== 'cranio')) {
+      const [a, b] = PECAS[id].escala;
+      assert.ok(b / a >= 1.7, `${id}: ${a} a ${b}`);
     }
   });
 
