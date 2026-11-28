@@ -5,6 +5,7 @@ import { useT } from '~/i18n/useLanguage';
 import comum from '../section.module.css';
 import type { SectionProps } from '../types';
 import styles from './AboutSection.module.css';
+import { Ocupacao } from './ocupacao/Ocupacao';
 import { PortraitCard } from './PortraitCard';
 
 /**
@@ -46,11 +47,12 @@ const SEGMENTOS = 8;
  *
  * **À esquerda, presa enquanto o resto rola**, a ficha: o retrato com cantos de
  * mira e, embaixo dele, os campos, rótulo em versalete sobre o valor. Os campos
- * saem de onde o dado já mora (o nome e a ocupação do `hero`, os fatos de
+ * saem de onde o dado já mora (o nome completo de `sobre`, os fatos de
  * `sobre.dados`), e o que ainda não existe aparece como reservado: é um campo que
  * ninguém preencheu, e não pode ser inventado.
  *
- * **À direita, o relatório**: o nome em título e as seções numeradas, com o
+ * **À direita, o relatório**: o nome em título, a ocupação em quatro áreas
+ * ligadas por um fio (`Ocupacao`) e as seções numeradas, com o
  * número grande e apagado. Os textos (Perfil, Trabalho, Valores e missão) e a
  * formação, em lista, com o trilho ao lado desenhado como a curva da
  * Trajetória, só que em pé (ver `Onda`). Cada seção de texto decifra os próprios parágrafos quando o dossiê
@@ -67,7 +69,6 @@ export function AboutSection({ ativo, indice }: SectionProps) {
 
   const campos: { key: string; rotulo: string; valor: string | null }[] = [
     { key: 'nome', rotulo: sobre.rotulos.nome, valor: sobre.nomeCompleto },
-    { key: 'ocupacao', rotulo: sobre.rotulos.ocupacao, valor: hero.legenda },
     ...sobre.dados.map((d) => ({ key: d.key, rotulo: d.rotulo, valor: d.valor })),
   ];
 
@@ -95,6 +96,8 @@ export function AboutSection({ ativo, indice }: SectionProps) {
             </p>
             <h2 className={styles.nome}>{hero.nome}</h2>
           </header>
+
+          <Ocupacao />
 
           {sobre.secoes.map((s, i) => (
             <SecaoTexto key={s.key} secao={s} numero={numero(i)} ativo={ativo} reservado={sobre.reservado} />

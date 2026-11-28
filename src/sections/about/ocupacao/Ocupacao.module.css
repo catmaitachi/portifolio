@@ -1,0 +1,290 @@
+/**
+ * A Esteira: as quatro áreas numa linha, ligadas por um fio de 1px que acende do
+ * começo até a área aberta. No desktop o fio é uma linha só, sob os ícones, com
+ * um ponto que corre de ponta a ponta enquanto nenhuma está aberta. No celular os
+ * cards empilham e cada um leva o trecho de fio até o próximo, em pé à esquerda:
+ * um card aberto muda de altura, e um fio único sairia do lugar.
+ */
+.esteira {
+  --gap: 16px;
+  --icone: 112px;
+  --pad: 22px;
+  --no: 9px;
+  --no-gap: 15px;
+
+  position: relative;
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── o fio do desktop ─────────────────────────────────────────────── */
+.fio {
+  position: absolute;
+  top: calc(var(--pad) + var(--icone) + var(--no-gap) + var(--no) / 2);
+  /* do centro da primeira coluna ao centro da última */
+  left: calc((100% - 3 * var(--gap)) / 8);
+  right: calc((100% - 3 * var(--gap)) / 8);
+  height: 1px;
+  background: var(--linha);
+  pointer-events: none;
+}
+
+.fio::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--linha-cheia);
+  transform-origin: left;
+  transform: scaleX(var(--ate, 0));
+  transition: transform 0.7s var(--ease-saida);
+}
+
+.corre {
+  position: absolute;
+  top: -1.5px;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--tx-titulo);
+  opacity: 0;
+  animation: corre 7s var(--ease-saida) infinite;
+}
+
+/* com uma área aberta, o fio aceso já conta a história */
+.esteira[data-algum] .corre {
+  display: none;
+}
+
+@keyframes corre {
+  0% { left: 0; opacity: 0; }
+  6% { opacity: 0.8; }
+  70% { left: calc(100% - 4px); opacity: 0.8; }
+  76%, 100% { left: calc(100% - 4px); opacity: 0; }
+}
+
+/* ── o card ───────────────────────────────────────────────────────── */
+.card {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  transition:
+    border-color var(--dur-hover) var(--ease-saida),
+    background-color var(--dur-hover) var(--ease-saida);
+}
+
+@supports (corner-shape: bevel) {
+  .card {
+    corner-shape: bevel;
+    border-radius: 12px 2px;
+  }
+}
+
+.card[data-aberto] {
+  border-color: var(--linha);
+  background: var(--fundo-sutil);
+}
+
+.botao {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: var(--pad) 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  appearance: none;
+}
+
+.icone {
+  display: block;
+  width: var(--icone);
+  height: var(--icone);
+  --sw: 0.75;
+}
+
+.icone > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.no {
+  position: relative;
+  z-index: 1;
+  width: var(--no);
+  height: var(--no);
+  margin-top: var(--no-gap);
+  border: 1px solid var(--linha-forte);
+  background: #000;
+  rotate: 45deg;
+  transition:
+    background-color 0.4s var(--ease-saida),
+    border-color 0.4s var(--ease-saida);
+}
+
+.card[data-aceso] .no {
+  border-color: var(--tx-titulo);
+  background: var(--tx-titulo);
+}
+
+.num {
+  margin-top: 18px;
+  color: var(--tx-apagado);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.42em;
+}
+
+.titulo {
+  margin: 6px 0 18px;
+  color: var(--tx-forte);
+  font-size: var(--fs-controle);
+  line-height: 1.8;
+  letter-spacing: var(--ls-rotulo);
+  text-transform: uppercase;
+  text-wrap: balance;
+  transition: color var(--dur-hover) var(--ease-saida);
+}
+
+.card[data-aberto] .titulo {
+  color: var(--tx-titulo);
+}
+
+/* ── a descrição: a altura abre e o texto chega da profundidade ───── */
+.desc {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.55s var(--ease-saida);
+}
+
+.desc > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.texto {
+  margin: 0;
+  padding: 0 16px 18px;
+  color: var(--tx-corpo);
+  font-size: var(--fs-pequeno);
+  line-height: 1.75;
+  opacity: 0;
+  filter: blur(6px);
+  transform: scale(0.94);
+  transform-origin: 50% 0;
+  transition:
+    opacity 0.35s,
+    filter 0.5s var(--ease-entrada),
+    transform 0.6s var(--ease-entrada);
+}
+
+.reservado {
+  color: var(--tx-apagado);
+  text-align: center;
+  hyphens: manual;
+}
+
+.card[data-aberto] .desc {
+  grid-template-rows: 1fr;
+}
+
+.card[data-aberto] .texto {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition-delay: 0.08s;
+}
+
+/* ── celular e tablet em pé: os cards empilham, o fio fica em pé ──── */
+@media (width <= 640px), (orientation: portrait) and (width <= 1024px) {
+  .esteira {
+    --icone: 96px;
+    --pad: 8px;
+
+    padding-left: 18px;
+  }
+
+  .lista {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .fio {
+    display: none;
+  }
+
+  .botao {
+    grid-template-columns: var(--icone) auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 0 14px;
+    padding: var(--pad);
+    text-align: left;
+  }
+
+  .icone {
+    grid-row: span 2;
+  }
+
+  .num {
+    align-self: end;
+    margin: 0;
+  }
+
+  .titulo {
+    grid-column: 2 / 4;
+    align-self: start;
+    margin: 0;
+  }
+
+  /* o losango sai para a margem, sobre o fio, na altura do meio do ícone */
+  .no {
+    position: absolute;
+    top: calc(var(--pad) + var(--icone) / 2 - var(--no) / 2);
+    left: -19px;
+    margin: 0;
+  }
+
+  /* o trecho de fio que liga este card ao próximo, do losango dele ao seguinte */
+  .card:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--pad) + var(--icone) / 2);
+    bottom: calc(-1 * (4px + var(--pad) + var(--icone) / 2));
+    left: -15px;
+    width: 1px;
+    background: var(--linha);
+    transition: background-color 0.4s var(--ease-saida);
+  }
+
+  .card[data-fio-segue]::after {
+    background: var(--linha-cheia);
+  }
+
+  .texto {
+    padding-left: calc(var(--icone) + 22px);
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corre {
+    display: none;
+  }
+
+  .desc,
+  .texto,
+  .fio::before {
+    transition: none;
+  }
+}

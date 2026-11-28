@@ -61,6 +61,7 @@ export function format(template: string, vars: Record<string, string>): string {
 }
 
 export type {
+  AreaOcupacao,
   Canal,
   DadoPessoal,
   Dictionary,

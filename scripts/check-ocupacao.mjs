@@ -106,5 +106,25 @@ await secao('gerado', async (teste) => {
   });
 });
 
+await secao('estado', async (teste) => {
+  const { estadoCard, fioAte, ateParar } = await carregar('src/sections/about/ocupacao/estado.ts');
+  const e = (o) => ({ fixo: false, apontado: false, focoVisivel: false, temMouse: true, ...o });
+
+  teste('fixado abre', () => assert.equal(estadoCard(e({ fixo: true })), true));
+  teste('hover abre com mouse', () => assert.equal(estadoCard(e({ apontado: true })), true));
+  teste('hover emulado no toque não abre', () => assert.equal(estadoCard(e({ apontado: true, temMouse: false })), false));
+  teste('foco de teclado abre', () => assert.equal(estadoCard(e({ focoVisivel: true, temMouse: false })), true));
+  teste('nada aceso, fechado', () => assert.equal(estadoCard(e({})), false));
+  teste('parar: espera o fim do ciclo em curso', () => perto(ateParar(0.5, { inicio: 0, ciclo: 2.4 }), 1.9, 1e-9));
+  teste('parar: na virada do ciclo, para já', () => perto(ateParar(2.4, { inicio: 0, ciclo: 2.4 }), 0, 1e-9));
+  teste('parar: antes do início, termina o desenho', () => perto(ateParar(1, { inicio: 3.6, ciclo: 1.8 }), 2.6, 1e-9));
+  teste('parar: depois do início, conta pelos ciclos', () => perto(ateParar(4, { inicio: 3.6, ciclo: 1.8 }), 1.4, 1e-9));
+  teste('fio: maior aberto', () => {
+    assert.equal(fioAte([false, true, false, true]), 3);
+    assert.equal(fioAte([true, false, false, false]), 0);
+    assert.equal(fioAte([false, false]), -1);
+  });
+});
+
 console.log(falhas ? `\n${falhas} falha(s) em ${total} testes` : `\n${total} testes, todos ok`);
 process.exit(falhas ? 1 : 0);
