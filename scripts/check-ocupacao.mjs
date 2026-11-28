@@ -67,5 +67,44 @@ await secao('percurso', async (teste) => {
   });
 });
 
+await secao('gerado', async (teste) => {
+  const { NOITE, PLANTA, REQUISICAO, CLAWD } = await carregar('src/sections/about/ocupacao/gerado.ts');
+
+  teste('noite: 27 traços, em ordem e dentro do tempo', () => {
+    assert.equal(NOITE.tracos.length, 27);
+    NOITE.tracos.forEach((t, i) => {
+      assert.ok(t.dur > 0);
+      if (i) assert.ok(t.ini >= NOITE.tracos[i - 1].ini + NOITE.tracos[i - 1].dur - 1e-9);
+    });
+    const fim = NOITE.tracos.at(-1);
+    assert.ok(fim.ini + fim.dur <= 3.6 - 0.35 + 1e-6);
+  });
+  teste('noite: 11 estrelas, cada uma depois do seu anel', () => {
+    assert.equal(NOITE.estrelas.length, 11);
+    NOITE.estrelas.forEach((e, k) => {
+      const a = NOITE.tracos[6 + k];
+      assert.ok(Math.abs(e.ini - (a.ini + a.dur)) < 0.011, `${e.ini} vs ${a.ini + a.dur}`);
+    });
+  });
+  teste('noite: o lápis começa e termina no canto da moldura', () => {
+    assert.match(NOITE.lapis, /^@keyframes noiteLapis\{0%\{transform:translate\(62\.4px,7\.43px\)\}/);
+    // o último quadro-chave (perto de 90%: depois vem a espera) volta ao canto
+    assert.match(NOITE.lapis, /\{transform:translate\(62\.4px,7\.43px\)\}\}$/);
+  });
+  teste('noite: o caminho do lápis cabe em 24 kB', () => assert.ok(NOITE.lapis.length < 24000, `${NOITE.lapis.length} bytes`));
+  teste('planta: os dois pacotes chegam à base', () => {
+    for (const k of [PLANTA.pacoteA, PLANTA.pacoteB]) assert.match(k, /100%\{transform:translate\(32px,40px\)\}\}$/);
+  });
+  teste('requisição: invisível fora da faixa', () => {
+    assert.match(REQUISICAO.volta, /^@keyframes requisicaoVolta\{0%\{[^}]*opacity:0/);
+    assert.match(REQUISICAO.ida, /^@keyframes requisicaoIda\{/);
+  });
+  teste('clawd: 36 quadros e 3,65 s', () => {
+    assert.equal(CLAWD.quadros.length, 36);
+    assert.ok(Math.abs(CLAWD.total - 3.65) < 1e-6);
+    assert.equal((CLAWD.keyframes.match(/@keyframes clawd\d+/g) ?? []).length, 36);
+  });
+});
+
 console.log(falhas ? `\n${falhas} falha(s) em ${total} testes` : `\n${total} testes, todos ok`);
 process.exit(falhas ? 1 : 0);
