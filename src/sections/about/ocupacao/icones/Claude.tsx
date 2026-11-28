@@ -17,8 +17,8 @@ export function Claude({ vivo, className }: IconeProps) {
   return (
     <svg
       className={`${s.ic} ${s.claude} ${className ?? ''}`}
-      viewBox="6.17 5.2 51.65 51.65"
-      style={{ '--k': 0.81, '--total': `${CLAWD.total}s` } as CSSProperties}
+      viewBox="7.58 7.71 48.85 48.85"
+      style={{ '--k': 0.76, '--total': `${CLAWD.total}s` } as CSSProperties}
       data-vivo={vivo || undefined}
       aria-hidden="true"
     >

@@ -17,8 +17,8 @@ export function Requisicao({ vivo, className }: IconeProps) {
   return (
     <svg
       className={`${s.ic} ${className ?? ''}`}
-      viewBox="-3.62 -13.62 71.25 71.25"
-      style={{ '--k': 1.11 } as CSSProperties}
+      viewBox="-1.08 -9.09 66.17 66.17"
+      style={{ '--k': 1.03 } as CSSProperties}
       data-vivo={vivo || undefined}
       aria-hidden="true"
     >

@@ -26,8 +26,8 @@ export function Planta({ vivo, className }: IconeProps) {
   return (
     <svg
       className={`${s.ic} ${className ?? ''}`}
-      viewBox="-0.58 -6.18 65.15 65.15"
-      style={{ '--k': 1.02 } as CSSProperties}
+      viewBox="-4.53 -13.25 73.06 73.06"
+      style={{ '--k': 1.14 } as CSSProperties}
       data-vivo={vivo || undefined}
       aria-hidden="true"
     >
