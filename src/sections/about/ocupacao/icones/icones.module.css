@@ -1,0 +1,146 @@
+/**
+ * Os ícones da ocupação. Em repouso, cada um está completo e parado; com
+ * `data-vivo` no `<svg>`, anima. Os `@keyframes` que dependem de medir caminhos
+ * vêm prontos de `gerado.ts`, com nome global, e entram aqui pela variável
+ * `--anim` (o CSS Modules não renomeia o que passa por `var()`).
+ *
+ * O traço é `--sw` vezes `--k`: `--sw` é a espessura que quem usa o ícone pede, e
+ * `--k` compensa o zoom do viewBox de cada um, para os quatro terem o mesmo
+ * tamanho na tela e o mesmo traço.
+ */
+.ic {
+  display: block;
+  overflow: visible;
+  color: var(--tx-forte);
+}
+
+.ic * {
+  transform-box: view-box;
+}
+
+.t,
+.claude :global(.t) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(var(--sw, 0.8) * var(--k, 1));
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.f,
+.claude :global(.f) {
+  fill: currentColor;
+  stroke: none;
+}
+
+.apag,
+.claude :global(.apag) {
+  opacity: 0.32;
+}
+
+.sut {
+  opacity: 0.14;
+}
+
+/* o que tampa a grade por trás: o fundo da página */
+.tampa {
+  fill: #000;
+}
+
+.cota {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 400;
+  fill: currentColor;
+  paint-order: stroke;
+  stroke: #000;
+  stroke-width: 2px;
+}
+
+/* um traço que se redesenha: pathLength=1 e o deslocamento anda de 1 a 0 */
+.d {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+
+@keyframes desenha {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes surge {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes acende {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+/* ── Planta ─────────────────────────────────────────────────────── */
+[data-vivo] .mod { animation: desenha 0.7s var(--ease-saida) backwards; }
+[data-vivo] .con { animation: desenha 0.6s 0.5s var(--ease-saida) backwards; }
+[data-vivo] .linhaCota { animation: desenha 0.5s 0.9s var(--ease-saida) backwards; }
+[data-vivo] .cota { animation: surge 0.3s 1.2s var(--ease-saida) backwards; transform-origin: 32px 6px; }
+.pacote { opacity: 0; }
+[data-vivo] .pacote { animation: some 1.6s var(--atraso) linear infinite, var(--anim) 1.6s var(--atraso) linear infinite; }
+@keyframes some {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+[data-vivo] .ledPlanta { animation: acende 1.6s 1.9s steps(2, jump-none) infinite; }
+
+/* ── Requisição ─────────────────────────────────────────────────── */
+.ida { opacity: 0; }
+[data-vivo] .ida { animation: var(--anim) 2.4s linear infinite; }
+[data-vivo] .led { animation: pisca 2.4s steps(1) infinite; animation-delay: calc(var(--i) * 0.08s); }
+@keyframes pisca {
+  0%, 28% { opacity: 0.3; }
+  30%, 34%, 38%, 42% { opacity: 1; }
+  32%, 36%, 40% { opacity: 0.3; }
+  44%, 100% { opacity: 0.3; }
+}
+[data-vivo] .esq { animation: esq 2.4s steps(1) infinite; animation-delay: calc(var(--i) * 0.06s); }
+@keyframes esq {
+  0%, 72% { opacity: 0.2; }
+  74%, 100% { opacity: 1; }
+}
+
+/* ── Noite Estrelada: um lápis desenha o quadro ─────────────────── */
+.quadro .t { stroke-linecap: round; stroke-linejoin: round; }
+.forte { stroke-width: calc(var(--sw, 0.8) * var(--k, 1) * 1.4); }
+.fraco { opacity: 0.45; }
+/* folga de 5%: o navegador mede arcos um pouco mais longos que o pathLength, e a ponta caía no vão */
+.traco { stroke-dasharray: 1.05 1.05; stroke-dashoffset: 0; }
+.lapis { opacity: 0; }
+/* a ponta redonda de um traço ainda vazio vira um ponto: o traço só aparece quando começa */
+[data-vivo] .traco { animation: traco var(--dur) linear var(--ini) backwards; }
+@keyframes traco {
+  0% { stroke-dashoffset: 1.05; opacity: 0; }
+  0.1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+[data-vivo] .estrela {
+  animation:
+    surge 0.25s var(--ease-saida) var(--ini) backwards,
+    brilha 1.8s ease-in-out calc(var(--total) + var(--i) * 0.17s) infinite;
+}
+@keyframes brilha {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.7); opacity: 0.55; }
+}
+[data-vivo] .lapis { animation: var(--anim) var(--total) linear forwards, lapis var(--total) linear forwards; }
+@keyframes lapis {
+  0% { opacity: 0; }
+  3%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ── Claude: os 36 quadros do GIF, um aceso por vez ─────────────── */
+.quadroClaude { opacity: 0; }
+.quadroClaude:first-of-type { opacity: 1; }
+[data-vivo] .quadroClaude { animation: var(--anim) var(--total) step-end infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-vivo] * { animation: none !important; }
+}
