@@ -11,6 +11,8 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:qualidade": "node scripts/check-qualidade.mjs",
     "check:banner": "node scripts/check-banner.mjs",
+    "check:ocupacao": "node scripts/check-ocupacao.mjs",
+    "ocupacao:icones": "node scripts/ocupacao-icones.mjs",
     "banner:modelos": "node scripts/banner-modelos.mjs"
   },
   "dependencies": {
