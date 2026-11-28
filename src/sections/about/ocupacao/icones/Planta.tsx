@@ -8,7 +8,9 @@ export interface IconeProps {
   className?: string;
 }
 
-const GRADE = [8, 16, 24, 32, 40, 48, 56];
+/** a grade fica dentro do desenho: não passa da base dos módulos, que é a linha onde os ícones pisam */
+const COLUNAS = [8, 16, 24, 32, 40, 48, 56];
+const LINHAS = [8, 16, 24, 32, 40, 48];
 const MODULOS = [
   { x: 8, y: 10, atraso: '0s' },
   { x: 38, y: 10, atraso: '0.12s' },
@@ -24,15 +26,18 @@ export function Planta({ vivo, className }: IconeProps) {
   return (
     <svg
       className={`${s.ic} ${className ?? ''}`}
-      viewBox="-0.67 -6.19 65.33 65.33"
+      viewBox="-0.58 -6.18 65.15 65.15"
       style={{ '--k': 1.02 } as CSSProperties}
       data-vivo={vivo || undefined}
       aria-hidden="true"
     >
       <style>{PLANTA.pacoteA + PLANTA.pacoteB}</style>
       <g className={s.sut}>
-        {GRADE.map((v) => (
-          <path key={v} className={s.t} d={`M${v} 2V62M2 ${v}H62`} />
+        {COLUNAS.map((v) => (
+          <path key={`c${v}`} className={s.t} d={`M${v} 2V52`} />
+        ))}
+        {LINHAS.map((v) => (
+          <path key={`l${v}`} className={s.t} d={`M4 ${v}H60`} />
         ))}
       </g>
       {MODULOS.map(({ x, y, atraso }) => (

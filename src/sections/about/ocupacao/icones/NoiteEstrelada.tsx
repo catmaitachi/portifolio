@@ -19,8 +19,8 @@ export function NoiteEstrelada({ vivo, className }: IconeProps) {
   return (
     <svg
       className={`${s.ic} ${s.quadro} ${className ?? ''}`}
-      viewBox="-6.91 -6.91 77.82 77.82"
-      style={{ '--k': 1.22, '--total': `${NOITE.total}s` } as CSSProperties}
+      viewBox="-6.68 -12.51 77.35 77.35"
+      style={{ '--k': 1.21, '--total': `${NOITE.total}s` } as CSSProperties}
       data-vivo={vivo || undefined}
       aria-hidden="true"
     >
