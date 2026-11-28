@@ -59,6 +59,11 @@
   animation: corre 7s var(--ease-saida) infinite;
 }
 
+/* fora de cena nada anima, nem os ícones: o shorthand `animation` deles venceria a pausa de `.bloco` */
+.esteira[data-pausado] * {
+  animation-play-state: paused !important;
+}
+
 /* com uma área aberta, o fio aceso já conta a história */
 .esteira[data-algum] .corre {
   display: none;
@@ -205,8 +210,12 @@
   transition-delay: 0.08s;
 }
 
-/* ── celular e tablet em pé: os cards empilham, o fio fica em pé ──── */
-@media (width <= 640px), (orientation: portrait) and (width <= 1024px) {
+/*
+ * ── celular, tablet em pé e paisagem estreita: os cards empilham, o fio fica em pé ──
+ * Abaixo de ~1100px de largura a coluna do card fica menor que o ícone e o fio descola
+ * dos losangos; a faixa é a do celular mais essa.
+ */
+@media (width <= 640px), (orientation: portrait) and (width <= 1024px), (width <= 1100px) {
   .esteira {
     --icone: 96px;
     --pad: 8px;

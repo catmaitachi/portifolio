@@ -60,7 +60,8 @@ export function keyframes(nome, faixas, { n = 48, some = false, densidade = 0 } 
   const tr = (q) => `transform:translate(${f(q.x)}px,${f(q.y)}px)`;
   let k = '';
   const primeira = faixas[0], ultima = faixas.at(-1);
-  if (some && primeira[1] > 0) k += `0%{${tr(inicio(primeira[0]))};opacity:0}`;
+  // invisível e parado até a primeira fatia: só um 0% faria a opacidade subir aos poucos, com o ponto parado
+  if (some && primeira[1] > 0) k += `0%,${f(primeira[1] - 0.5)}%{${tr(inicio(primeira[0]))};opacity:0}`;
   for (const [d, de, ate] of faixas) {
     const m = amostras(d);
     amostrar(d, m).forEach((q, i) => {

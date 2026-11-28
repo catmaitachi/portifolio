@@ -83,12 +83,9 @@
 [data-vivo] .linhaCota { animation: desenha 0.5s 0.9s var(--ease-saida) backwards; }
 [data-vivo] .cota { animation: surge 0.3s 1.2s var(--ease-saida) backwards; transform-origin: 32px 6px; }
 .pacote { opacity: 0; }
-[data-vivo] .pacote { animation: some 1.6s var(--atraso) linear infinite, var(--anim) 1.6s var(--atraso) linear infinite; }
-@keyframes some {
-  0%, 80% { opacity: 1; }
-  100% { opacity: 0; }
-}
-[data-vivo] .ledPlanta { animation: acende 1.6s 1.9s steps(2, jump-none) infinite; }
+/* os pacotes se revezam num ciclo de 3,2s que começa depois da cota (1,5s): ver PLANTA em gerado.ts */
+[data-vivo] .pacote { animation: var(--anim) 3.2s 1.5s linear infinite; }
+[data-vivo] .ledPlanta { animation: acende 1.6s 1.5s steps(2, jump-none) infinite; }
 
 /* ── Requisição ─────────────────────────────────────────────────── */
 .ida { opacity: 0; }

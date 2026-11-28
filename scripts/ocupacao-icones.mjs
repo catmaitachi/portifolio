@@ -30,9 +30,11 @@ const NOITE = {
   lapis: keyframes('noiteLapis', tempo.faixas, { densidade: 1 }),   // ~1,6 px na tela entre amostras
 };
 
+// os dois pacotes se revezam num ciclo só (A na primeira metade, B na segunda), para o ícone poder
+// parar na virada do ciclo sem nenhum dos dois no meio do caminho
 const PLANTA = {
-  pacoteA: keyframes('plantaA', [['M17 22V31H32V40', 0, 100]]),
-  pacoteB: keyframes('plantaB', [['M47 22V31H32V40', 0, 100]]),
+  pacoteA: keyframes('plantaA', [['M17 22V31H32V40', 0, 50]], { some: true }),
+  pacoteB: keyframes('plantaB', [['M47 22V31H32V40', 50, 100]], { some: true }),
 };
 
 const REQUISICAO = {

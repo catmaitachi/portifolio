@@ -8,7 +8,8 @@ export type { IconeProps };
 /**
  * Engenheiro de IA: o mascote do Claude Code, os 36 quadros do GIF de
  * referência com os tempos originais, em contorno fino (`scripts/ocupacao/clawd.py`).
- * Em repouso fica o primeiro quadro.
+ * Em repouso fica o primeiro quadro. É desenho de pixel cheio, que pesa mais que
+ * traço: fica com a largura da Planta (74 px), e não com a área dos outros.
  *
  * Os quadros são marcação gerada pelo próprio projeto, e não entrada de
  * ninguém: por isso entram como HTML.
@@ -17,8 +18,8 @@ export function Claude({ vivo, className }: IconeProps) {
   return (
     <svg
       className={`${s.ic} ${s.claude} ${className ?? ''}`}
-      viewBox="7.58 7.71 48.85 48.85"
-      style={{ '--k': 0.76, '--total': `${CLAWD.total}s` } as CSSProperties}
+      viewBox="1.47 -3.2 61.06 61.06"
+      style={{ '--k': 0.95, '--total': `${CLAWD.total}s` } as CSSProperties}
       data-vivo={vivo || undefined}
       aria-hidden="true"
     >

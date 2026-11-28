@@ -58,8 +58,8 @@ export function Planta({ vivo, className }: IconeProps) {
       <text className={`${s.cota} ${s.apag}`} x={32} y={4} fontSize={3.2} textAnchor="middle">
         48
       </text>
-      <circle className={`${s.f} ${s.pacote}`} r={1.4} style={{ '--anim': 'plantaA', '--atraso': '1.2s' } as CSSProperties} />
-      <circle className={`${s.f} ${s.pacote}`} r={1.4} style={{ '--anim': 'plantaB', '--atraso': '2s' } as CSSProperties} />
+      <circle className={`${s.f} ${s.pacote}`} r={1.4} style={{ '--anim': 'plantaA' } as CSSProperties} />
+      <circle className={`${s.f} ${s.pacote}`} r={1.4} style={{ '--anim': 'plantaB' } as CSSProperties} />
       <rect className={`${s.f} ${s.ledPlanta}`} x={37} y={49} width={2} height={1.4} />
     </svg>
   );

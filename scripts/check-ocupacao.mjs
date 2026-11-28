@@ -92,11 +92,15 @@ await secao('gerado', async (teste) => {
     assert.match(NOITE.lapis, /\{transform:translate\(62\.4px,7\.43px\)\}\}$/);
   });
   teste('noite: o caminho do lápis cabe em 24 kB', () => assert.ok(NOITE.lapis.length < 24000, `${NOITE.lapis.length} bytes`));
-  teste('planta: os dois pacotes chegam à base', () => {
-    for (const k of [PLANTA.pacoteA, PLANTA.pacoteB]) assert.match(k, /100%\{transform:translate\(32px,40px\)\}\}$/);
+  teste('planta: os pacotes se revezam num ciclo, cada um invisível fora da sua metade', () => {
+    assert.match(PLANTA.pacoteA, /50%\{transform:translate\(32px,40px\);opacity:1\}/);
+    assert.match(PLANTA.pacoteA, /50\.5%,100%\{[^}]*opacity:0\}\}$/);
+    assert.match(PLANTA.pacoteB, /^@keyframes plantaB\{0%,49\.5%\{[^}]*opacity:0\}/);
+    assert.match(PLANTA.pacoteB, /100%\{transform:translate\(32px,40px\);opacity:1\}\}$/);
   });
   teste('requisição: invisível fora da faixa', () => {
-    assert.match(REQUISICAO.volta, /^@keyframes requisicaoVolta\{0%\{[^}]*opacity:0/);
+    // a volta fica invisível até a faixa dela começar (e não aparece aos poucos, parada, antes da hora)
+    assert.match(REQUISICAO.volta, /^@keyframes requisicaoVolta\{0%,44\.5%\{[^}]*opacity:0\}45%\{/);
     assert.match(REQUISICAO.ida, /^@keyframes requisicaoIda\{/);
   });
   teste('clawd: 36 quadros e 3,65 s', () => {

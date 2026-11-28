@@ -19,12 +19,12 @@ const ICONES: Record<AreaOcupacao['key'], ComponentType<IconeProps>> = {
 
 /**
  * O ritmo de cada ícone, para ele parar no fim do ciclo em curso, e não no meio:
- * a Planta se monta em 1,2s e os pacotes voltam a cada 1,6s; a Noite se desenha
+ * a Planta se monta em 1,5s e os pacotes se revezam a cada 3,2s; a Noite se desenha
  * em `NOITE.total` e as estrelas piscam a cada 1,8s; a Requisição e o Claude são
  * laços do começo ao fim.
  */
 const RITMOS: Record<AreaOcupacao['key'], Ritmo> = {
-  software: { inicio: 1.2, ciclo: 1.6 },
+  software: { inicio: 1.5, ciclo: 3.2 },
   design: { inicio: NOITE.total, ciclo: 1.8 },
   fullstack: { inicio: 0, ciclo: 2.4 },
   ia: { inicio: 0, ciclo: CLAWD.total },
@@ -44,8 +44,11 @@ const assinarMouse = (aviso: () => void) => {
  * A ocupação, no topo do relatório: as quatro áreas numa linha, ligadas por um
  * fio. Apontar, focar ou clicar uma área abre a descrição embaixo, anima o ícone
  * e acende o fio do começo até ela. É a frase "de ponta a ponta" desenhada.
+ *
+ * Fora de cena (`ativo` falso) tudo pausa: um card fixado deixaria os laços dos
+ * ícones rodando, e a pausa geral de `.bloco` perde para os `animation` deles.
  */
-export function Ocupacao() {
+export function Ocupacao({ ativo }: { ativo: boolean }) {
   const t = useT();
   const { ocupacao, reservado } = t.sobre;
   const temMouse = useSyncExternalStore(assinarMouse, () => matchMedia(COM_MOUSE).matches, () => true);
@@ -68,6 +71,7 @@ export function Ocupacao() {
     <div
       className={styles.esteira}
       data-algum={ate >= 0 || undefined}
+      data-pausado={!ativo || undefined}
       style={{ '--ate': Math.max(ate, 0) / Math.max(ocupacao.areas.length - 1, 1) } as CSSProperties}
     >
       <ol className={styles.lista} aria-label={ocupacao.titulo}>

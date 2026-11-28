@@ -97,7 +97,7 @@ export function AboutSection({ ativo, indice }: SectionProps) {
             <h2 className={styles.nome}>{hero.nome}</h2>
           </header>
 
-          <Ocupacao />
+          <Ocupacao ativo={ativo} />
 
           {sobre.secoes.map((s, i) => (
             <SecaoTexto key={s.key} secao={s} numero={numero(i)} ativo={ativo} reservado={sobre.reservado} />
