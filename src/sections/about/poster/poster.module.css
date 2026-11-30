@@ -16,7 +16,8 @@
 }
 
 /* fora de cena nada anima: o shorthand `animation` venceria a pausa de `.bloco` (ver a Esteira) */
-.poster:not([data-ativo]) * {
+.poster:not([data-ativo]) *,
+.poster:not([data-ativo]) *::before {
   animation-play-state: paused !important;
 }
 
@@ -308,6 +309,8 @@
   position: relative;
   display: grid;
   justify-items: center;
+  /* um vizinho mais alto não espalha o conteúdo: tudo começa do topo */
+  align-content: start;
   gap: 4px;
   padding: 22px 14px 18px;
   border: 1px solid var(--linha-sutil);
@@ -713,12 +716,24 @@
     display: none;
   }
 
+  /* numa barra estreita o rótulo "hoje" cai em cima de "Experiência": o ponto que pulsa já diz */
+  .hoje span {
+    display: none;
+  }
+
   .atrs,
   .defeitos ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cursos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* num celular, meia largura não cabe 23 caracteres: cada defeito fica numa linha, na largura toda */
+@media (width <= 640px) {
+  .defeitos ul {
     grid-template-columns: minmax(0, 1fr);
   }
 }

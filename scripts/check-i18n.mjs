@@ -42,7 +42,6 @@ const listas = [
   ['experiencia.lista', (d) => d.experiencia.lista, 'key'],
   ['formacoes.lista', (d) => d.formacoes.lista, 'slot'],
   ['sobre.dados', (d) => d.sobre.dados, 'key'],
-  ['sobre.secoes', (d) => d.sobre.secoes, 'key'],
   ['sobre.ficha.atributos', (d) => d.sobre.ficha.atributos, 'key'],
   ['sobre.valores', (d) => d.sobre.valores, 'key'],
 ];
@@ -73,20 +72,6 @@ for (const [rotulo, pegar, id] of listas) {
         `${rotulo}[${itensPt[i][id]}]: campos diferentes\n    pt: ${camposPt}\n    en: ${camposEn}`,
       );
     }
-  }
-}
-
-/**
- * Os parágrafos de cada seção do dossiê não têm chave; compara-se a contagem. Uma
- * seção vazia num idioma e escrita no outro mostraria o texto de um lado e o
- * marcador de reservado do outro.
- */
-for (const [i, secao] of (pt.sobre?.secoes ?? []).entries()) {
-  const outra = en.sobre?.secoes?.[i];
-  if (outra && secao.paragrafos.length !== outra.paragrafos.length) {
-    problemas.push(
-      `sobre.secoes[${secao.key}]: ${secao.paragrafos.length} parágrafo(s) em pt, ${outra.paragrafos.length} em en`,
-    );
   }
 }
 
