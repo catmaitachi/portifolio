@@ -1,0 +1,754 @@
+/**
+ * O Pôster do Sobre: uma coluna só, com muito ar e o mesmo vão entre as seções.
+ * Portado da aba A+ do ensaio (`docs/superpowers/refs/sobre/ensaio-sobre.html`).
+ *
+ * Cada bloco chega da profundidade quando aparece na tela (`data-visto`, de
+ * `useVisto`), e é o mesmo atributo que sobe o líquido e enche as barras.
+ */
+.poster {
+  --vao: 220px;
+
+  display: grid;
+  gap: var(--vao);
+  max-width: 960px;
+  margin: 0 auto;
+  padding-bottom: 80px;
+}
+
+/* fora de cena nada anima: o shorthand `animation` venceria a pausa de `.bloco` (ver a Esteira) */
+.poster:not([data-ativo]) * {
+  animation-play-state: paused !important;
+}
+
+.bloco {
+  min-width: 0;
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(0.94);
+  transition:
+    opacity 0.6s,
+    filter 0.9s var(--ease-entrada),
+    transform 1s var(--ease-entrada);
+}
+
+.bloco[data-visto] {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* o título de cada seção: versalete no meio, e um fio que desce até ela */
+.cab {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin: 0 0 56px;
+  color: var(--tx-rotulo);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  letter-spacing: 0.42em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.cab i {
+  width: 1px;
+  height: 28px;
+  background: linear-gradient(var(--linha-forte), transparent);
+}
+
+/* ── abertura ─────────────────────────────────────────────────────── */
+.abre {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 64px;
+  align-items: center;
+  padding-top: 40px;
+}
+
+.moldura {
+  --retrato: 100%;
+
+  position: relative;
+}
+
+/* a moldura deslocada atrás do retrato */
+.moldura::before {
+  content: '';
+  position: absolute;
+  inset: 14px -14px -14px 14px;
+  border: 1px solid var(--linha);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+@supports (corner-shape: bevel) {
+  .moldura::before {
+    corner-shape: bevel;
+    border-radius: 16px 2px;
+  }
+}
+
+.oi {
+  margin: 0;
+  color: var(--tx-apoio);
+  font-size: clamp(30px, 4vw, 52px);
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  text-align: left;
+  hyphens: manual;
+}
+
+.oi em,
+.citacao em {
+  color: var(--tx-titulo);
+  font-style: normal;
+}
+
+.dados {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 44px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--linha);
+}
+
+.dados > div {
+  display: grid;
+  gap: 2px;
+  padding: 0 24px;
+  border-left: 1px solid var(--linha-sutil);
+}
+
+.dados > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.dados dt {
+  color: var(--tx-rotulo);
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-rotulo);
+  text-transform: uppercase;
+}
+
+.dados dd {
+  margin: 0;
+  color: var(--tx-forte);
+  font-size: var(--fs-pequeno);
+}
+
+/* ── Perfil: a ficha de personagem ────────────────────────────────── */
+.rpg {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* o XP: do nível de hoje ao próximo, de um aniversário ao outro */
+.xp {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  margin-bottom: 30px;
+  padding: 6px 0 34px;
+  border-bottom: 1px dashed var(--linha);
+}
+
+.nv {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.nv b,
+.rot b,
+.defeitos b {
+  color: var(--tx-rotulo);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  letter-spacing: var(--ls-rotulo);
+  text-transform: uppercase;
+}
+
+.nv span {
+  color: var(--tx-titulo);
+  font-size: clamp(36px, 4.4vw, 54px);
+  font-weight: 300;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.prox span {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--linha-acesa);
+}
+
+.meio {
+  display: grid;
+  gap: 12px;
+}
+
+.rot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.rot span {
+  color: var(--tx-titulo);
+  font-size: var(--fs-pequeno);
+  font-variant-numeric: tabular-nums;
+}
+
+.rot em {
+  color: var(--tx-apagado);
+  font-style: normal;
+}
+
+.barraXp {
+  position: relative;
+  height: 10px;
+  border: 1px solid var(--linha-forte);
+}
+
+.mes {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 1px;
+  background: var(--linha);
+}
+
+.enche {
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: 0;
+  background: var(--tx-forte);
+  transition: width 1.6s var(--ease-saida) 0.3s;
+}
+
+[data-visto] .enche {
+  width: calc(var(--xp) - 4px);
+}
+
+.hoje {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0;
+  transition: left 1.6s var(--ease-saida) 0.3s;
+}
+
+[data-visto] .hoje {
+  left: var(--xp);
+}
+
+.hoje::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--tx-titulo);
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 6%);
+  animation: pulsa 2.4s ease-in-out infinite;
+}
+
+@keyframes pulsa {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 6%);
+  }
+
+  50% {
+    box-shadow: 0 0 0 7px rgb(255 255 255 / 0%);
+  }
+}
+
+.hoje span {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  translate: -50% 0;
+  color: var(--tx-forte);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pe {
+  display: flex;
+  justify-content: space-between;
+  color: var(--tx-apoio);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.1em;
+}
+
+.pe span:nth-child(2) {
+  color: var(--tx-forte);
+}
+
+/* os atributos */
+.atrs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.atr {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 22px 14px 18px;
+  border: 1px solid var(--linha-sutil);
+  border-radius: 2px;
+  text-align: center;
+  opacity: 0;
+  transition:
+    border-color var(--dur-hover),
+    background-color var(--dur-hover),
+    translate 0.4s var(--ease-saida);
+}
+
+@supports (corner-shape: bevel) {
+  .atr {
+    corner-shape: bevel;
+    border-radius: 12px 2px;
+  }
+}
+
+.atr:hover {
+  border-color: var(--linha-acesa);
+  background: var(--fundo-sutil);
+  translate: 0 -4px;
+}
+
+[data-visto] .atr {
+  animation: atr 0.7s var(--ease-entrada) forwards;
+  animation-delay: calc(0.2s + var(--i) * 0.12s);
+}
+
+@keyframes atr {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    scale: 0.94;
+  }
+
+  to {
+    opacity: 1;
+    filter: none;
+    scale: 1;
+  }
+}
+
+.atrNome {
+  margin-top: 14px;
+  color: var(--tx-titulo);
+  font-size: var(--fs-controle);
+  letter-spacing: var(--ls-rotulo);
+  text-transform: uppercase;
+}
+
+.atrTraco {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--linha);
+}
+
+.atrTraco b {
+  color: var(--tx-titulo);
+  font-size: var(--fs-pequeno);
+  font-weight: 400;
+}
+
+.atrTraco small {
+  color: var(--tx-apoio);
+  font-size: var(--fs-meta);
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+/* o líquido: a forma fechada recorta a água, que sobe até o nível */
+.liq {
+  width: 76px;
+  height: 76px;
+  overflow: visible;
+  color: var(--tx-forte);
+}
+
+.agua {
+  fill: rgb(255 255 255 / 92%);
+  animation: onda 3.2s linear infinite;
+  animation-delay: calc(var(--i) * -0.8s);
+}
+
+.tras {
+  fill: rgb(255 255 255 / 38%);
+  animation-duration: 4.6s;
+  animation-direction: reverse;
+}
+
+.atr:hover .agua:not(.tras) {
+  fill: #fff;
+}
+
+@keyframes onda {
+  to {
+    transform: translateX(12px);
+  }
+}
+
+.bolha {
+  fill: #000;
+  opacity: 0;
+  animation: bolha 2.8s ease-in infinite;
+}
+
+.b2 {
+  animation-duration: 3.4s;
+  animation-delay: 0.9s;
+}
+
+.b3 {
+  animation-duration: 2.4s;
+  animation-delay: 1.7s;
+}
+
+@keyframes bolha {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  20% {
+    opacity: 0.55;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-1px);
+  }
+}
+
+.sobe {
+  transform: translateY(var(--de));
+  transition: transform 1.8s var(--ease-saida);
+  transition-delay: calc(0.3s + var(--i) * 0.15s);
+}
+
+[data-visto] .sobe {
+  transform: translateY(var(--ate));
+}
+
+/* onde a água passa, o contorno inverte: as dobras e o filamento continuam à vista */
+.contorno {
+  mix-blend-mode: difference;
+}
+
+.contorno * {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* os defeitos: quatro colunas, as mesmas dos atributos, para a linha não deixar buraco */
+.defeitos {
+  display: grid;
+  gap: 16px;
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px dashed var(--linha);
+}
+
+.defeitos ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.defeitos li {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px dashed var(--linha-forte);
+  border-radius: 2px;
+  color: var(--tx-corpo);
+  font-size: var(--fs-pequeno);
+  text-align: center;
+}
+
+.defeitos svg {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  color: var(--tx-apagado);
+}
+
+.defeitos svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+/* o defeito é fala do personagem: itálico de verdade (a face itálica é carregada) e aspas curvas */
+.defeitos q {
+  font-style: italic;
+  quotes: '\201C' '\201D';
+}
+
+/* ── Propósito ────────────────────────────────────────────────────── */
+.citacao {
+  max-width: 22ch;
+  margin: 0 auto;
+  color: var(--tx-apoio);
+  font-size: clamp(26px, 3.8vw, 46px);
+  font-weight: 300;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-wrap: balance;
+  hyphens: manual;
+}
+
+/* ── Valores: os selos ────────────────────────────────────────────── */
+.selos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(24px, 5vw, 64px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.selo {
+  width: clamp(160px, 20vw, 210px);
+}
+
+.selo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: var(--tx-forte);
+}
+
+.borda {
+  fill: none;
+  stroke: var(--linha-forte);
+  stroke-width: 1;
+}
+
+.in {
+  stroke: var(--linha);
+  stroke-dasharray: 2 4;
+}
+
+.selo text {
+  fill: var(--tx-corpo);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.gira {
+  transform-origin: 100px 100px;
+  animation: gira 40s linear infinite;
+  animation-delay: calc(var(--i) * -9s);
+}
+
+.selo:hover .gira {
+  animation-duration: 12s;
+}
+
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.miolo * {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Formação: a porcentagem ──────────────────────────────────────── */
+.cursos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cursos li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  border-top: 1px solid var(--linha);
+}
+
+.logo {
+  width: 64px;
+  height: 44px;
+  background: var(--tx-forte);
+  opacity: 0.72;
+  scale: var(--logo-escala, 1);
+  mask: var(--logo) center / contain no-repeat;
+}
+
+.txt {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.onde {
+  color: var(--tx-rotulo);
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-rotulo);
+  text-transform: uppercase;
+}
+
+.curso {
+  color: var(--tx-forte);
+  font-size: var(--fs-pequeno);
+}
+
+.barra {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.trilho {
+  position: relative;
+  height: 1px;
+  background: var(--linha);
+}
+
+.trilho i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--linha-cheia);
+  transition: width 1.4s var(--ease-saida) 0.3s;
+}
+
+[data-visto] .trilho i {
+  width: var(--pct);
+}
+
+.barra b {
+  color: var(--tx-forte);
+  font-size: var(--fs-controle);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── celular e tablet em pé ───────────────────────────────────────── */
+@media (width <= 640px), (orientation: portrait) and (width <= 1024px) {
+  .poster {
+    --vao: 140px;
+  }
+
+  .abre {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    padding-top: 0;
+  }
+
+  .moldura {
+    width: min(240px, 100% - 14px);
+  }
+
+  .dados {
+    display: grid;
+    gap: 12px;
+  }
+
+  .dados > div {
+    padding: 0;
+    border: 0;
+  }
+
+  .xp {
+    gap: 14px;
+  }
+
+  /* sem espaço para as três datas: ficam as pontas */
+  .pe span:nth-child(2) {
+    display: none;
+  }
+
+  .atrs,
+  .defeitos ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cursos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── movimento reduzido: ícones cheios, selos parados, nada espera ─── */
+@media (prefers-reduced-motion: reduce) {
+  .bloco {
+    transition: none;
+  }
+
+  .atr {
+    opacity: 1;
+    animation: none !important;
+  }
+
+  .sobe {
+    transform: translateY(var(--ate));
+    transition: none;
+  }
+
+  .agua,
+  .bolha,
+  .gira,
+  .hoje::before {
+    animation: none;
+  }
+
+  .enche,
+  .hoje,
+  .trilho i {
+    transition: none;
+  }
+}
