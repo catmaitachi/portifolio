@@ -12,6 +12,7 @@
     "check:qualidade": "node scripts/check-qualidade.mjs",
     "check:banner": "node scripts/check-banner.mjs",
     "check:ocupacao": "node scripts/check-ocupacao.mjs",
+    "check:sobre": "node scripts/check-sobre.mjs",
     "ocupacao:icones": "node scripts/ocupacao-icones.mjs",
     "banner:modelos": "node scripts/banner-modelos.mjs"
   },
