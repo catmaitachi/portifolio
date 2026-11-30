@@ -43,6 +43,8 @@ const listas = [
   ['formacoes.lista', (d) => d.formacoes.lista, 'slot'],
   ['sobre.dados', (d) => d.sobre.dados, 'key'],
   ['sobre.secoes', (d) => d.sobre.secoes, 'key'],
+  ['sobre.ficha.atributos', (d) => d.sobre.ficha.atributos, 'key'],
+  ['sobre.valores', (d) => d.sobre.valores, 'key'],
 ];
 
 for (const [rotulo, pegar, id] of listas) {
