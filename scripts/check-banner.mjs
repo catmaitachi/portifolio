@@ -1298,6 +1298,37 @@ await secao('carros', async (teste) => {
   });
 });
 
+await secao('creditos', async (teste) => {
+  const { juntar, linkSeguro, licenca } = await carregar('src/banner/creditos.ts');
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const a = { titulo: 'Desert', autor: 'X', url: 'https://sketchfab.com/a', licenca: 'CC-BY-4.0' };
+
+  teste('juntar: o primeiro de um pacote entra', () => assert.deepEqual(juntar([], a), [a]));
+  teste('juntar: a mesma url não repete e devolve a mesma lista', () => {
+    const l = [a];
+    assert.equal(juntar(l, { ...a, titulo: 'outro' }), l);
+  });
+  teste('juntar: os contratos de hoje dão cinco pacotes', () => {
+    const lista = readdirSync('scripts/banner/contratos')
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => JSON.parse(readFileSync(`scripts/banner/contratos/${f}`, 'utf8')).credito)
+      .filter(Boolean)
+      .reduce((l, c) => juntar(l, c), []);
+    assert.equal(lista.length, 5);
+  });
+  teste('linkSeguro: só https', () => {
+    assert.equal(linkSeguro('https://x.y'), 'https://x.y');
+    for (const u of ['http://x.y', 'javascript:alert(1)', '']) assert.equal(linkSeguro(u), undefined);
+  });
+  teste('licenca: as quatro conhecidas', () => {
+    assert.deepEqual(licenca('CC-BY-4.0'), { nome: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' });
+    assert.deepEqual(licenca('CC-BY-NC-4.0'), { nome: 'CC BY-NC 4.0', url: 'https://creativecommons.org/licenses/by-nc/4.0/' });
+    assert.deepEqual(licenca('CC-BY-NC-SA-4.0'), { nome: 'CC BY-NC-SA 4.0', url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' });
+    assert.deepEqual(licenca('Sketchfab Standard'), { nome: 'Sketchfab Standard', url: 'https://sketchfab.com/licenses' });
+  });
+  teste('licenca: desconhecida sai como texto', () => assert.deepEqual(licenca('MIT'), { nome: 'MIT' }));
+});
+
 if (falhas) {
   console.error(`\ncheck:banner — ${falhas} falha(s)`);
   process.exit(1);
