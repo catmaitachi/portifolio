@@ -452,6 +452,16 @@ export async function criarBanner(
     };
   }
 
+  // os créditos só existem com a lista aberta; declarados aqui porque `destruir` os lê
+  let aura: Aura | null = null;
+  let raio: Raycaster | null = null;
+  let modo: AbortController | null = null;
+  const ponto = new Vector2();
+  /** há um movimento do ponteiro esperando o próximo quadro */
+  let apontar = false;
+  let fora = true;
+  let apontado: { alvo: Object3D; instancia?: number; url: string } | null = null;
+
   function destruir(): void {
     if (!vivo) return;
     vivo = false;
@@ -526,15 +536,7 @@ export async function criarBanner(
     if (!rodando && visivel()) desenhar();
   }
 
-  // ── os créditos: só existem com a lista aberta ──
-  let aura: Aura | null = null;
-  let raio: Raycaster | null = null;
-  let modo: AbortController | null = null;
-  const ponto = new Vector2();
-  /** há um movimento do ponteiro esperando o próximo quadro */
-  let apontar = false;
-  let fora = true;
-  let apontado: { alvo: Object3D; instancia?: number; url: string } | null = null;
+  // ── os créditos: o estado mora antes de `destruir`, que a montagem chama se falhar ──
 
   /** o modelo creditado de um objeto: sobe pelos pais até achar o crédito */
   function creditado(o: Object3D | null): Object3D | null {
@@ -602,7 +604,12 @@ export async function criarBanner(
       fora = true;
       mirar();
     }, { signal });
-    canvas.addEventListener('click', () => {
+    canvas.addEventListener('click', (e) => {
+      // o clique decide pelo ponto dele, e não pelo último quadro: o ponteiro pode ter saído do modelo
+      const r = canvas.getBoundingClientRect();
+      ponto.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
+      fora = false;
+      mirar();
       const url = apontado && linkSeguro(apontado.url);
       if (url) opcoes.aoAbrir?.(url);
     }, { signal });

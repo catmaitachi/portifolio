@@ -21,6 +21,10 @@ export const ARTE: Arte = 'luz';
 /** a régua do céu na faixa 0 esconde o rodapé (CSS), e aí ele não pesa em nada */
 const faixaZero = () => document.querySelector<HTMLCanvasElement>('canvas[data-qualidade]')?.dataset.qualidade === '0';
 
+/** a aura só com mouse e movimento; sem eles, a lista sozinha */
+const comAura = (reduzido: boolean) =>
+  !reduzido && matchMedia('(hover: hover)').matches;
+
 /**
  * O chão da Identidade: a cena do `/banner/` à noite, depois do Contato.
  *
@@ -56,11 +60,14 @@ export function Rodape({ ativa }: { ativa: boolean }) {
   const subida = useRef(0);
   const presenca = useRef(1);
   const ativaRef = useRef(ativa);
+  const abertoRef = useRef(false);
   useLayoutEffect(() => {
     ativaRef.current = ativa;
   });
 
   useEffect(() => {
+    // trocar de tela fecha os créditos: de volta, eles não podem reabrir sozinhos
+    if (!ativa) setAberta(false);
     banner.current?.pausar(!ativa);
     qualidade.suspender(!!banner.current && ativa && aVista.current && !faixaZero());
     // nas outras telas o céu e as figuras são os de sempre; de volta, voltam para onde a rolagem os deixou
@@ -122,6 +129,8 @@ export function Rodape({ ativa }: { ativa: boolean }) {
         });
         if (controle.signal.aborted) return b.destruir();
         banner.current = b;
+        // a lista pode ter aberto antes de a cena chegar
+        if (abertoRef.current && comAura(reduzido)) b.creditos(true);
         // a tela e a rolagem podem ter mudado enquanto ela compilava
         b.pausar(!ativaRef.current);
         b.olharPara(olhar, true);
@@ -166,6 +175,9 @@ export function Rodape({ ativa }: { ativa: boolean }) {
 
   // a aura só com mouse e movimento; sem eles, a lista sozinha. Fora de cena, fecha
   const aberto = aberta && ativa;
+  useLayoutEffect(() => {
+    abertoRef.current = aberto;
+  });
   useEffect(() => {
     const b = banner.current;
     if (!aberto) {
@@ -173,7 +185,7 @@ export function Rodape({ ativa }: { ativa: boolean }) {
       setAcesa(null);
       return;
     }
-    if (!reduzido && matchMedia('(hover: hover)').matches) b?.creditos(true);
+    if (comAura(reduzido)) b?.creditos(true);
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setAberta(false);
