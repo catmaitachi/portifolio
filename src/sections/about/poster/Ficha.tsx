@@ -25,6 +25,11 @@ export function Ficha() {
 
   return (
     <div className={s.rpg}>
+      {/* o d20 no topo: é ele que diz "ficha de personagem" antes de qualquer texto */}
+      <svg className={s.dado} viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.5l8.5 4.9v9.2L12 21.5l-8.5-4.9V7.4z" />
+        <path d="M12 2.5L7.2 10.8h9.6zM7.2 10.8L12 21.5l4.8-10.7M3.5 7.4l3.7 3.4M20.5 7.4l-3.7 3.4M3.5 16.6l3.7-5.8M20.5 16.6l-3.7-5.8" />
+      </svg>
       <div className={s.xp} style={{ '--xp': `${xp.pct}%` } as CSSProperties}>
         <div className={s.nv}>
           <b>{ficha.rotulos.nivel}</b>

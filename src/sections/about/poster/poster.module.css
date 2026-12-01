@@ -146,6 +146,37 @@
   margin: 0 auto;
 }
 
+/* o d20, no centro do topo: rola uma vez quando a ficha aparece e assenta */
+.dado {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 28px;
+  overflow: visible;
+  color: var(--tx-forte);
+}
+
+.dado path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-visto] .dado {
+  animation: rola 1.2s var(--ease-entrada) 0.2s backwards;
+}
+
+@keyframes rola {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    rotate: -300deg;
+    scale: 0.6;
+  }
+}
+
 /* o XP: do nível de hoje ao próximo, de um aniversário ao outro */
 .xp {
   display: grid;
@@ -583,8 +614,14 @@
   animation-delay: calc(var(--i) * -9s);
 }
 
-.selo:hover .gira {
-  animation-duration: 12s;
+/* sob o mouse, um segundo giro por dentro se soma ao de fora: o anel acelera sem pular */
+.acelera {
+  transform-origin: 100px 100px;
+  animation: gira 18s linear infinite paused;
+}
+
+.selo:hover .acelera {
+  animation-play-state: running;
 }
 
 @keyframes gira {
@@ -687,18 +724,28 @@
     --vao: 140px;
   }
 
+  /* numa coluna, a abertura fica no eixo: o retrato, a frase e os dados centrados */
   .abre {
     grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
     gap: 40px;
     padding-top: 0;
+    text-align: center;
   }
 
+  /* a moldura de trás sai 14px para a direita: meio passo para a esquerda centra o conjunto */
   .moldura {
     width: min(240px, 100% - 14px);
+    translate: -7px 0;
+  }
+
+  .oi {
+    text-align: center;
   }
 
   .dados {
     display: grid;
+    justify-items: center;
     gap: 12px;
   }
 
@@ -757,6 +804,8 @@
   .agua,
   .bolha,
   .gira,
+  .acelera,
+  [data-visto] .dado,
   .hoje::before {
     animation: none;
   }

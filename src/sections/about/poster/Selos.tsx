@@ -34,12 +34,15 @@ export function Selos() {
               </defs>
               <circle className={s.borda} cx="100" cy="100" r="92" />
               <circle className={`${s.borda} ${s.in}`} cx="100" cy="100" r="58" />
+              {/* dois giros somados: mudar a duração de um só fazia o anel pular de ângulo no hover */}
               <g className={s.gira}>
-                <text>
-                  <textPath href={`#${circulo}`} textLength="460">
-                    {`${v.texto.toUpperCase()} · `.repeat(2)}
-                  </textPath>
-                </text>
+                <g className={s.acelera}>
+                  <text>
+                    <textPath href={`#${circulo}`} textLength="460">
+                      {`${v.texto.toUpperCase()} · `.repeat(2)}
+                    </textPath>
+                  </text>
+                </g>
               </g>
               <g className={s.miolo} transform="translate(76 76) scale(2)">
                 {MIOLO[v.key]}
