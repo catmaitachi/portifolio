@@ -1,6 +1,9 @@
 ---
 paths:
   - "src/banner/**"
+  - "src/scene/Rodape*"
+  - "src/scene/rodapeCena.ts"
+  - "src/scene/fasesRodape.ts"
   - "banner/**"
   - "scripts/banner*"
   - "scripts/banner/**"
@@ -79,6 +82,14 @@ A cena lê o `.glb` sem conhecer o modelo: os materiais vêm com o **nome da fat
   mapa vira `cor` (fosco), os emissivos viram `aceso`, e o contrato aponta o que é `esmalte` (liso: a
   lataria, as bombas). É o modo do posto, que tem 70 materiais chapados e sai em três primitivas.
 - **`remover`** aceita nome de nó, de malha ou de material, e `*` no fim vale como prefixo.
+- **`palco`** (`carro` ou `posto`, a chave de `PALCO`): o corte do que a câmera não vê (24/11/2026,
+  sugestão do Lucas). Depois do `flatten`, cada triângulo vai ao mundo pela matriz de mundo do nó e pelo
+  lugar do palco, e sai se fica fora do quadro em **toda** pose de `src/banner/corte.ts` (cada aspecto de
+  0,43 a 8, os cantos do parallax e os olhares do rodapé com o zoom), a mais de 1 m de folga; na dúvida
+  fica. **Hoje não tira nada**: com janelas de até 8:1 (2560×540 é 4,7) e o campo aberto do olhar para o
+  céu, todo o posto pode aparecer em alguma janela, e o carro está inteiro no quadro (o lado de lá é de
+  costas, não fora). Até 3,6 e sem o zoom tirava 14% do posto. O orçamento do posto continua 70 mil.
+  **O corte de costas ficou de fora**: o casco do contorno usa as faces de costas da pintura e do vidro.
 - **Convenção:** frente em +Z, topo em +Y, lado esquerdo (motorista) em +X, em metros, origem no chão.
 - **`--nomes <arquivo>`** lista materiais e malhas de um original, para escrever o contrato; num `.vrm`,
   também o mapa osso → nó.
@@ -185,11 +196,11 @@ Tudo é animado no shader, sem alocação por quadro, e para com movimento reduz
 
 ### A régua e o orçamento
 
-| Nível | `dprMax` | `escala` | `estrelas` | `contorno` | `fps` |
-|---|---|---|---|---|---|
-| `alto` | 2 | 1 | 1 | sim | 60 |
-| `medio` | 1,5 | 1 | 0,5 | sim | 60 |
-| `baixo` | 1 | 0,85 | 0,5 | não | 30 |
+| Nível | `dprMax` | `escala` | `estrelas` | `contorno` | `amostras` | `fps` |
+|---|---|---|---|---|---|---|
+| `alto` | 2 | 1 | 1 | sim | 4 | 60 |
+| `medio` | 1,5 | 1 | 0,5 | sim | 2 | 60 |
+| `baixo` | 1 | 0,85 | 0,5 | não | 1 | 30 |
 
 - Desce depois de 3 janelas de 1 s atrasadas (intervalo médio > 1,35 × o alvo). Sobe depois de `espera`
   segundos estáveis; a espera começa em 20 s e dobra a cada queda, até 160 s.
@@ -211,7 +222,8 @@ A arte única do Lucas: tudo em preto `#000` com traço e hachura brancos, a lin
 no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-traco-design.md`.
 `?arte=luz` (a luz vira linha), `sombra` (mais hachura cruzada fraca no escuro), `traco` (só traço) e
 `nenhum` (a cena realista, idêntica à de antes). As capturas do crepúsculo para comparar estão em
-`docs/superpowers/refs/banner/traco/`. **O Lucas ainda não escolheu a variante.**
+`docs/superpowers/refs/banner/traco/`. **No site, o Lucas escolheu `luz`** (24/11/2026, por captura sobre
+o espaço do site, em `docs/superpowers/refs/rodape/`); no `/banner/` as variantes continuam.
 
 - **A máscara mora no alfa da cena** (1 é preto e branco, **0,5 é o carro invertido**, 0 é exceção).
   As exceções: os frisos `detalhe`, `farol`, `lanterna`, o atlas `neon_*`, o clarão (`brilho`) do
@@ -225,8 +237,14 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
   **A luz de freio (lanterna) é preta** no traço, como pneu e chassi (o azul foi testado e recusado).
   O atlas de luzes (`neon`) guarda os LEDs da frente e de trás: no traço só a metade da frente (pelo
   `PALCO.carro.giro`) acende e passa em cor; a de trás fica apagada, senão a lanterna saía avermelhada.
-- **No traço o vidro deixa ver o que está atrás** (`depthWrite: false`, `renderOrder: −1`): a lente
-  cobria o LED do farol. Pelas janelas aparece de leve o interior.
+- **No traço o vidro é branco e opaco**, invertido como a lataria (Lucas, 25/11/2026). Antes ele
+  deixava ver o que estava atrás (`depthWrite: false`, `renderOrder: −1`), para a lente não cobrir o
+  LED do farol, e pelas janelas aparecia o interior. Se o farol sumir sob a lente, a saída é separar a
+  lente das janelas no contrato, e não devolver a transparência às duas. **O vidro tem marca própria
+  na máscara** (`VIDRO`, 0,4, ainda na faixa do invertido): rente à lataria, sem salto de profundidade,
+  a borda das janelas saía fina e cinza. O passe final desenha a divisa de marca dentro do carro como
+  os vincos: vizinhos a 1 px, só do lado do vidro, a 90%. Com os dois lados a `uLinha` ela saía com o
+  dobro da espessura do resto do carro (Lucas, 25/11/2026).
 - **A fumaça do escapamento vai por cima do filtro** (`CAMADA_SOBRE`, em `tipos.ts`): branca, somada à
   imagem final, depois da composição (1 call), e feita de **linhas horizontais** (`uLinhas` no `sopro`,
   uma a cada 4 px), como as nuvens. Como exceção ela mostrava o chão laranja por baixo, ou
@@ -255,6 +273,15 @@ no que foi escolhido. Spec e plano em `docs/superpowers/specs/2026-11-17-banner-
   `CustomBlending`, e todo transparente que não é exceção tem de preservar o alfa (`Zero, One`), senão
   o facho apaga o farol; e o `#define OPAQUE` força alfa 1, então a exceção opaca grava 0 **depois** do
   `opaque_fragment`.
+- **O antisserrilhado das linhas é por relevância** (25/11/2026, pedido do Lucas: o carro serrilhado
+  ficava ruim). As linhas saem de limiares sobre a profundidade no passe final, e não do desenho da
+  cena, então o MSAA 4× do alvo não as alcança. O passe mede a linha (`linha(uv)`) em mais de um ponto
+  do pixel e tira a média: **4 no carro** (a faixa do invertido na máscara, em grade girada), **2 no
+  que está a menos de 32 m**, 1 no resto, e a régua limita (`amostras`: 4 no alto, 2 no médio, 1 no
+  baixo). Fora do centro do pixel a profundidade é interpolada à mão (`distSuave`): a textura de
+  profundidade não filtra. Medido no `/banner/` com o carro tomando a tela (alto, painel do app):
+  60 fps. Foram recusados o FXAA (borra a linha fina) e a resolução maior em tudo (cara, e sem
+  distinguir o que importa).
 - **No traço o carro não treme**: os 2 mm do motor faziam as linhas finas da lataria vibrarem.
 - A exceção entra por rampa, e não por corte: com corte o miolo de um brilho virava um disco duro, que
   lia como marcador de depuração.
@@ -370,3 +397,84 @@ Publicar com eles é decisão do Lucas (ver *Pendências*, abaixo).
 - **O personagem** saiu da cena em 17/11/2026, a pedido do Lucas (o componente estava no commit
   `6808468`). O pipeline continua sabendo assar um VRM (`tipo: 'personagem'`, acima), e o carro continua
   com a âncora `encosto`. Spec e plano em `docs/superpowers/` (`2026-11-13-banner-personagem*`).
+
+### O banner no site: o chão da Identidade (24/11/2026)
+
+Spec e plano em `docs/superpowers/` (`2026-11-24-rodape-3d*`). A cena entra no site como o rodapé da
+Identidade (`src/scene/Rodape.tsx`), à noite, **sem o componente `Ceu`**: acima do horizonte aparece o
+céu 2D do site, que está atrás de tudo.
+
+- **`transparente`** (`criarBanner`): `alpha: true`, fundo com transparência zero e névoa preta, a cor
+  de fundo da página, para o horizonte derreter no espaço.
+- **`pausado`, `pausar` e `sinal`**: a tela que sai de vista para a cena por fora; a cena pode nascer
+  parada (quem troca de tela enquanto ela carrega) e ser cancelada no meio da montagem, antes de
+  compilar e desenhar. Uma condição só (`visivel`) decide o laço e o redesenho do `resize`, e a volta à
+  vista redimensiona e redesenha (`retomar`).
+- **`olharPara`, o olhar que desce** (pedido do Lucas: quem olha admirava o espaço e, de repente, volta
+  os olhos ao horizonte). **Tudo segue a rolagem** (`src/scene/fasesRodape.ts`, puro e testado): o buraco
+  negro sai na primeira metade da entrada do rodapé, e o olhar desce de 70% da tela até ele assentar. O
+  motor recebe esse progresso e põe a curva (`curvaOlhar`, senoidal de entrada e saída; a cúbica tinha o
+  dobro da inclinação no meio), o giro de 0,6 de quadro (`AMPLITUDE`: com um quadro inteiro o horizonte
+  atravessava a tela num trecho curto, e o chão subia como uma placa levantando), o zoom (o campo
+  de visão fecha de 1,35×, `ZOOM_CEU`, até o aprovado), **o travelling** (`posicaoDoOlhar`: no céu a
+  câmera está 7 m mais atrás e 1,5 m mais alta, e avança até a posição aprovada; o que falta andar é
+  `1 − olhar²`, então o avanço vem atrás do giro e continua depois dele) e uma inércia curta (τ = 0,3 s).
+  `arfagem` é a rotação no X da câmera, depois do `lookAt`. O travelling entrou porque o zoom só de lente
+  não mudava a perspectiva (Lucas, 25/11/2026): andar com a câmera faz o chão e o posto se deslocarem um
+  contra o outro. **E o céu do site gira junto** (`subidaDoCeu`, `aoOlhar` → `camera.ceu` →
+  `stage.camera.subirCeu`): a cada mudança do olhar o motor diz quanto o céu deve subir (o ângulo que a
+  câmera desceu, no campo de visão de agora), e as estrelas sobem e dão a volta, as figuras sobem sem
+  dar a volta. Com o céu parado o chão subia sozinho, e lia como um cartão (Lucas, 25/11/2026). Fora da
+  Identidade, o céu volta ao de sempre. **As figuras saem com o buraco negro** (`camera.horizonte` →
+  `env.camera.figuras`): a Fênix do Contato subia com o céu e aparecia em cima do deserto.
+  **As colinas entram em camadas** (`afastaColina`, pelo `olhar?()` do `Componente`): a 390–620 m o
+  travelling não dá paralaxe entre as três faixas, que subiam como um painel. Olhando o céu cada uma
+  está mais longe (o raio ×1,45, ×1,25 e ×1,1, a de perto mais; a altura fica), então mais baixa e
+  menor na tela com a base no horizonte, e todas se aproximam ao lugar com o avanço. Exagero de
+  propósito. A primeira versão as afundava no chão, e o Lucas recusou: colina entrando na terra não faz
+  sentido. A de longe chega a 682 m, além da borda do chão (650 m), e a base dela continua abaixo da
+  linha dessa borda vista da câmera, então não abre vão. Três versões: presa direto à rolagem (duas telas, canvas
+  `sticky`) o Lucas achou linear; com tempo próprio (2 s, disparado ao assentar) ficou bom, mas ele quer
+  o gesto **vindo com o scroll**; a de hoje junta as duas. Com movimento reduzido, é seco. **Parada,
+  a cena não tem inércia**: ao sair de vista (`desligar`) e enquanto está parada (`olharPara`), o olhar
+  vai direto ao alvo. Quem saía rápido do rodapé deixava o laço parar no meio do gesto, e o céu do site
+  ficava preso numa subida, com as estrelas de baixo andando contra a rolagem (Lucas, 25/11/2026).
+- **Em pé, a cena desce** (`desce`, 0,15 da altura no `DESCE_RETRATO` de `rodapeCena.ts`, dosado por
+  `retrato(aspecto)`: inteiro de 9/16 para baixo, metade no quadrado, nada de 16/9 para cima). É
+  deslocamento de lente (`setViewOffset`), e não giro: a perspectiva não muda e as verticais continuam
+  verticais. No celular o carro ficava a 62% da altura e o asfalto tomava o terço de baixo (Lucas,
+  25/11/2026); hoje fica a ~79%. O `/banner/` não desce: lá os 40% de cima são do texto. O corte de
+  `corte.ts` não conhece o deslocamento (hoje ele não tira nada).
+- **O carregamento é tardio**: `rodapeCena.ts` é o único módulo do site que importa `~/banner/*`, e só
+  por `import()`, quando o rodapé está a uma tela de distância (o observador tem a `Tela` como raiz,
+  porque é ela que rola e recorta). O three.js e os `.glb` ficam fora do pacote principal.
+- **A régua do céu não julga enquanto o 3D trabalha** (`qualidade.suspender`), e na faixa 0 o canvas
+  some (o motor pausa sozinho, porque deixa de ver o canvas). **Na faixa 0 a página acaba no Contato**
+  (pedido do Lucas, 25/11/2026): o rodapé perde a tela inteira e fica só uma linha,
+  `rodape.pesado` ("A próxima seção exige mais processamento."), em versalete e `--tx-rotulo`. **O
+  Contato volta a ser uma tela inteira**, com os respiros iguais e o formulário no meio, e o rodapé se
+  sobrepõe ao respiro de baixo dele (`height` e `margin-top` negativos de `--secao-pt`), com a linha no
+  pé, acima da faixa que a máscara do HUD apaga. No fim, a parte atual continua sendo o Contato (ver
+  `navegacao.md`), e no cabeçalho o Descanso fica apagado (`--tx-marcador`) e sem clique. E o buraco
+  negro e as figuras não saem com a rolagem (`presenca` fica em 1): sem a cena, não há chão para chegar.
+- **Os créditos** são preenchidos no rodapé e escondidos, como no `/banner/` (ver *Pendências*).
+- **A frase entrou e saiu** (25/11/2026): "Ainda há um longo caminho...", na letra da assinatura, no
+  alto do céu (no celular perto do horizonte), pousando da profundidade com o olhar. O Lucas não gostou.
+- **A luz do posto no céu é difusa** (25/11/2026, pedido do Lucas): o brilho do neon nas âncoras
+  `brilho_*` era um sprite redondo de 2,6 m com núcleo aceso e, no traço, como exceção com halo, lia
+  como uma bola de luz. Hoje é largo e achatado (3,2 m × 3,2 de largura) e sem núcleo
+  (`brilho({ difuso, largura })`, textura `texturaDifusa`), com força 0,06: a luz espalhada no ar.
+- **O visual é o traço `luz`** (`ARTE`, em `Rodape.tsx`; em desenvolvimento `?arte=` troca, só para
+  comparar). Com `transparente`, o passe final de `traco.ts` dá ao céu **uma cobertura à parte**: o alfa
+  interno continua sendo a máscara do filtro, e o pixel sem geometria sai com alfa igual ao brilho do
+  que cai ali (halo, brilho), com o RGB pré-multiplicado. É por isso que as estrelas do site aparecem
+  acima do horizonte e o halo do neon não vira retângulo.
+- **Medido em 24/11/2026** (painel do app, 1080×914, dev, traço `luz`): 46 calls, 194 mil triângulos,
+  60 fps no fim, e o céu na mesma faixa de qualidade antes e depois de rolar até ele.
+- **Pendente da revisão final:** com barra de rolagem clássica (Windows, Linux, macOS com "sempre
+  mostrar"), a `Tela` reserva o espaço da barra dos dois lados (`scrollbar-gutter: stable both-edges`) e
+  o canvas não pinta ali: sobra uma faixa de ~11 px com o céu ao lado do asfalto. A saída de verdade é
+  tirar o canvas da área que rola (uma camada fixa no `App`, entre o céu e a `Tela`). Também ficaram: a
+  régua do céu não é solta se a qualidade cair para a faixa 0 com o rodapé à vista (efeito pequeno: no
+  manual ela não muda o nível); a cena não volta sozinha se a qualidade sair da faixa 0 com o rodapé
+  perto; e o pedido de suspensão se perde se o motor do céu for recriado.

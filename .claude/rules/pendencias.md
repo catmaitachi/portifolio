@@ -31,7 +31,14 @@ paths:
   dicionário: a plataforma, o papel de Scrum Master e a stack. Reescrever com o que ele quiser contar (`experiencia.lista`, nos dois dicionários). O link do
   subtítulo aponta para `https://clinplay.com`, o endereço que estava no antigo cartão de projeto:
   conferir.
-- TikTok está sem `url` em `shared.json`, então aparece como "em breve".
+- **As quatro descrições da ocupação estão vazias** (`sobre.ocupacao.areas`, nos dois dicionários), e a
+  Esteira mostra o reservado. Cada uma precisa de uma prova da área (um projeto ou uma experiência
+  real), escrita pelo Lucas e passada pelo `/humanizer`. As do ensaio eram rascunho.
+- **Os níveis dos atributos do Perfil são de brincadeira** (`sobre.ficha.atributos[].nivel`: 75, 67,
+  83 e 50): conferir se as proporções estão como o Lucas quer. **As traduções em inglês** dos
+  traços, da frase da abertura, do propósito e dos valores foram escritas pelo Claude, e
+  ele revisa.
+- TikTok, Reddit e Dribbble estão sem `url` em `shared.json`, então aparecem como "em breve".
 - **`LETTERBOXD_LIST` está no `.env.local` e falta nas variáveis da Vercel.** Sem ela lá, o bloco de
   favoritos simplesmente não aparece em produção, e a seção mostra só os vistos por último.
 - **Conferir os dados das formações.** A `conclusao` do SENAC (`2022.12`) e o `progresso` da PUC

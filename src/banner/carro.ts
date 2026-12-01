@@ -28,7 +28,7 @@ import { brilho, facho, mancha, sopro } from './brilho';
 import { PALCO } from './camera';
 import type { Ajustes } from './regua';
 import { CAMADA_SOBRE, type Componente, type Contexto } from './tipos';
-import { INVERTIDO, contorno, excecao, materialAnime, preservaAlfa } from './toon';
+import { INVERTIDO, VIDRO, contorno, excecao, materialAnime, preservaAlfa } from './toon';
 
 /** como cada fatia de carro pega a luz: a cor, e o quanto é lisa e metálica. A cor da pintura vem do contrato. */
 const FATIAS: Record<string, { cor: string; rugosidade: number; metal: number }> = {
@@ -127,7 +127,7 @@ export function Carro(url: string): Componente {
             const emCor = arte && EM_COR.has(fatia);
             const t = materialAnime({ cor, rugosidade: f.rugosidade, metal: f.metal, borda, arte: arte && !emCor });
             if (emCor) excecao(t);
-            else if (arte && !NO_ESCURO.has(fatia)) excecao(t, INVERTIDO);
+            else if (arte && !NO_ESCURO.has(fatia)) excecao(t, fatia === 'vidro' ? VIDRO : INVERTIDO);
             // no traço a luz de freio é preta: sem o emissivo, que a acenderia em hachura
             if (fatia === 'farol' || (fatia === 'lanterna' && !arte)) {
               t.emissive.set(cor);
@@ -144,12 +144,6 @@ export function Carro(url: string): Componente {
         }
         origem.dispose();
         malha.material = toon;
-        // no traço o vidro deixa ver o que está atrás (o LED do farol, sob a lente): desenhado primeiro e
-        // sem gravar profundidade, ele é coberto pelo que fica por trás dele
-        if (arte && fatia === 'vidro') {
-          toon.depthWrite = false;
-          malha.renderOrder = -1;
-        }
         descartaveis.push(malha.geometry);
 
         if (COM_CONTORNO.has(fatia)) {

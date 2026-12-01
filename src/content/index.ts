@@ -24,6 +24,8 @@ export const TELAS = shared.telas;
 export const PERFIS = shared.perfis;
 export const CANAIS = shared.canais;
 export const LOGO_ESCALAS = shared.logos;
+/** "AAAA-MM-DD": o nível e o XP da ficha do Sobre saem daqui */
+export const NASCIMENTO = shared.nascimento;
 
 /**
  * Os repositórios da seção Projetos, escolhidos a dedo.
@@ -70,7 +72,6 @@ export type {
   Formacao,
   Lang,
   Perfil,
-  SecaoDossie,
   SectionKey,
   Shared,
   Tela,

@@ -366,10 +366,14 @@ export function Constellations({
       }
     },
     draw(ctx, env) {
-      if (!N || this.opacity <= 0.002) return;
+      // o rodapé 3D tira as figuras junto com o buraco negro (`env.camera.figuras`)
+      const presenca = this.opacity * env.camera.figuras;
+      if (!N || presenca <= 0.002) return;
       const zk = env.camera.k;
       const zooming = env.camera.moving;
       const { cx, cy } = env;
+      // o céu subindo com o olhar do rodapé 3D: as figuras sobem junto, sem dar a volta
+      const sobe = env.camera.subida * env.H;
 
       /**
        * Posições do quadro em buffers pré-alocados: nada de `[x, y]` por estrela.
@@ -381,13 +385,13 @@ export function Constellations({
       if (zooming) {
         for (let i = 0; i < N; i++) {
           vx_[i] = cx + (px_[i] + dx_[i] - cx) * zk;
-          vy_[i] = cy + (py_[i] + dy_[i] - cy) * zk;
+          vy_[i] = cy + (py_[i] + dy_[i] - cy) * zk - sobe;
         }
       } else {
         // a profundidade (ver `Z_FIGURA`): em repouso `escala` é 1 e isto é o de antes
         for (let i = 0; i < N; i++) {
           vx_[i] = cx + (px_[i] - cx) * escala + dx_[i];
-          vy_[i] = cy + (py_[i] - cy) * escala + dy_[i];
+          vy_[i] = cy + (py_[i] - cy) * escala + dy_[i] - sobe;
         }
       }
 
@@ -401,7 +405,7 @@ export function Constellations({
       const formando = p < 1;
 
       // linhas: um único stroke para toda a camada
-      ctx.globalAlpha = this.lineAlpha * env.camera.fade * this.opacity;
+      ctx.globalAlpha = this.lineAlpha * env.camera.fade * presenca;
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -436,7 +440,7 @@ export function Constellations({
       for (let b = 0; b < buckets; b++) {
         const n = count[b];
         if (!n) continue;
-        const alfa = ((b + 0.5) / buckets) * this.opacity * GLOW_ALPHA;
+        const alfa = ((b + 0.5) / buckets) * presenca * GLOW_ALPHA;
         const off = b * N;
         for (let k = 0; k < n; k++) {
           const i = bucket[off + k];

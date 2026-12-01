@@ -18,6 +18,10 @@ export interface Stage {
     saltar(): void;
     /** liga ou desliga a deriva lenta para dentro do céu */
     derivar(ligada: boolean): void;
+    /** o céu sobe na tela (fração da altura), acompanhando o olhar do rodapé 3D */
+    subirCeu(fracao: number): void;
+    /** a presença das figuras, de 0 a 1 (o rodapé 3D as tira antes do chão) */
+    figuras(presenca: number): void;
   };
   readonly qualidade: {
     /** o nível em vigor e o que a medição sabe desta máquina (ver o topo do arquivo) */
@@ -31,6 +35,11 @@ export interface Stage {
     comecar(m: Medicao): void;
     /** chamado uma vez por visita, quando a medição fecha, para guardá-la */
     aoMedir(fn: (m: Medicao) => void): void;
+    /**
+     * Suspende o julgamento: um custo de fora (o 3D do rodapé, na mesma GPU) não
+     * é regime da cena, e derrubaria o céu sem melhorar nada. O nível fica onde está.
+     */
+    suspender(sim: boolean): void;
   };
   /** busca uma camada pelo nome; `undefined` se ela não estiver montada */
   layer<T extends Layer = Layer>(name: string): T | undefined;
@@ -199,7 +208,7 @@ export function createStage(canvas: HTMLCanvasElement, layers: Layer[], opcoes: 
     t: 0,
     dt: 0,
     mouse: { x: -1e5, y: -1e5, active: false },
-    camera: { k: 1, moving: false, progress: 1, fade: 1, avanco: 0, rolagem: 0, salto: 0 },
+    camera: { k: 1, moving: false, progress: 1, fade: 1, avanco: 0, rolagem: 0, salto: 0, subida: 0, figuras: 1 },
     bus: {},
     leve: true,
     densidade: 0,
@@ -278,6 +287,7 @@ export function createStage(canvas: HTMLCanvasElement, layers: Layer[], opcoes: 
   let julgarApos = 0;
   /** o nível que quem visita escolheu, ou `null` */
   let manual: number | null = null;
+  let suspensa = false;
   /**
    * O limite e o ideal, em nível: onde o consumo chegaria a `limiteConsumo` e à meta.
    * `null` até fechar as `AMOSTRAS`; depois, fixos na visita.
@@ -353,7 +363,7 @@ export function createStage(canvas: HTMLCanvasElement, layers: Layer[], opcoes: 
   /** `intervalo`: desde o último quadro desenhado; `custo`: o trabalho deste, ambos em segundos */
   const julgar = (intervalo: number, custo: number) => {
     // um momento pesado conhecido não é regime: fica fora da conta, e a janela recomeça
-    if (env.camera.salto > 0 || env.bus.well || env.bus.shock) {
+    if (suspensa || env.camera.salto > 0 || env.bus.well || env.bus.shock) {
       julgarApos = parede + ASSENTA;
       trabalho = 0;
       quadros = 0;
@@ -606,6 +616,12 @@ export function createStage(canvas: HTMLCanvasElement, layers: Layer[], opcoes: 
       derivar(ligada: boolean) {
         derivaLigada = ligada;
       },
+      subirCeu(fracao: number) {
+        env.camera.subida = fracao;
+      },
+      figuras(presenca: number) {
+        env.camera.figuras = presenca;
+      },
       zoomOut(from = 26, dur = 1.5) {
         camFrom = from;
         camDur = dur;
@@ -645,6 +661,9 @@ export function createStage(canvas: HTMLCanvasElement, layers: Layer[], opcoes: 
         limite = m.limite;
         ideal = m.ideal;
         if (manual === null) aplicar(m.ideal);
+      },
+      suspender(sim) {
+        suspensa = sim;
       },
       aoMedir(fn) {
         aoMedir = fn;

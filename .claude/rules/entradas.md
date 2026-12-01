@@ -14,15 +14,14 @@ Carreira e a decifragem da bio. A navegação em si está em `navegacao.md`.
 A moldura é comum — `.bloco[data-ativo]` chega da profundidade: de 0,86× e 8px de desfoque até o
 estado natural, com a opacidade (ver `direcao-visual.md`) —, mas **o conteúdo de cada seção
 entra com um gesto próprio**. `inicio` tem dois: o zoom da câmera saindo do horizonte, que é só da
-abertura, e a cascata de etiqueta, nome e legenda, que se refaz a cada volta (ver *O Início se refaz
-a cada volta*).
+abertura, e a assinatura se escrevendo, que numa volta chega pronta (ver *O Início se refaz a cada
+volta*).
 
 | Seção | Entrada | Onde |
 |---|---|---|
-| Sobre (o arquivo) | cada seção de texto chega cifrada e se decifra da esquerda para a direita, um parágrafo depois do outro | `hooks/useDecipher.ts` |
+| Sobre | cada bloco chega da profundidade quando aparece na tela (e não quando a seção abre), o líquido dos atributos sobe e as barras do XP e da formação se enchem | `poster/useVisto.ts`, `poster.module.css` |
 | Projetos pessoais | a sessão chega da profundidade, e de novo a janela e a ficha a cada troca de aba; as gavetas chegam uma depois da outra, e o ano de commits se desenha da esquerda quando uma abre | `Projeto.module.css` |
 | Carreira | o maço de crachás chega do fundo depois do bloco (300ms) e o cordão balança | `Cracha.module.css`, `Cracha.tsx` |
-| Sobre (a formação) | a onda em pé e a inversa se desenham em sentidos opostos, os nós acendem atrás delas e as linhas do medidor se preenchem uma a uma | `AboutSection.module.css` |
 | Música | tudo chega da profundidade: o destaque, depois as capas uma a uma e os retratos por último | `MusicSection.module.css` |
 | Jogos | as capas do deque chegam do fundo, a da frente primeiro (e de novo a cada troca de aba); o boneco do Minecraft chega do fundo **quando aparece na tela** (não quando a seção abre) e faz um gesto sorteado | `GamesSection.module.css`, `Boneco.module.css`, `comportamento.ts` |
 | Filmes | a película chega da profundidade depois do bloco (300ms), e de novo a cada troca de aba | `FilmsSection.module.css` |
@@ -91,43 +90,45 @@ recoloca no lugar.
 
 ### O Início se refaz a cada volta
 
-A cascata do Início (etiqueta, nome e legenda) ficava presa ao mount e rodava uma vez só, na
-abertura: quem voltava ao topo encontrava o nome parado. Hoje ela pende de `data-ativo`, como as
-entradas das outras seções, e recomeça a cada volta, com o brilho do nome em laço depois dela.
+O Início é só o nome, e o nome é a assinatura (`<luuspz-signature>`, ver `arquitetura.md`), escrita à
+mão como na `/abertura/`. Ela substituiu as letras que chegavam do fundo e o brilho que passava por
+elas, e a etiqueta "Identidade" e o carrossel de cargos que a cercavam saíram junto (24/11/2026, a
+pedido do Lucas). O glitch é preto, e não o azul do componente.
 
 Ela tem **dois relógios**, e o que os separa é a seção já ter saído de cena uma vez (`data-volta`,
-estado derivado durante o render, como na Trajetória):
+estado derivado durante o render, como na Trajetória): na abertura ela começa a se escrever em
+`--abertura-nome` (1,35s), e numa volta chega já escrita, com a `fina`, pendurada em `data-ativo`
+como as entradas das outras seções. Quem abre o site pelo endereço de outra seção já começa como
+volta.
 
-| | etiqueta | nome | legenda | brilho |
-|---|---|---|---|---|
-| abertura | 1,2s | 1,35s | 1,85s | 3,3s (`--abertura-fim`) |
-| volta | 0s | 0,15s | 0,65s | 1,35s, quando o nome acaba de se formar |
+Quatro coisas na ligação (`Assinatura`, em `HeroSection.tsx`) não são detalhe:
 
-A volta é a mesma cascata sem a espera do HUD, com os mesmos intervalos entre as peças. O brilho
-entra logo depois do nome porque não sobra nada chegando com que ele dispute atenção; na abertura ele
-espera o cabeçalho e o menu de opções assentarem (ver `hud.md`). Quem abre o site pelo endereço de
-outra seção já começa como volta.
+- **o componente escreve assim que entra na página**, e não sabe do HUD. O Início só o monta no
+  instante `--abertura-nome`, lido do `reset.css` por `getComputedStyle`: o cronograma continua num
+  lugar só;
+- **a escrita roda em todo carregamento**, como a câmera que sai do buraco negro. O componente
+  escreveria uma vez por sessão, e o Início apaga a chave dele (`luuspz-signature:intro`) antes de
+  montá-lo. É um detalhe interno do componente, e a constante diz isso;
+- **quem sai do Início antes da hora recebe a assinatura pronta**, sem `intro`. Quem chega por
+  `#profile/about` passa pelo Início ativo no primeiro render: decidir pelo `ativo` do mount escrevia o
+  nome fora de vista. A decisão é pelo `saiu`, recalculado a cada render;
+- **o título reserva o lugar** (`height: 1.8em`, as duas linhas da assinatura) desde o primeiro
+  quadro.
 
-**O cargo da legenda gira** entre `hero.cargos` (`Cargos`, em `HeroSection.tsx`), a cada 3,8s e só com
-a seção ativa. É o RotatingText do reactbits (`flip`) sem o desenho animado: a letra tomba em X em
-cascata (35ms por letra), com `--ease-saida`, desfoque e um clarão que esfria, sem mola. A chave da
-palavra é o contador de giros, então a que sai é a mesma que era a atual. Fora de cena o contador volta
-a zero. O primeiro cargo chega só com a cascata da legenda; com menos movimento o cargo não gira. Os
-glifos são `aria-hidden` e um `.oculto` leva o cargo da vez. `hero.legenda` continua existindo: é a
-ocupação do relatório de Sobre.
+**A assinatura é `inert`**, e o `<h1>` leva o nome no `aria-label`. O link dela para `luuspz.dev`,
+no próprio site, recarregava a página, perdia a tela e repetia a abertura, e era a primeira parada do
+Tab (decisão do Lucas, 24/11/2026). O clique e a tecla que pulam a escrita continuam valendo, porque
+o componente os ouve na janela.
 
-Duas coisas vieram junto, e nenhuma é opcional:
+**Fora de cena o Início fica apagado**, com a mesma transição de 0,9s do `.bloco`. Sem isso a
+rolagem de volta mostraria o nome inteiro, e ele sumiria no quadro em que a seção vira a ativa, só
+para chegar de novo.
 
-- **fora de cena o Início fica apagado**, com a mesma transição de 0,9s do `.bloco`. Sem isso a
-  rolagem de volta mostraria o nome inteiro, já formado, e ele sumiria no quadro em que a seção vira a
-  ativa, só para se refazer;
-- **a faixa do brilho descansa fora do texto.** Fora da animação o `background-position` é `-50%`, a
-  mesma posição em que ela para entre uma passada e outra. Na posição inicial do navegador, que valia
-  durante o atraso da abertura, a crista ficava parada sobre a última letra enquanto o nome se formava.
-
-Pendurado em `data-ativo`, o brilho também para quando o Início sai de cena. O Início não mora num
-`.bloco`, então a pausa de `section.module.css` não o alcançava, e o laço seguia rodando com a seção
-fora de vista.
+**O glitch da assinatura para fora de cena e na faixa 0 da qualidade.** As animações dela moram no
+shadow DOM, que o CSS do site não alcança, e a pausa passa pela variável que o componente lê
+(`--luuspz-signature-estado: paused`). O Início não mora num `.bloco`, então a pausa de
+`section.module.css` também não o alcançaria. A escrita em si é WAAPI, que a variável não pausa:
+quem sai do Início no meio dela a deixa terminar fora de vista.
 
 ### O crachá da Carreira só balança quando alguém mexe
 
@@ -140,6 +141,9 @@ todo em cena, e o laço dela some com a seção.
 A geometria e o resto do comportamento estão em `secoes.md` (*Seção "Carreira"*).
 
 ### A decifragem da bio
+
+A bio saiu do Sobre com o Pôster (29/11/2026), e o hook (`useDecipher`) continua no título da
+película de Filmes. O que está aqui vale para qualquer texto que se decifre.
 
 Um rAF só para todos os parágrafos (um por parágrafo seriam três relógios para o mesmo trabalho), a
 15fps. A escrita vai direto em `textContent`: um `setState` por quadro re-renderizaria a seção

@@ -16,7 +16,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { pathToFileURL } from 'node:url';
 import { Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { build } from 'esbuild';
 import {
+  compactPrimitive,
   dedup,
   flatten,
   getBounds,
@@ -34,6 +36,75 @@ import { Matrix3, Matrix4, Quaternion, Vector3 } from 'three';
 import { fatiaDe, validarContrato } from './banner/contrato.mjs';
 
 const CONTRATOS = 'scripts/banner/contratos';
+
+/** um módulo puro de `src/banner/` (`.ts`), empacotado com esbuild como no `check-banner.mjs` */
+async function carregarTs(relativo) {
+  const { outputFiles } = await build({
+    entryPoints: [new URL(`../${relativo}`, import.meta.url).pathname],
+    bundle: true,
+    format: 'esm',
+    write: false,
+    platform: 'neutral',
+    logLevel: 'silent',
+  });
+  return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+}
+
+/**
+ * O corte do que a câmera não vê (`src/banner/corte.ts`): cada triângulo vai ao mundo pela matriz de
+ * mundo do nó (que carrega o ajuste) e depois pelo lugar do PALCO, e sai se fica fora de todo quadro.
+ * Uma primitiva usada por dois nós só perde o triângulo que sai nos dois. Os índices são novos (um
+ * acessor pode ser dividido entre primitivas), e os vértices que sobram sem uso saem (`compactPrimitive`).
+ */
+async function cortarForaDoQuadro(doc, palco) {
+  const { poses, foraDoQuadro, noMundo } = await carregarTs('src/banner/corte.ts');
+  const { PALCO } = await carregarTs('src/banner/camera.ts');
+  const ps = poses();
+  const lugar = PALCO[palco];
+  const usos = new Map();
+  for (const no of doc.getRoot().listNodes()) {
+    const malha = no.getMesh();
+    if (!malha) continue;
+    const m = new Matrix4().fromArray(no.getWorldMatrix());
+    for (const prim of malha.listPrimitives()) {
+      if (!usos.has(prim)) usos.set(prim, []);
+      usos.get(prim).push(m);
+    }
+  }
+  const v = new Vector3();
+  for (const [prim, matrizes] of usos) {
+    const indices = prim.getIndices();
+    if (!indices) continue;
+    const pos = prim.getAttribute('POSITION');
+    const mundos = matrizes.map((m) => {
+      const w = [];
+      for (let i = 0; i < pos.getCount(); i++) {
+        v.fromArray(pos.getElement(i, [])).applyMatrix4(m);
+        w.push(noMundo([v.x, v.y, v.z], lugar));
+      }
+      return w;
+    });
+    const antes = indices.getArray();
+    const fica = [];
+    for (let t = 0; t < antes.length; t += 3) {
+      const [a, b, c] = [antes[t], antes[t + 1], antes[t + 2]];
+      if (mundos.some((w) => !foraDoQuadro([w[a], w[b], w[c]], ps))) fica.push(a, b, c);
+    }
+    if (fica.length === antes.length) continue;
+    if (!fica.length) {
+      prim.dispose();
+      continue;
+    }
+    prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(new antes.constructor(fica)).setBuffer(indices.getBuffer()));
+    compactPrimitive(prim);
+  }
+  // uma malha que ficou sem primitiva nenhuma sai, com o nó que a usava
+  for (const malha of doc.getRoot().listMeshes()) {
+    if (malha.listPrimitives().length) continue;
+    for (const no of doc.getRoot().listNodes()) if (no.getMesh() === malha) no.setMesh(null);
+    malha.dispose();
+  }
+}
 const SAIDA = 'src/banner/modelos';
 const TEXTURA_MAX = 1024;
 
@@ -447,6 +518,8 @@ export async function processar(doc, contrato, { ossos = {} } = {}) {
   //    O erro que a simplificação tolera é medido no tamanho da peça: depois de juntar ele seria medido
   //    no modelo inteiro (20 cm num posto de 20 m), e uma coluna fina ou um pneu viravam lascas.
   await doc.transform(dedup({ keepUniqueNames: true }), flatten(), weld());
+  // o que a câmera não vê sai antes de a conta do orçamento começar (ver `cortarForaDoQuadro`)
+  if (contrato.palco) await cortarForaDoQuadro(doc, contrato.palco);
   // a pintura e o vidro fazem a silhueta, e simplificados ganham manchas no reflexo:
   // quem paga o corte é o resto (rodas, luzes, pinças). A razão vale por primitiva, e o que
   // não tem o que cortar (uma caixa) estoura a conta, então repete até caber.

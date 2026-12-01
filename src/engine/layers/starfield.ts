@@ -218,6 +218,9 @@ export function Starfield({
       // no salto o campo de visão abre, e as estrelas fogem do centro
       const fov = 1 + env.camera.salto * 0.6;
       const { W, H } = env;
+      // o céu subindo com o olhar do rodapé 3D: quem estava na tela sobe e dá a volta por baixo
+      const sobe = env.camera.subida * H;
+      const volta = H + 2 * FORA;
 
       for (let i = 0; i < N; i++) {
         /* a projeção (ver `Z_PERTO`) */
@@ -225,7 +228,9 @@ export function Starfield({
         if (ze < 0) ze += 1;
         ze += Z_PERTO;
         const px0 = cx + (sx[i] / ze) * fov;
-        const py0 = cy + (sy[i] / ze) * fov;
+        let py0 = cy + (sy[i] / ze) * fov;
+        // só quem já estava dentro dá a volta: quem estava fora continua fora, e a densidade não muda
+        if (sobe && py0 >= -FORA && py0 <= H + FORA) py0 = ((((py0 - sobe + FORA) % volta) + volta) % volta) - FORA;
         bx[i] = px0;
         by[i] = py0;
         // fora da tela não há física para ver nem brilho para desenhar: só a mola

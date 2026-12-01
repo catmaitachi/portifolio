@@ -111,6 +111,12 @@ também ao abrir, porque cada tela guarda a própria rolagem. **O mesmo aviso en
 progressão do topo** (`hud/Progresso`, ver `hud.md`): o `App` escreve nela por uma ref, na mesma
 função que move a câmera.
 
+**Numa tela com rodapé o progresso termina onde o rodapé começa** (`offsetTop` dele), e fica em 1
+enquanto ele rola: dentro do rodapé quem mexe o céu é o olhar que desce (ver `banner.md`). O empurrão
+da profundidade espalha as estrelas a partir do centro, e somado à subida do céu, que dá a volta por
+baixo, partia o céu em faixas andando em sentidos opostos (Lucas, 25/11/2026). A barra enche junto,
+no fim do Contato.
+
 **Trocar de tela é um salto** (ver `direcao-visual.md` e `motor.md`). O `App` dispara
 `camera.saltar()` só quando a tela muda de verdade (lendo a tela em vigor por ref), e o CSS da `Tela`
 faz a parte do conteúdo: a que sai acelera para a câmera (cresce, desfoca, some em 0,5s) por
@@ -136,7 +142,7 @@ moldura chanfrada com fundo preto, que ficou apertada e pesada, e saiu.
 
 **As subseções de cada tela ficam numa lista que abre embaixo do nome.** Apontar o nome abre a
 lista, em pé, uma subseção por linha, **centrada sob o nome**, e clicar numa rola até ela; fora do hover não há nada embaixo
-do cabeçalho. A lista marca a subseção que ocupa a tela. A Identidade lista Sobre mim e Contato: o
+do cabeçalho. A lista marca a subseção que ocupa a tela. A Identidade lista Sobre mim, Contato e Descanso: o
 Início não entra, porque é o topo da própria tela.
 
 Todas as listas ficam montadas, e a que entra desliza de lado pela diferença de índice em `TELAS`
@@ -149,6 +155,15 @@ e tocar em outra tela vai até ela.
 
 Ir a uma subseção da **mesma** tela rola suave até ela; de **outra** tela é seco, porque o salto já é
 o movimento (`irParaParte`, no `App`).
+
+**No fim de uma tela, o nome da próxima brilha** (`data-chama`, pedido do Lucas, 25/11/2026): a faixa
+clara que atravessava o nome do Início (ver `hud.md`) passa pelo nome, em 2,8s a cada 8,4s. O fim é o
+da rolagem de verdade (a `Tela` avisa `noFim` junto do progresso): na Identidade, o rodapé inteiro na
+tela, e não o progresso da câmera, que chega a 1 quando ele começa a entrar. **A base do degradê é a
+cor do nome apagado**: com o `#a6a6a6` do nome antigo o nome inteiro clareava de uma vez, e o Lucas
+pediu algo mais leve. A Trajetória é a última tela, e no fim dela nada brilha. O `App` guarda só um
+booleano, que muda ao cruzar o fim e não a cada quadro. Apontado, o nome volta ao hover de sempre; na
+faixa 0 de qualidade e com movimento reduzido, sem faixa, ele só sobe um degrau (`--tx-apoio`).
 
 Não existe faixa de seções no rodapé do celular nem menu na direita do desktop.
 
@@ -201,6 +216,18 @@ O `localStorage` do lado (`portfolio.modo`) não é mais lido nem escrito.
 parte é o nome da tela**: "Início" não diz nada a quem olha a aba, "Identidade" diz onde se está. O
 `<title>` do `index.html` existe só até o React assumir.
 
+### Vercel Analytics
+
+`inject()` de `@vercel/analytics` no `main.tsx`, sem o componente React (01/12/2026). Sozinho, **só a
+chegada vira visita** (com o hash de entrada): trocar de tela por `pushState` ou `hashchange` não manda
+nada. Por isso o `useHashRoute` chama `pageview` a cada troca de **tela** (o voltar incluído), e não de
+seção, que mudaria a cada rolagem e gastaria a cota do plano. Duas coisas conferidas no modo debug:
+
+- **depois** de escrever o hash, porque o script monta o endereço com o `location.hash` corrente;
+- `route: '/#journey', path: '/'`: um `#` no `path` sai codificado (`/%23journey#hobbies`).
+
+A cidade não aparece no painel (só o país); decisão adiada.
+
 ### As setas horizontais são de quem está na tela
 
 ↑/↓ são da rolagem da tela; **←/→ são da seção aberta**, sem exigir foco: `useArrowKeys(ativo,
@@ -214,3 +241,31 @@ A exceção mora no hook: `editandoTexto()`, porque num campo de texto a seta é
 
 Fora da seção `inicio` o HUD cai para opacidade .16. Os anéis **não** encolhem com o buraco negro:
 eles ficaram menos chamativos quando ele sai de cena, e isso basta.
+
+### A Identidade termina no chão (`Rodape`)
+
+Depois do Contato vem o **Descanso** (`descanso`, pedido do Lucas, 25/11/2026): uma parte da
+Identidade como as outras para o cabeçalho, o endereço (`#profile/rest`) e o título da aba, mas que
+**não é `<section>`**: é o `<footer>` do rodapé 3D, sem céu próprio e sem número. No `MONTAR` do `App`
+ele é `null`, e a `Tela` monta no lugar dele o que recebe pela prop `rodape`. Por isso o filho de
+índice `i` continua sendo a parte `i`, e o `medir` e o `posicionar` não precisaram de caso à parte.
+Quatro coisas mudaram por causa dele:
+
+- **no fim da rolagem, a última parte só vira a atual se ocupar 40% da tela ou mais.** Na faixa 0
+  da qualidade o Descanso é uma linha de aviso no pé do Contato, e a atual continua sendo o Contato;
+- **quando a linha já passou do fim da última parte, ela continua sendo a atual.** Antes de o
+  Descanso existir, o rodapé ocupando a tela devolvia a seção atual ao Início, e o endereço, o título e
+  os canais voltavam junto;
+- **os seletores de última seção são `section:last-of-type`**, e não `:last-child`, senão o rodapé
+  herdava o `--secao-min: 100svh` e o respiro do Contato. **E com o rodapé depois, a última seção perde
+  os dois** (`:has(~ footer)`): a rolagem continua por ele e ela chega ao topo de qualquer jeito, e a
+  tela inteira com o respiro largo só afastavam o chão do Contato (pedido do Lucas, 25/11/2026);
+- **a máscara de baixo cede ao rodapé**: a `Tela` escreve `--chao` (o quanto o rodapé já subiu na
+  tela, preso em 400px, e só quando muda), e a faixa que o HUD apaga desce junto com ele e sai quando
+  ele a cobre. Primeiro ela só cedia nos últimos pixels da rolagem, e o pé da cena ficava escuro
+  enquanto o chão subia (Lucas, 25/11/2026: quebrava a imersão). O asfalto vai até a borda;
+- **a tela com rodapé não quica** (`overscroll-behavior-y: none`; as outras ficam em `contain`): o
+  elástico do fim da rolagem no macOS e no iOS puxava o chão para cima e mostrava o céu sob o asfalto
+  (Lucas, 25/11/2026).
+
+O que acontece dentro dele (o buraco negro que sai e o olhar que desce) está em `banner.md`.

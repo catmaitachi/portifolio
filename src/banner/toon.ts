@@ -113,6 +113,8 @@ export function excecao(m: Material, alfa = 0): void {
 
 /** O objeto sai invertido no traço (branco cheio, linhas pretas): o carro. Alfa 0,5 na máscara. */
 export const INVERTIDO = 0.5;
+/** O vidro do carro: invertido como ele (0,4 ainda cai na faixa), mas com marca própria, para a divisa com a lataria virar contorno */
+export const VIDRO = 0.4;
 
 /** Um transparente que não é exceção: soma a cor como antes e deixa intacta a máscara do que está atrás. */
 export function preservaAlfa(m: Material): void {

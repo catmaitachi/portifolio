@@ -2,6 +2,7 @@
   "id": "hyundai-elantra-n",
   "tipo": "carro",
   "origem": "assets-src/hyundai-elantra-n/scene.gltf",
+  "palco": "carro",
   "modo": "fatias",
   "mapa": {
     "porMaterial": {

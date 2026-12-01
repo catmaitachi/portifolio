@@ -23,6 +23,8 @@ export interface Contexto {
   hora: Hora;
   /** a variante do filtro de traço; `nenhum` é a cena realista */
   arte: Arte;
+  /** céu transparente (o banner dentro do site): a névoa vai para o preto, a cor de fundo da página */
+  transparente: boolean;
   /** os ajustes do nível corrente no momento do `montar`; depois chegam por `aplicarNivel` */
   ajustes: Ajustes;
   reduzido: boolean;
@@ -38,5 +40,7 @@ export interface Componente {
   /** em pixels de CSS */
   redimensionar?(largura: number, altura: number): void;
   aplicarNivel?(a: Ajustes): void;
+  /** o olhar da câmera mudou (0 o céu, 1 o enquadramento; ver `camera.ts`): para o que se move com ele */
+  olhar?(olhar: number): void;
   descartar(): void;
 }

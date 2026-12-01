@@ -2,7 +2,7 @@
  * Entrada: as capas chegam do fundo, uma atrás da outra, a da frente primeiro.
  *
  * É a física do deque: nada sobe, tudo vem da profundidade (pequeno, fora de
- * foco e apagado), como as letras do nome. Quem anima é o miolo (`.arte`),
+ * foco e apagado). Quem anima é o miolo (`.arte`),
  * porque o `transform` da capa é escrito pela mola, e uma animação no mesmo
  * elemento o apagaria.
  *

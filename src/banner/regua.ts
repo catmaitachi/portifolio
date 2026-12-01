@@ -15,13 +15,15 @@ export interface Ajustes {
   contorno: boolean;
   /** a hachura do filtro de traço; sem ela fica só o traço */
   hachura: boolean;
+  /** quantas vezes a linha do traço é medida dentro de um pixel do carro (metade no que está perto, 1 no fundo) */
+  amostras: 1 | 2 | 4;
   fps: 30 | 60;
 }
 
 export const NIVEIS: Record<Nivel, Ajustes> = {
-  alto: { dprMax: 2, escala: 1, estrelas: 1, contorno: true, hachura: true, fps: 60 },
-  medio: { dprMax: 1.5, escala: 1, estrelas: 0.5, contorno: true, hachura: true, fps: 60 },
-  baixo: { dprMax: 1, escala: 0.85, estrelas: 0.5, contorno: false, hachura: false, fps: 30 },
+  alto: { dprMax: 2, escala: 1, estrelas: 1, contorno: true, hachura: true, amostras: 4, fps: 60 },
+  medio: { dprMax: 1.5, escala: 1, estrelas: 0.5, contorno: true, hachura: true, amostras: 2, fps: 60 },
+  baixo: { dprMax: 1, escala: 0.85, estrelas: 0.5, contorno: false, hachura: false, amostras: 1, fps: 30 },
 };
 
 export interface EstadoRegua {

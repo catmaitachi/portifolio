@@ -10,6 +10,13 @@
  * das palavras muda entre idiomas; `format()` respeita a do próprio dicionário.
  */
 
+/** Uma área da ocupação no Sobre; a `key` escolhe o ícone. */
+export interface AreaOcupacao {
+  key: 'software' | 'design' | 'fullstack' | 'ia';
+  titulo: string;
+  descricao: string;
+}
+
 export type Lang = 'pt' | 'en';
 
 export type SectionKey =
@@ -21,7 +28,9 @@ export type SectionKey =
   | 'musica'
   | 'jogos'
   | 'filmes'
-  | 'contato';
+  | 'contato'
+  /** o rodapé 3D da Identidade: não é uma `<section>`, e a `Tela` o monta no lugar dela (ver `Rodape`) */
+  | 'descanso';
 
 /**
  * As telas do site, que são o que o cabeçalho navega.
@@ -87,21 +96,28 @@ export interface Formacao {
  * chegou em inglês. `key` existe para o `check:i18n` ligar os dois lados da
  * lista, como faz com projetos e formações.
  */
-/**
- * Uma seção de texto do dossiê: um título e os parágrafos dela. Sem parágrafo, o
- * dossiê mostra o marcador de reservado: é um campo que existe e ainda não foi
- * escrito, e não pode ser preenchido com texto inventado.
- */
-export interface SecaoDossie {
-  key: string;
-  titulo: string;
-  paragrafos: string[];
-}
-
 export interface DadoPessoal {
   key: string;
   rotulo: string;
   valor: string;
+}
+
+/** um texto com marcadores `{0}`, `{1}`… que viram os `destaques`, acesos */
+export interface TextoAceso {
+  texto: string;
+  destaques: string[];
+}
+
+/**
+ * Um atributo da ficha do Perfil. `nivel` é a porcentagem a que o ícone se
+ * enche de líquido: nunca aparece como número.
+ */
+export interface Atributo {
+  key: 'raciocinio' | 'carisma' | 'criatividade' | 'resiliencia';
+  nome: string;
+  traco: string;
+  frase: string;
+  nivel: number;
 }
 
 /**
@@ -134,7 +150,7 @@ export interface Dictionary {
   nav: Record<SectionKey, string>;
   /** o nome de cada tela no cabeçalho; `Record` total, então uma tela nova quebra o build */
   telas: Record<TelaKey, string>;
-  hero: { nome: string; etiqueta: string; legenda: string; cargos: string[] };
+  hero: { nome: string; legenda: string };
   /**
    * O título da aba, com `{nome}` e `{parte}`.
    *
@@ -143,22 +159,36 @@ export interface Dictionary {
    */
   documento: string;
   /**
-   * A bio e os fatos embaixo dela. `dados` são os fatos que ficaram no lugar do
-   * carrossel de formação quando ela virou seção (ver `secoes.md`).
-   */
-  /**
-   * O dossiê: a ficha ao lado do retrato (os `rotulos` de campos que vêm de
-   * outros lugares, mais os `dados`) e as seções de texto embaixo dela.
+   * O Sobre como pôster (ver `secoes.md`): os dados ao lado do retrato (o nome
+   * completo e `dados`), a ficha do Perfil, a Esteira, o propósito, os valores
+   * e os títulos de cada bloco. Não há parágrafo.
    */
   sobre: {
     titulo: string;
-    rotulos: { nome: string; ocupacao: string; formacao: string };
+    rotulos: { nome: string; formacao: string };
+    /**
+     * As áreas de atuação, na Esteira do topo do relatório, na ordem do trabalho.
+     * `titulo` é o nome acessível da lista. Descrição vazia mostra `reservado`:
+     * cada uma precisa de uma prova (um projeto ou uma experiência), e não pode
+     * ser inventada.
+     */
+    ocupacao: { titulo: string; areas: AreaOcupacao[] };
     /** o nome inteiro, no campo Nome da ficha; o do `hero` é o nome de uso */
     nomeCompleto: string;
     /** o marcador de campo que existe e ainda não tem valor */
     reservado: string;
     dados: DadoPessoal[];
-    secoes: SecaoDossie[];
+    /** a frase ao lado do retrato; `{0}`… são os `destaques`, que acendem */
+    abertura: TextoAceso;
+    titulos: Record<'perfil' | 'competencias' | 'proposito' | 'valores' | 'formacao', string>;
+    /** o Perfil como ficha de personagem: o XP do ano e os atributos */
+    ficha: {
+      /** `faltam` leva `{n}`, os dias até o próximo aniversário */
+      rotulos: { nivel: string; proximo: string; experiencia: string; hoje: string; faltam: string };
+      atributos: Atributo[];
+    };
+    proposito: TextoAceso;
+    valores: { key: 'pessoas' | 'ambiente' | 'poder'; texto: string }[];
   };
   formacoes: {
     titulo: string;
@@ -393,7 +423,11 @@ export interface Dictionary {
     passar: string;
     versao: string;
   };
+  /** o rodapé 3D da Identidade: o aviso que fica no lugar dele na faixa 0 da qualidade (ver `Rodape`) */
+  rodape: { pesado: string };
   a11y: {
+    /** a cena 3D do rodapé da Identidade, que é desenho (`role="img"`) */
+    rodape: string;
     secoes: string;
     /** o nome acessível da foto do site; aceita `{nome}` */
     previa: string;
@@ -458,4 +492,6 @@ export interface Shared {
   projetos: { destaques: string[]; outros: string[] };
   canais: Canal[];
   logos: Record<string, { escala: number }>;
+  /** "AAAA-MM-DD": o nível e o XP da ficha do Sobre saem da conta, e não do dicionário */
+  nascimento: string;
 }

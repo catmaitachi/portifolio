@@ -11,6 +11,7 @@ import { useDocumentTitle } from '~/navigation/useDocumentTitle';
 import { rotaInicial, useHashRoute, type Rota } from '~/navigation/useHashRoute';
 import { camera } from '~/scene/camera';
 import { NOVA_NIVEIS, SECAO_DO_BURACO_NEGRO } from '~/scene/scenePlan';
+import { Rodape } from '~/scene/Rodape';
 import { SpaceCanvas } from '~/scene/SpaceCanvas';
 import { AboutSection } from '~/sections/about/AboutSection';
 import { ContactSection } from '~/sections/contact/ContactSection';
@@ -38,7 +39,8 @@ import styles from './App.module.css';
  * inteira justamente no quadro da explosão, que é o quadro em que o canvas mais
  * trabalha.
  */
-const MONTAR: Record<SectionKey, React.ComponentType<SectionProps>> = {
+/** `null` é a parte que não é seção: o Descanso, que a `Tela` recebe pronto por `rodape` */
+const MONTAR: Record<SectionKey, React.ComponentType<SectionProps> | null> = {
   inicio: memo(HeroSection),
   sobre: memo(AboutSection),
   projetos: memo(ProjectsSection),
@@ -48,6 +50,7 @@ const MONTAR: Record<SectionKey, React.ComponentType<SectionProps>> = {
   jogos: memo(GamesSection),
   filmes: memo(FilmsSection),
   contato: memo(ContactSection),
+  descanso: null,
 };
 
 /**
@@ -185,6 +188,14 @@ export function App() {
     [posicionar],
   );
 
+  /**
+   * A tela em vigor chegou ao fim: o cabeçalho acende a próxima (pedido do Lucas, 25/11/2026). É
+   * estado, mas só muda ao cruzar o fim: o mesmo valor não renderiza de novo.
+   */
+  const [noFim, setNoFim] = useState(false);
+  const iTela = TELAS.findIndex((x) => x.key === tela);
+  const proxima = noFim ? TELAS[iTela + 1]?.key : undefined;
+
   /** a barra de progressão do topo, que a rolagem escreve sem passar por estado */
   const progresso = useRef<ProgressoHandle>(null);
 
@@ -199,12 +210,13 @@ export function App() {
    * presença é zero (ver `trocouDeTela`).
    */
   const aoRolar = useMemo(() => {
-    const r = {} as Record<TelaKey, (p: number) => void>;
+    const r = {} as Record<TelaKey, (p: number, fim: boolean) => void>;
     for (const t of TELAS) {
       const temBuraco = abreComBuraco(t.key);
-      r[t.key] = (p) => {
+      r[t.key] = (p, fim) => {
         camera.rolar(p);
         progresso.current?.definir(p);
+        setNoFim(fim);
         if (temBuraco) camera.buraco(1 / (1 + 3.5 * p));
       };
     }
@@ -231,7 +243,7 @@ export function App() {
       <SpaceCanvas secao={parte} onNova={aoAcender} />
       <Hud ativo={parte === 'inicio'} />
       <Canais ativo={parte === 'inicio'} />
-      <SectionNav tela={tela} parte={parte} irPara={irParaTela} irParaParte={irParaParte} />
+      <SectionNav tela={tela} parte={parte} chamar={proxima} irPara={irParaTela} irParaParte={irParaParte} />
       <Opcoes />
 
       {TELAS.map((t) => (
@@ -243,6 +255,7 @@ export function App() {
           montar={MONTAR}
           registrar={registrar[t.key]}
           aoRolar={aoRolar[t.key]}
+          rodape={t.key === 'dossie' ? <Rodape ativa={t.key === tela} /> : undefined}
         />
       ))}
 

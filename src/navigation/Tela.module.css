@@ -103,7 +103,7 @@
   --secao-pt: clamp(140px, 24vh, 280px);
 }
 
-.tela > :last-child {
+.tela > section:last-of-type {
   --secao-pb: clamp(84px, 13vh, 120px);
 }
 
@@ -115,7 +115,24 @@
  * alcança o topo, e o `.rolavel` põe o conteúdo no meio. Uma última seção mais
  * alta que a tela (Filmes, Projetos) só ganha o respiro de baixo.
  */
-.tela > :last-child:not(:first-child) {
+.tela > section:last-of-type:not(:first-child) {
+  --secao-min: 100svh;
+  --secao-pb: var(--secao-pt);
+}
+
+/**
+ * **Com o rodapé depois, a última seção não precisa disso**: a rolagem continua por ele, e ir à
+ * seção a leva ao topo de qualquer jeito. A tela inteira e o respiro largo só afastavam o chão do
+ * Contato (pedido do Lucas, 25/11/2026), e a seção volta ao respiro de baixo das outras.
+ */
+.tela > section:last-of-type:not(:first-child):has(~ footer) {
+  --secao-min: 0;
+  --secao-pb: clamp(84px, 13vh, 120px);
+}
+
+/* na faixa 0 o rodapé é só uma linha de aviso (ver `Rodape.module.css`): a última seção volta à
+   tela inteira, com o conteúdo no meio, e o aviso cai no respiro de baixo dela */
+:global(:root:has(canvas[data-qualidade='0'])) .tela > section:last-of-type:not(:first-child):has(~ footer) {
   --secao-min: 100svh;
   --secao-pb: var(--secao-pt);
 }
@@ -129,3 +146,24 @@
   outline: none;
 }
 
+
+/**
+ * **Com o rodapé, a máscara de baixo cede.** O chão da Identidade (`Rodape`) é a
+ * cena até a borda da janela, e a faixa que o HUD apaga escurecia o pé dela
+ * enquanto subia, o que quebrava a imersão (Lucas, 25/11/2026). `--chao` é o
+ * quanto o rodapé já subiu na tela (a `Tela` o escreve, preso em 400px): a faixa
+ * desce junto com ele e sai quando ele a cobre inteira. Embaixo dela só há cena.
+ */
+.tela:has(> footer) {
+  /* o rodapé é o chão: o quique elástico do fim da rolagem (macOS, iOS) o puxaria para cima e mostraria o céu sob o asfalto */
+  overscroll-behavior-y: none;
+  --cede: min(calc(var(--hud-topo) + var(--hud-topo-respiro)), var(--chao, 0px));
+
+  mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--hud-topo-base) + var(--hud-topo-linha) * 0.5),
+    #000 calc(var(--hud-topo) + var(--hud-topo-respiro)),
+    #000 calc(100% - var(--hud-topo) - var(--hud-topo-respiro) + var(--cede)),
+    transparent calc(100% - var(--hud-topo-base) - var(--hud-topo-linha) * 0.5 + var(--cede))
+  );
+}

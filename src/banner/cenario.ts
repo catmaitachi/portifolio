@@ -32,7 +32,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brilho, mancha } from './brilho';
-import { PALCO } from './camera';
+import { PALCO, afastaColina } from './camera';
 import type { Componente, Contexto } from './tipos';
 import { PERTO, espalhar, noPatio, type IdPeca } from './deserto';
 import { CINZA_ARTE, excecao, materialAnime, preservaAlfa } from './toon';
@@ -115,6 +115,8 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
   // o relógio do neon que falha; parado, com movimento reduzido
   const tempoNeon = { value: 0 };
   let reduzido = false;
+  /** as três faixas de montanhas, de longe para perto: se aproximam em camadas com o olhar (`afastaColina`) */
+  const colinas: Mesh[] = [];
 
   return {
     async montar(c: Scene, ctx: Contexto) {
@@ -131,7 +133,8 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
       const ceuBaixo = new Color(hora.ceu[1].cor);
       // a névoa do horizonte: o chão distante derrete na cor do pé do céu
       const nevoa = new Color(hora.ceu[0].cor).lerp(ceuBaixo, 0.55).multiplyScalar(0.8);
-      c.fog = new Fog(arte ? '#000000' : nevoa, 70, 520);
+      // transparente, o que fica atrás é o céu do site, preto: o horizonte derrete nele
+      c.fog = new Fog(arte || ctx.transparente ? '#000000' : nevoa, 70, 520);
       // o que um chão plano recebe: o sol rasante (quente) e o céu por cima (frio)
       const luzChao = new Color(hora.luz.cor)
         .multiplyScalar(hora.luz.forca * 0.29)
@@ -236,7 +239,7 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
         faixa.setAttribute('color', new BufferAttribute(cores, 3));
         faixa.setIndex(indices);
         // no traço as montanhas são preto: fica só a silhueta delas contra o céu
-        malha(faixa, new MeshBasicMaterial({ color: arte ? '#000000' : '#ffffff', vertexColors: !arte, fog: false }));
+        colinas.push(malha(faixa, new MeshBasicMaterial({ color: arte ? '#000000' : '#ffffff', vertexColors: !arte, fog: false })));
       }
 
       // ── a estrada: asfalto gasto até debaixo da câmera, que reflete o céu no ângulo rasante ──
@@ -474,7 +477,8 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
       // o brilho do neon nas âncoras `brilho_*`, e a luz que ele joga no chão em `chao`
       gltf.scene.traverse((o) => {
         if (o.name.startsWith('ancora_brilho')) {
-          const luz = brilho({ cor: NEON, tamanho: 2.6, forca: hora.neon * 0.08 });
+          // largo, achatado e sem núcleo: a luz do posto espalhada no ar, e não uma bola (Lucas, 25/11/2026)
+          const luz = brilho({ cor: NEON, tamanho: 3.2, largura: 3.2, difuso: true, forca: hora.neon * 0.06 });
           // o clarão do neon é exceção, como o do farol: leva a cor e o halo
           if (arte) excecao(luz.material);
           o.add(luz);
@@ -495,6 +499,14 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
       c.add(...objetos);
     },
 
+    olhar(o) {
+      // só o raio (x e z): a altura fica, então de longe a faixa é mais baixa na tela e a base não sai do horizonte
+      colinas.forEach((m, i) => {
+        const f = afastaColina(i, o);
+        m.scale.set(f, 1, f);
+      });
+    },
+
     atualizar(t) {
       if (!reduzido) tempoNeon.value = t;
     },
@@ -503,6 +515,7 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
       if (cena) cena.fog = null;
       for (const o of objetos) o.removeFromParent();
       for (const d of descartaveis) d.dispose();
+      colinas.length = 0;
     },
   };
 }

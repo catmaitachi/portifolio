@@ -3,81 +3,99 @@ paths:
   - "src/sections/**"
 ---
 
-## Seção "Sobre": o dossiê
+## Seção "Sobre": o Pôster
 
-A primeira parte do Dossiê depois do Início é um **arquivo pessoal**, e ele foi desenhado para ler
-como documento, e não como página de "sobre mim". Duas partes:
+**Direto e com apelo visual, para quem só passa os olhos** (29/11/2026). O Lucas achou que o dossiê
+tinha texto demais e que quase ninguém leria os parágrafos. O Sobre virou uma coluna só, com muito
+ar e o mesmo vão entre as seções (`--vao`: 220px, 140px no celular), e o tom pessoal passou para as
+formas. Escolhido num ensaio (`docs/superpowers/refs/sobre/ensaio-sobre.html`, aba A+), com spec e
+plano em `docs/superpowers/`. Os componentes moram em `about/poster/`.
 
-- **a ficha**: o retrato e, ao lado dele, os campos, rótulo em versalete e valor na mesma linha,
-  separados por um tracejado de 1px, como um formulário preenchido. O tracejado é o que separa a ficha
-  de um parágrafo: cada linha é um dado, e não uma frase. No celular o rótulo sobe para cima do valor;
-- **as seções**, numeradas, com o título em versalete e um risco fechando a linha: Perfil, Propósito,
-  Valores e Formação. O espaço entre elas é curto (`--parte-gap`), porque é o mesmo documento
-  continuando.
+A ordem: **Abertura, Perfil, Competências, Propósito, Valores e Formação.** Cada bloco depois da
+abertura tem o título centrado em versalete com um fio que desce (`Bloco`), e **não há parágrafo em
+nenhum**.
 
-**Os campos saem de onde o dado já mora**: o nome completo de `sobre.nomeCompleto` (o do `hero` é o
-nome de uso, e continua no título do relatório), a ocupação do `hero`, residência e aniversário de
-`sobre.dados`. O codinome saiu. O que ainda não existe aparece
-como **reservado** (`sobre.reservado`), apagado. É um campo que ninguém
-preencheu, e não pode ser preenchido com texto inventado (ver `pendencias.md`).
+- **A abertura**: o retrato (`PortraitCard`, com a inclinação) com uma moldura deslocada atrás e, ao
+  lado, "Um humilde *desenvolvedor*.", com a palavra acesa (`sobre.abertura`, marcadores `{0}` e
+  `trechos`). Embaixo, o nome completo e `sobre.dados` em colunas separadas por fios. O nome em
+  título e o cargo saíram: repetiam o Início. No celular a abertura empilha e fica no eixo, com o
+  retrato, a frase e os dados centrados.
+- **O Perfil é uma ficha de personagem**, sem caixa em volta (`Ficha`), com um d20 no centro do topo
+  que rola uma vez quando a ficha aparece:
+  - **o XP** vai do último aniversário ao próximo (`xpDoAno`, com `NASCIMENTO` de `shared.json`),
+    calculado na hora: o nível cheio de um lado e o próximo em contorno do outro, a barra com os
+    doze meses marcados, o ponto "hoje" pulsando, as duas datas (`Intl.DateTimeFormat`) e "faltam N
+    dias". No celular sai a data do meio e o rótulo "hoje", que caía em cima de "Experiência";
+  - **quatro atributos de carreira** (Raciocínio, Carisma, Criatividade e Resiliência), cada um
+    com um ícone (cérebro, óculos de sol, lâmpada e montanha) que **se enche de líquido até o
+    nível** (`Liquido`). Sem número, sem modificador e sem abreviação: o nível é só a altura da
+    água. A forma fechada de cada ícone recorta a água (o cérebro é uma silhueta fechada porque
+    as duas metades finas não seguravam o líquido), há uma segunda onda mais clara atrás e bolhas
+    subindo, e o contorno inverte onde a água passa (`mix-blend-mode: difference`). O líquido sobe
+    quando a ficha aparece. Os níveis são de brincadeira (ver `pendencias.md`). No celular os
+    atributos ficam dois por dois;
+  - **os defeitos saíram** (1/12/2026, a pedido do Lucas). Eram quatro frases curtas no pé da
+    ficha, em itálico e entre aspas, e com eles saiu a face itálica da fonte no `index.html`.
+- **As Competências** são a Esteira de hoje, sem frase de efeito (ver adiante).
+- **O Propósito é uma frase grande**, com as palavras-chave acesas: "Tecnologia que cuida das
+  *pessoas* e do *planeta*, construída junto com a *IA*."
+- **Os Valores são selos** (`Selos`): três carimbos redondos com o valor escrito duas vezes em
+  volta do círculo (`textPath`), girando devagar e mais rápido sob o mouse, e o desenho no meio
+  (coração, folha e balança). O texto em volta é desenho, e o valor vai escrito para o leitor de tela.
+- **A Formação é porcentagem** (`Formacao`): o logo, o estado, o curso e uma barra contínua com o
+  número (`pctFormacao`: `feito/total`, 100 quando concluída). Nada de períodos à vista. O que está
+  em curso vem primeiro.
 
-**O cabeçalho é de ficha**, e não o título grande das outras seções: número, título em versalete
-(`Arquivo pessoal`) e um risco. O assunto do dossiê é a pessoa, e o nome dela é o primeiro campo. O
-desenho mora em `section.module.css` (`.ficha`, `.fichaIndice`, `.fichaTitulo`, `.fichaRisco`) porque o
-Contato, que fecha o dossiê, usa o mesmo.
+**Cada bloco chega da profundidade quando aparece na tela** (`useVisto`, com 20% à vista, uma vez
+só), e o mesmo `data-visto` sobe o líquido e enche as barras. Com movimento reduzido tudo já nasce no
+lugar: ícones cheios, barras cheias e selos parados.
 
-**Cada seção de texto decifra os próprios parágrafos** quando o dossiê entra, o que aqui lê como o
-arquivo sendo aberto. São contêineres separados porque o `useDecipher` trabalha nos `<p>` filhos
-diretos de um só, e os títulos no meio impedem que dividam um.
+**Fora de cena nada do Pôster anima.** A pausa de `.bloco` não basta, porque o shorthand
+`animation` vence a regra (a mesma lição da Esteira): `.poster:not([data-ativo])` pausa com
+`!important`, **e inclui `::before`**, porque o `*` não alcança pseudo-elemento e o ponto "hoje" é
+um.
 
-**A formação é uma lista, com o trilho ao lado desenhado como a curva da Trajetória, em pé** (`Onda`,
-no componente). É adaptação, e não cópia: as mesmas peças da curva (a onda apagada, a mesma onda
-espelhada no eixo e mais apagada, o trecho aceso, um pulso correndo por ela e o nó com o anel), numa
-linha vertical. Sem janela, sem navegação e sem troca entre formações: todas ficam à vista.
+O dossiê que existia antes (a ficha presa à esquerda com o retrato e os campos, as seções de texto
+que se decifravam, a formação com a onda em pé da Trajetória e o medidor de linhas) saiu inteiro,
+com `sobre.secoes`, `SecaoDossie`, `Onda`, `Medidor` e o `AboutSection.module.css`. Os parágrafos
+de Perfil, Propósito e Valores ficam no git.
 
-- **O nó cai onde a onda cruza o eixo**, no meio de cada formação, e por isso os nós ficam em coluna.
-  A onda cruza a intervalos iguais, então as linhas da lista têm a mesma altura (`grid-auto-rows:
-  1fr`) e nenhum `gap`: o espaço entre elas é `padding` da própria linha. A caixa do nó tem o tamanho
-  do ponto e se centra por `translate`: numa caixa de 0×0 o ponto caía meio ponto fora do cruzamento.
-  Entre a onda e a lista há um respiro próprio (`--onda-folga`).
-- **O trecho aceso** vai do nó do que está em curso ao do último concluído, o caminho já andado; a
-  pretensão fica no apagado. O nó em curso é o ativo da Trajetória (maior, cheio, com o anel), o
-  concluído é cheio e pequeno, a pretensão é tracejada.
-- **A entrada é a da Trajetória, em pé**: lá as ondas correm em sentidos opostos e param; aqui elas
-  se desenham em sentidos opostos (`clip-path`), e os nós acendem atrás. Deslizar a onda no próprio
-  eixo descobriria as pontas, que aqui são curtas. As pontas somem por máscara.
-- **A ordem é a dos estados** (`ORDEM_ESTADO`): primeiro o que está em curso, porque responde "onde
-  ele está hoje", depois o concluído, e a pretensão por último. Dentro do mesmo estado vale a ordem do
-  dicionário, porque `sort` é estável.
-- **O medidor são linhas simples de 1px**, uma por período (`progresso.total`, ou 8). As dos períodos
-  feitos (`progresso.feito`, ou todas quando concluído) se preenchem da esquerda para a direita, uma
-  depois da outra, quando o dossiê entra (pende de `data-ativo`, como as entradas). Uma barra de
-  caixas com borda pesava mais que o curso. O logo da instituição fica a .72. A pretensão de mestrado
-  saiu do conteúdo.
+### A ocupação: a Esteira
 
-Ela já foi uma tela à parte, com uma faixa de crachás, badges no pé do Sobre, um trilho reto de 1px
-com logos em branco cheio (um segundo desenho de linha do tempo na página, e os logos e o medidor
-acesos eram as coisas mais fortes do relatório) e, por um momento, uma cópia da curva horizontal da
-Trajetória com uma ficha por vez, que escondia a lista.
+**Quatro áreas numa linha, ligadas por um fio de 1px, no bloco Competências do Pôster** (`ocupacao/Ocupacao.tsx`):
+Engenheiro de Software, Designer Criativo, Desenvolvedor Fullstack e Builder AI-Native ("AI-Native
+Builder" em inglês; era Engenheiro de IA até 28/11/2026), nessa ordem.
+O pedido do Lucas foi que o visitante saísse pensando "domina várias áreas e entrega de ponta a
+ponta", e o fio é essa frase desenhada. Escolhida numa vitrine (27/11/2026,
+`docs/superpowers/refs/sobre/ensaio-ocupacao.html`, spec em `docs/superpowers/specs/`) contra
+crachás lado a lado (quatro peças paralelas não dizem "ponta a ponta") e um índice vertical.
 
-**Os títulos das seções centram o nome na altura do número.** Na linha de base, o versalete de 10px
-ficava rente ao pé do número de 28px e lia desalinhado.
-
-**Perfil, Propósito e Valores têm destaque sutil**: os nomes usam `--fs-pequeno` (11px) e
-`--tx-corpo`, com peso 400. A regra `.parteTitulo:has(+ .texto, + .reservado)` identifica as
-seções de texto também quando estão vazias; os números continuam em `--tx-marcador` e o título
-de Formação usa os valores base.
-
-**O retrato não tem cantos de mira.** Eles existiram, em L, e saíram.
+- **Apontar (com mouse), focar pelo teclado ou clicar abre a área**: o ícone anima, o fio acende do
+  começo até ela (`--ate`), os losangos até ali enchem e a descrição abre por baixo (`0fr` → `1fr`), com
+  o texto chegando da profundidade. O clique fixa (`aria-expanded`); no toque só o clique abre, porque
+  o navegador emula o `pointerenter` e o card ficaria preso aberto (`estadoCard`, em `estado.ts`).
+- **Ao fechar, o ícone termina o ciclo em curso** antes de voltar ao repouso (`ateParar`, pelo relógio
+  e pelo ritmo de cada ícone, com teto de 4s). Pelos eventos de animação não deu: o navegador os
+  atrasa e agrupa.
+- **Os ícones**: a Planta (os módulos se desenham, os pacotes correm até a base), A Noite Estrelada
+  (Van Gogh, domínio público, traço lido da pintura, numa moldura com filete e emendas; um lápis a
+  desenha e as estrelas piscam), a Requisição (vai, o servidor pisca, volta, a página se preenche) e o
+  mascote do Claude Code (os 36 quadros do GIF com os tempos originais, em contorno). **Todos têm o
+  mesmo tamanho na tela**: o `viewBox` de cada um é o lado maior do desenho em repouso dividido por
+  50/64, e `--k` compensa o traço.
+- **O que o navegador mediria vem pronto** (`ocupacao/gerado.ts`, de `npm run ocupacao:icones`): a
+  linha do tempo do lápis, os percursos dos pacotes e os quadros do Claude. Os `@keyframes` gerados
+  têm nome global e entram pela variável `--anim`, porque o CSS Modules renomearia o nome. A conta é
+  conferida por `npm run check:ocupacao`. O extrator dos quadros do Claude é
+  `scripts/ocupacao/clawd.py`, e o GIF de entrada fica fora do git.
+- **No celular** os cards empilham e cada um leva o trecho de fio até o próximo, em pé à esquerda: um
+  card aberto muda de altura, e um fio só sairia do lugar.
+- **Descrição vazia mostra o reservado**: cada área precisa de uma prova (um projeto ou uma
+  experiência) e não pode ser inventada (ver `pendencias.md`).
 
 - Retrato (`PortraitCard`): inclina seguindo o ponteiro com brilho especular (`hooks/useInclinacao`,
   ver `direcao-visual.md`). Ele escreve **direto no `style`** num rAF coalescido: um `setState` por
   `pointermove` re-renderizaria a seção dezenas de vezes por segundo para mudar dois números.
-- A largura do retrato é `--retrato` (200px, 104px no celular) e a proporção é `--retrato-ar`, que o
-  `PortraitCard` usa no `aspect-ratio`.
-- **A bio é o texto do Lucas em três partes** (Perfil, Propósito e Valores), revisada com o
-  `/humanizer` e com a voz da bio antiga ("pra", frases curtas). Texto novo dele passa pelo mesmo
-  filtro antes de entrar.
 
 ---
 
@@ -376,7 +394,7 @@ Três coisas em volta dela, e cada uma resolve um problema diferente:
 - **a cabeça.** Uma linha de 1px crescendo devagar é quase imperceptível de relance: o que se lê num
   medidor é a **borda**, não a área preenchida. Um traço curto e aceso encostado à direita do
   preenchimento viaja de graça com a mesma animação de largura;
-- **o brilho do nome passa por ela.** É o mesmo degradê e o mesmo ciclo de 8,4s da abertura, e o
+- **um brilho passa por ela.** É o degradê e o ciclo de 8,4s que o nome do Início tinha antes da assinatura, e o
   keyframe é **copiado** para o módulo de Música, porque CSS Modules escopa os dois lados do nome de
   uma animação (ver `hud.md`). O que se compartilha são os números, não a declaração;
 - **o tempo decorrido é o único JavaScript ali.** Escrito uma vez, o número ficaria vinte segundos

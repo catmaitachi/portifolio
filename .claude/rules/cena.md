@@ -7,7 +7,8 @@ paths:
 
 ## Cena por seção (`src/scene/`)
 
-`SpaceCanvas` é a **única** ponte entre React e o motor. O canvas fica fora do ciclo de render e a
+`SpaceCanvas` é a **única** ponte entre React e o motor do céu (o `Rodape`, ver `banner.md`, é a do
+motor 3D, que é outro). O canvas fica fora do ciclo de render e a
 única coisa que atravessa a fronteira é a seção ativa — trocar de idioma, abrir um projeto ou
 navegar na linha do tempo não toca na cena. O motor entra por `import()` dinâmico e sai num chunk
 próprio no build; nada da primeira pintura depende dele.
@@ -18,7 +19,15 @@ próprio no build; nada da primeira pintura depende dele.
   (o raio é `R0·strength·camera.k`) é a perspectiva da rolagem inteira, `1 / (1 + 3,5·p)`: ele
   encolhe rápido no começo e devagar depois, e no fim do dossiê ainda está lá, com um quinto do
   tamanho, distante. A primeira versão o fazia encolher só enquanto o Início saía de vista, e ele
-  sumia antes de a viagem pelas estrelas acabar.
+  sumia antes de a viagem pelas estrelas acabar. **No chão ele sai** (24/11/2026, pedido do Lucas):
+  enquanto o rodapé da Identidade entra, a presença é multiplicada até 0 (`camera.horizonte`, escrito
+  pelo `Rodape`), e só então a câmera do 3D baixa os olhos ao horizonte. Sem isso ele ficava sentado
+  nas montanhas. **E o céu sobe com o olhar do rodapé** (`camera.ceu`, `env.camera.subida`): o campo
+  de estrelas desloca quem está na tela e o faz dar a volta por baixo (quem estava fora continua fora,
+  e a densidade não muda), e as figuras sobem sem dar a volta; e **as figuras saem junto com o buraco
+  negro** (`env.camera.figuras`, pelo mesmo `camera.horizonte`), para a Fênix não aparecer sobre o
+  deserto. O `Rodape` só escreve esses fatores com a Identidade ativa, e os devolve ao sair. Ver
+  `banner.md`.
   **A rolagem é seguida a cada quadro**, e não por `tween`: a camada tem um `alvo` que o `update`
   persegue com inércia curta. Um `tween` novo a cada evento de rolagem recomeçava a curva do zero,
   saindo devagar, e o buraco negro só mudava de tamanho quando a rolagem parava. Salto de presença

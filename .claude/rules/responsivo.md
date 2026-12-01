@@ -11,7 +11,7 @@ os **redefine**. Nada de duplicar padding/altura em regra nova, nada de `!import
 | Onde | Tokens |
 |---|---|
 | `section.module.css` | `--pt --pb --px --gap` |
-| `AboutSection` | `--lado --retrato --retrato-ar --colunas-gap --parte-gap --texto-fs --logo-caixa --onda-w --onda-folga` |
+| `poster.module.css` (Sobre) | `--vao` (220px, 140px no celular), e `--retrato` na moldura da abertura. No celular a abertura empilha e fica no eixo, e os atributos ficam dois por dois |
 | `JourneySection` | `--exp-cargo --exp-gap --exp-bloco-gap --exp-txt --cracha-col --cracha-ar --fita-h` (no celular o crachá fica 4:5, menos alto) |
 | `MusicSection` | `--capa --capas-cols --artistas-cols` |
 | `ProjectsSection` (e `Projeto`) | `--proj-entre --gav-cols --gav-recuo`, e `--zoom` na janela da sessão (no celular a linha da gaveta fica com número, nome e ponta, e a ficha vira uma coluna) |

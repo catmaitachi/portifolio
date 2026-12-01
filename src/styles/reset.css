@@ -67,8 +67,8 @@
  * **Os nomes dizem o papel, não o valor.** É isso que deixa o `prefers-contrast`
  * logo abaixo subir todos os textos de uma vez, sem que nenhum módulo saiba.
  *
- * Fica de fora o que tem motivo próprio escrito onde está: o degradê do nome e os
- * anéis do HUD.
+ * Fica de fora o que tem motivo próprio escrito onde está: a assinatura do Início e
+ * os anéis do HUD.
  */
 :root {
   /* texto, do mais aceso ao mais apagado */
@@ -151,21 +151,19 @@
  *
  * A primeira versão levava 6,6s até a tela parar, e o nome só aparecia aos
  * 3,75s. Hoje o nome se forma a partir de 1,35s e tudo assenta em 3,3s. A ordem é
- * a mesma de antes: anéis, mira, nome, legenda, e a navegação por último.
+ * a mesma de antes: anéis, mira, o nome se escrevendo, e a navegação por último.
  */
 :root {
   /* o primeiro anel, e o intervalo até cada um dos seguintes */
   --abertura-aneis: 0.75s;
   --abertura-passo: 0.12s;
   --abertura-mira: 1.35s;
-  --abertura-etiqueta: 1.2s;
   --abertura-nome: 1.35s;
-  --abertura-legenda: 1.85s;
   --abertura-cabecalho: 2.2s;
   --abertura-opcoes: 2.4s;
   /* o fio da rolagem não espera o HUD: ele é feedback de quem rola, e quem rola cedo o quer à vista */
   --abertura-barra: 0s;
-  /* a última peça assentou: daqui em diante só o brilho do nome se move */
+  /* a última peça assentou: daqui em diante só o glitch da assinatura se move */
   --abertura-fim: 3.3s;
   /* quanto dura a aparição comum das peças do HUD */
   --abertura-fina: 0.8s;
@@ -265,8 +263,8 @@ textarea {
  * justificado e hifenizado, só com quebras e vãos menos bem resolvidos.
  *
  * Vale por elemento, como a regra de seleção acima: `<p>` é parágrafo em toda a
- * página. Os dois `<p>` que não são texto corrido — o índice da seção e a
- * etiqueta do nome — se desfazem disso no próprio módulo.
+ * página. O `<p>` que não é texto corrido, o índice da seção, se desfaz disso no
+ * próprio módulo.
  */
 p {
   text-align: justify;

@@ -81,6 +81,17 @@ export interface CameraState {
   rolagem: number;
   /** 0..1..0 durante um salto entre telas; as estrelas viram riscos radiais */
   salto: number;
+  /**
+   * Quanto o céu subiu na tela, em fração da altura: a câmera do rodapé 3D baixando
+   * os olhos ao horizonte (ver `scene/camera.ts`, `camera.ceu`). As estrelas sobem e
+   * dão a volta; as figuras sobem sem dar a volta. Em 0, o céu de sempre.
+   */
+  subida: number;
+  /**
+   * O quanto as figuras (as constelações) estão presentes, de 0 a 1: o rodapé 3D as
+   * tira junto com o buraco negro, antes de o chão chegar (`camera.horizonte`).
+   */
+  figuras: number;
 }
 
 /** Tudo o que uma camada pode ler em `update`/`draw`/`resize`. */

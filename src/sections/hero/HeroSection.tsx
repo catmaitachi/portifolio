@@ -5,77 +5,70 @@ import type { SectionProps } from '../types';
 import styles from './HeroSection.module.css';
 
 /**
- * Início: etiqueta, nome e legenda, em cascata.
+ * Início: só o nome, e o nome é a assinatura.
  *
- * A entrada é escalonada por `animation-delay`. Na abertura ela começa enquanto
- * os anéis do HUD ainda se formam, nos instantes `--abertura-*` do `reset.css`.
+ * A `<luuspz-signature>` (de `public/signature/`) é escrita à mão como na
+ * `/abertura/`, e a escrita entra no instante `--abertura-nome` do `reset.css`,
+ * enquanto os anéis do HUD terminam de se formar (ver `Assinatura`). O glitch é
+ * preto, e não o azul do componente: o site é monocromático.
  *
- * **As letras do nome chegam do fundo**, uma a uma, do desfoque ao foco, e a
- * ordem é a distância ao centro do nome (`--d`): o meio chega primeiro e as
- * pontas por último, como se a câmera que sai do buraco negro passasse por elas.
- * É a abertura da direção Travelling (ver `direcao-visual.md`). As letras são
- * `aria-hidden` e o `<h1>` leva o nome inteiro no rótulo: um leitor de tela não
- * pode soletrar o nome.
+ * A assinatura é `inert`: o link dela para luuspz.dev, no próprio site,
+ * recarregava a página e repetia a abertura, e era a primeira parada do Tab. O
+ * `<h1>` leva o nome no rótulo. O pulo da escrita continua, porque o componente
+ * ouve o clique e a tecla na janela.
  *
- * **A cascata se refaz a cada volta ao Início**, pendurada em `data-ativo` como
- * as entradas das outras seções, e numa volta ela corre sem a espera do HUD
- * (ver o módulo).
- *
- * Formado o nome, uma faixa clara passa por ele de tempos em tempos
- * (`brilhoNome` no módulo), em laço enquanto a seção está ativa. É CSS puro, sem
- * componente e sem dependência: o efeito é um degradê recortado no texto, e
- * mover o `background-position` é trabalho do compositor.
+ * Numa volta ao Início a assinatura não se reescreve: chega pronta, com a `fina`.
  */
+// detalhe interno de public/signature/signature.js: apagá-la faz a intro rodar em todo carregamento
+const VISTA_INTRO = 'luuspz-signature:intro';
+
 /**
- * O cargo, girando entre `hero.cargos`.
+ * A assinatura, montada no instante do nome.
  *
- * Adaptação do RotatingText (reactbits, `flip`): cada letra tomba em X, em
- * cascata a partir da primeira. Tirou-se a mola e o corte seco do original, e
- * ficou a curva `--ease-saida`, o desfoque e um clarão que esfria, para ler como
- * painel e não como desenho animado.
+ * O componente começa a escrever assim que entra na página, e não sabe nada do
+ * HUD. Então ele só entra aos `--abertura-nome`, lidos do `reset.css` para o
+ * cronograma continuar num lugar só, e entra com `intro`. A câmera sai do buraco
+ * negro a cada carregamento, e a escrita a acompanha: por isso a chave da sessão,
+ * que faria a escrita rodar uma vez só, sai antes.
  *
- * `n` é o contador de giros, e a palavra da vez é `n % cargos.length`. A chave é o
- * próprio `n`: a palavra que sai é a que era a atual, com a mesma chave, então o
- * React só troca a classe e a animação de saída parte de onde ela estava. Fora de
- * cena o contador volta a zero, e o primeiro cargo chega com a cascata do Início
- * (a legenda), sem animação de letra. Sem movimento reduzido o cargo não gira.
+ * Sem abertura (com menos movimento, ou o Início saiu de cena antes da hora,
+ * como em quem chega pelo endereço de outra seção) ela monta já, pronta.
  */
-function Cargos({ ativo }: { ativo: boolean }) {
-  const { cargos } = useT().hero;
-  const reduzido = useReducedMotion();
-  const [n, setN] = useState(0);
-  if (!ativo && n !== 0) setN(0);
+function Assinatura({ abertura }: { abertura: boolean }) {
+  const [montada, setMontada] = useState(!abertura);
+  const [escrever, setEscrever] = useState(false);
+  if (!abertura && !montada) setMontada(true);
 
   useEffect(() => {
-    if (!ativo || reduzido) return;
-    const id = setInterval(() => setN((v) => v + 1), 3800);
-    return () => clearInterval(id);
-  }, [ativo, reduzido]);
+    if (!abertura || montada) return;
+    const s = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--abertura-nome'),
+    );
+    const id = setTimeout(() => {
+      try {
+        sessionStorage.removeItem(VISTA_INTRO);
+      } catch {
+        /* sem storage, o componente escreve sempre */
+      }
+      setEscrever(true);
+      setMontada(true);
+    }, s * 1000);
+    return () => clearTimeout(id);
+  }, [abertura, montada]);
 
-  const palavra = (k: number, classe: string) => (
-    <span key={k} className={`${styles.cargo} ${classe}`} aria-hidden="true">
-      {[...cargos[k % cargos.length]].map((c, i) => (
-        // a posição é a identidade da letra: a palavra não se reordena
-        <span key={i} className={styles.glifo} style={{ '--i': i } as React.CSSProperties}>
-          {c}
-        </span>
-      ))}
-    </span>
-  );
-
-  return (
-    <span className={styles.cargos}>
-      <span className={styles.oculto}>{cargos[n % cargos.length]}</span>
-      {n > 0 && palavra(n - 1, styles.sai)}
-      {palavra(n, n > 0 ? styles.entra : '')}
-    </span>
-  );
+  return montada ? (
+    <luuspz-signature
+      inert
+      intro={escrever ? 'true' : undefined}
+      primary-color="#000"
+      secondary-color="#000"
+    />
+  ) : null;
 }
 
 export function HeroSection({ ativo }: SectionProps) {
   const t = useT();
-  const letras = [...t.hero.nome];
-  const meio = (letras.length - 1) / 2;
+  const reduzido = useReducedMotion();
 
   /**
    * Abertura ou volta?
@@ -96,30 +89,10 @@ export function HeroSection({ ativo }: SectionProps) {
       data-ativo={ativo || undefined}
       data-volta={saiu || undefined}
     >
-      <p className={styles.etiqueta}>
-        <span className={styles.regua} aria-hidden="true" />
-        <span>{t.hero.etiqueta}</span>
-        <span className={styles.regua} aria-hidden="true" />
-      </p>
-
       <h1 className={styles.nome} aria-label={t.hero.nome}>
-        <span aria-hidden="true">
-          {letras.map((c, i) => (
-            <span
-              // a posição é a identidade da letra: o nome não se reordena
-              key={i}
-              className={styles.letra}
-              style={{ '--d': Math.abs(i - meio).toFixed(1) } as React.CSSProperties}
-            >
-              {c}
-            </span>
-          ))}
-        </span>
+        <Assinatura abertura={!saiu && !reduzido} />
       </h1>
 
-      <p className={styles.legenda}>
-        <Cargos ativo={ativo} />
-      </p>
     </section>
   );
 }

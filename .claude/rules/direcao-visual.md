@@ -10,7 +10,7 @@ paths:
 
 - Preto profundo, **paleta estritamente monocromática** (preto/branco). Sem cor, sem gradiente
   colorido. As exceções são identidade de terceiro: as capas, artes e pôsteres das seções de dado
-  remoto.
+  remoto. A assinatura do Início entra com o glitch em preto, e não no azul do componente.
 - Estética sci-fi/HUD minimalista: linhas de 1px, tracejados finos, tipografia mono
   (IBM Plex Mono 300/400).
 - Tudo sutil. A intensidade foi reduzida várias vezes na fase de design (nebulosa, halo, borda do
@@ -31,8 +31,8 @@ da profundidade**. Os padrões abaixo valem para o que existe e para o que for e
 
 | Slot | Padrão | Onde mora | Referências |
 |---|---|---|---|
-| abertura | a câmera sai de dentro do buraco negro e as letras do nome chegam do fundo, do desfoque ao foco, o meio primeiro | `stage.camera.zoomOut` e `HeroSection` (`letraChega`) | getlayers/Flora, reactbits/BlurText |
-| tipografia | texto que entra vem da profundidade: pequeno (ou grande, se é letra), fora de foco e apagado, e assenta; nunca desliza de baixo | `.bloco` em `section.module.css`, `.letra` no Início | reactbits/BlurText, reactbits/SplitText |
+| abertura | a câmera sai de dentro do buraco negro e o nome se escreve à mão, a assinatura (`<luuspz-signature intro>`), no instante `--abertura-nome` | `stage.camera.zoomOut` e `HeroSection` (`Assinatura`) | getlayers/Flora |
+| tipografia | texto que entra vem da profundidade: pequeno (ou grande, se é letra), fora de foco e apagado, e assenta; nunca desliza de baixo | `.bloco` em `section.module.css` | reactbits/BlurText, reactbits/SplitText |
 | rolagem | rolar a tela empurra a câmera pelo campo de estrelas, e as seções de uma pilha chegam da profundidade ao aparecer | `scene/camera.ts`, `Starfield`, `Tela` | getlayers/Flora, magicui/floating-3d-particles |
 | troca de tela | um salto: as estrelas viram riscos radiais, o campo de visão abre, um clarão curto; a tela que sai passa pela câmera e a que chega vem do fundo | `stage.camera.saltar`, `Tela.module.css` | reactbits/Hyperspeed |
 | detalhes | luz rasante: um fio de luz corre pela borda do cartão seguindo o cursor (**sem uso hoje**: saiu com o bilhete de projeto) | estava em `components/LuzRasante` | magicui/magic-card |
@@ -178,7 +178,7 @@ Três regras decorrem disso:
 - **O estado muda pela cor quando o elemento é texto ou desenho em `currentcolor`**, e pela
   opacidade só quando é imagem. O menu de seções era as duas coisas ao mesmo tempo, uma cor a 55%
   num elemento a 50%, e ficava em 27% de branco por um caminho que nenhuma outra peça usava.
-- **Fica fora da régua o que tem motivo próprio escrito onde está**: o degradê do nome e da barra de
+- **Fica fora da régua o que tem motivo próprio escrito onde está**: o degradê da barra de
   Música, os anéis e a mira do HUD.
 
 ### Cantos chanfrados

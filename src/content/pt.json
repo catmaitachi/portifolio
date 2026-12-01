@@ -8,16 +8,15 @@
     "musica": "Música",
     "jogos": "Jogos",
     "filmes": "Filmes",
-    "contato": "Contato"
+    "contato": "Contato",
+    "descanso": "Descanso"
   },
 
   "telas": { "dossie": "Identidade", "hobbies": "Interesses", "trajetoria": "Trajetória" },
 
   "hero": {
     "nome": "Lucas Spiazzi",
-    "etiqueta": "Identidade",
-    "legenda": "Desenvolvedor de Software",
-    "cargos": ["Engenheiro de Software", "Desenvolvedor Fullstack", "Designer Criativo"]
+    "legenda": "Desenvolvedor de Software"
   },
 
   "documento": "{nome} - {parte}",
@@ -26,8 +25,16 @@
     "titulo": "Arquivo pessoal",
     "rotulos": {
       "nome": "Nome",
-      "ocupacao": "Ocupação",
       "formacao": "Formação"
+    },
+    "ocupacao": {
+      "titulo": "Ocupação",
+      "areas": [
+        { "key": "software", "titulo": "Engenheiro de Software", "descricao": "" },
+        { "key": "design", "titulo": "Designer Criativo", "descricao": "" },
+        { "key": "fullstack", "titulo": "Desenvolvedor Fullstack", "descricao": "" },
+        { "key": "ia", "titulo": "Builder AI-Native", "descricao": "" }
+      ]
     },
     "nomeCompleto": "Lucas Moraes Rocha Spiazzi",
     "reservado": "[ reservado ]",
@@ -35,30 +42,78 @@
       { "key": "residencia", "rotulo": "Residência", "valor": "Belo Horizonte, MG, Brasil" },
       { "key": "aniversario", "rotulo": "Aniversário", "valor": "7 Jul, 2005" }
     ],
-    "secoes": [
+    "abertura": {
+      "texto": "Um humilde {0}.",
+      "destaques": [
+        "desenvolvedor"
+      ]
+    },
+    "titulos": {
+      "perfil": "Perfil",
+      "competencias": "Competências",
+      "proposito": "Propósito",
+      "valores": "Valores",
+      "formacao": "Formação"
+    },
+    "ficha": {
+      "rotulos": {
+        "nivel": "Nível",
+        "proximo": "Próximo",
+        "experiencia": "Experiência",
+        "hoje": "hoje",
+        "faltam": "faltam {n} dias"
+      },
+      "atributos": [
+        {
+          "key": "raciocinio",
+          "nome": "Raciocínio",
+          "traco": "Penso demais",
+          "frase": "e às vezes isso é bom",
+          "nivel": 75
+        },
+        {
+          "key": "carisma",
+          "nome": "Carisma",
+          "traco": "Bom humor",
+          "frase": "pra aliviar a tensão",
+          "nivel": 67
+        },
+        {
+          "key": "criatividade",
+          "nome": "Criatividade",
+          "traco": "Arte",
+          "frase": "música, filmes, jogos e livros",
+          "nivel": 83
+        },
+        {
+          "key": "resiliencia",
+          "nome": "Resiliência",
+          "traco": "Natureza",
+          "frase": "a estrada pra sair da rotina",
+          "nivel": 50
+        }
+      ]
+    },
+    "proposito": {
+      "texto": "Tecnologia que cuida das {0} e do {1}, construída junto com a {2}.",
+      "destaques": [
+        "pessoas",
+        "planeta",
+        "IA"
+      ]
+    },
+    "valores": [
       {
-        "key": "perfil",
-        "titulo": "Perfil",
-        "paragrafos": [
-          "Eu penso demais, e às vezes isso é bom. Aprecio muito minhas amizades, mesmo sendo péssimo pra socializar em certos dias. Com as pessoas, tento ser sensato e bem-humorado, e gosto que fiquem à vontade perto de mim. Às vezes tento até ser quem não sou, mas sempre acabo voltando a ser eu. Quando a situação complica, procuro aliviar a tensão pra que ainda dê pra conversar.",
-          "Amo a arte que encontro em músicas, filmes, jogos e livros. Viajar e ficar perto da natureza me tiram da rotina e me fazem bem. São essas horas que me lembram o que é ser humano, e que aumentam meu carinho pelo lugar em que a gente vive."
-        ]
+        "key": "pessoas",
+        "texto": "Pessoas em primeiro lugar"
       },
       {
-        "key": "proposito",
-        "titulo": "Propósito",
-        "paragrafos": [
-          "Quero construir minha carreira em iniciativas que se preocupem com o bem-estar das pessoas, e dedicar meu esforço a projetos que combatam a desigualdade e os problemas ambientais.",
-          "Quero crescer como um desenvolvedor que trabalha junto com a IA, aprendendo com ela e criando soluções melhores. Me interessa entender o que um projeto precisa e pensar o sistema desde a concepção. Também quero entender melhor o impacto ambiental dessa tecnologia e ajudar a desenvolvê-la com esse cuidado."
-        ]
+        "key": "ambiente",
+        "texto": "Cuidado com o ambiente"
       },
       {
-        "key": "valores",
-        "titulo": "Valores",
-        "paragrafos": [
-          "Valorizo a solidariedade e tento ajudar quem precisa. Hoje esse cuidado aparece mais com as pessoas próximas de mim, e quero estendê-lo pra além do meu convívio.",
-          "Me importo com as consequências das minhas escolhas, até das pequenas que podem prejudicar o ambiente. Quero que o mundo continue sendo um bom lugar pra viver e pretendo levar essa preocupação pros projetos de que participo. Conforme eu crescer na carreira e tiver mais peso nas decisões, quero que minha responsabilidade com as pessoas e com o meio ambiente cresça junto."
-        ]
+        "key": "poder",
+        "texto": "Poder com responsabilidade"
       }
     ]
   },
@@ -293,7 +348,9 @@
     "versao": "Versão"
   },
 
+  "rodape": { "pesado": "A próxima seção exige mais processamento." },
   "a11y": {
+    "rodape": "Um carro parado no acostamento de uma estrada no deserto, à noite, com um posto de gasolina aceso ao fundo",
     "secoes": "Seções",
     "previa": "O site de {nome}",
     "destaques": "Projetos em destaque",

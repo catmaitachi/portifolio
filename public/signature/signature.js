@@ -18,6 +18,8 @@
  * one-line e simplified também ligam só com o nome do atributo (<luuspz-signature one-line>).
  *
  * O tamanho é o font-size do elemento (padrão 4rem). Clicar leva a https://luuspz.dev.
+ * A variável CSS --luuspz-signature-estado: paused congela o glitch (fora de cena, por exemplo),
+ * e --luuspz-signature-tinta troca a cor do texto (vale mais que o dark-mode).
  *
  * Script clássico, e não módulo: um <script type="module"> de outro domínio precisa de CORS.
  */
@@ -45,12 +47,14 @@
   const CSS = `
   :host {
     display: inline-block; font-size: 4rem;
-    --glitch: #002FA7; --glitch-2: #2454FF; --ciclo: 3.2s; --tinta: #fff;
+    --glitch: #002FA7; --glitch-2: #2454FF; --ciclo: 3.2s; --tinta: var(--luuspz-signature-tinta, #fff);
   }
-  :host([dark-mode="false"]) { --tinta: #0a0a0a; }
+  :host([dark-mode="false"]) { --tinta: var(--luuspz-signature-tinta, #0a0a0a); }
   .assinatura {
     display: grid; font: 400 1em/.9 'Bonheur Royale', cursive;
     color: var(--tinta); white-space: pre; user-select: none;
+    /* o texto herda através do shadow DOM: num pai centralizado, o "L" ia para cima do "S" do recuo */
+    text-align: start; text-indent: 0; letter-spacing: normal; word-spacing: normal; text-transform: none;
     animation: tranco var(--ciclo) steps(1) infinite;
     text-decoration: none; outline-offset: .08em;
   }
@@ -109,6 +113,8 @@
   .escrevendo .camada { visibility: hidden; }
   /* sem animation: none antes, o atraso não reiniciaria o ciclo: o glitch nasce no surto (60%) */
   .pos-intro, .pos-intro .camada { animation-delay: calc(var(--ciclo) * -.6); }
+  /* o CSS de fora não alcança o shadow DOM, mas as variáveis o atravessam: quem usa pausa o glitch por aqui */
+  .assinatura, .assinatura * { animation-play-state: var(--luuspz-signature-estado, running); }
 
   @media (prefers-reduced-motion: reduce) {
     .assinatura, .camada { animation: none; }

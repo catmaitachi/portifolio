@@ -21,36 +21,46 @@ import {
 } from 'three';
 
 let halo: CanvasTexture | null = null;
+let difusa: CanvasTexture | null = null;
 
 /** Um disco branco que apaga para a borda. Uma textura só, que vive enquanto a página viver. */
 function texturaHalo(): CanvasTexture {
-  if (!halo) {
-    const tela = document.createElement('canvas');
-    tela.width = tela.height = 64;
-    const c = tela.getContext('2d')!;
-    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgb(255 255 255 / 1)');
-    g.addColorStop(0.25, 'rgb(255 255 255 / 0.55)');
-    g.addColorStop(1, 'rgb(255 255 255 / 0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 64, 64);
-    halo = new CanvasTexture(tela);
-  }
+  if (!halo) halo = disco([[0, 1], [0.25, 0.55], [1, 0]]);
   return halo;
 }
 
-/** Um ponto de luz que encara a câmera: farol, lanterna, neon. `tamanho` em metros. */
-export function brilho(o: { cor: string; tamanho: number; forca: number }): Sprite {
+/** A mesma ideia sem núcleo: luz espalhada no ar, que não lê como uma lâmpada (o neon do posto). */
+function texturaDifusa(): CanvasTexture {
+  if (!difusa) difusa = disco([[0, 0.5], [0.35, 0.3], [0.7, 0.08], [1, 0]]);
+  return difusa;
+}
+
+function disco(paradas: [number, number][]): CanvasTexture {
+  const tela = document.createElement('canvas');
+  tela.width = tela.height = 64;
+  const c = tela.getContext('2d')!;
+  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  for (const [onde, alfa] of paradas) g.addColorStop(onde, `rgb(255 255 255 / ${alfa})`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, 64, 64);
+  return new CanvasTexture(tela);
+}
+
+/**
+ * Um ponto de luz que encara a câmera: farol, lanterna, neon. `tamanho` em metros. `largura` estica
+ * na horizontal, e `difuso` tira o núcleo: juntos são a luz que um posto aceso joga no ar.
+ */
+export function brilho(o: { cor: string; tamanho: number; forca: number; largura?: number; difuso?: boolean }): Sprite {
   const s = new Sprite(
     new SpriteMaterial({
-      map: texturaHalo(),
+      map: o.difuso ? texturaDifusa() : texturaHalo(),
       color: o.cor,
       opacity: o.forca,
       blending: AdditiveBlending,
       depthWrite: false,
     }),
   );
-  s.scale.setScalar(o.tamanho);
+  s.scale.set(o.tamanho * (o.largura ?? 1), o.tamanho, 1);
   return s;
 }
 

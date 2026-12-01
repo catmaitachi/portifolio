@@ -2,8 +2,8 @@
  * `@keyframes` mora **no mesmo módulo** que o usa: CSS Modules escopa tanto o
  * nome declarado quanto o nome escrito em `animation`, e um keyframe global
  * nunca casaria com o nome reescrito aqui dentro. `fina` se repete no SectionNav,
- * no menu de opções (`hud/Opcoes`) e nos Canais pelo mesmo motivo — quatro linhas duplicadas custam menos
- * que uma animação que não roda.
+ * no menu de opções (`hud/Opcoes`) e nos Canais pelo mesmo motivo: quatro linhas
+ * duplicadas custam menos que uma animação que não roda.
  */
 
 /** aparição suave: o borrão evita o "pop" de uma opacidade pura */
@@ -18,349 +18,64 @@
   }
 }
 
-/**
- * O giro do cargo: a letra tomba em X, como num painel de partida, só que sem
- * mola. A que sai sobe e se apaga rápido; a que entra vem de baixo, desfocada e
- * acesa, e esfria até a cor da legenda (`cargoBrilho`). Só o `from` na entrada,
- * pelo mesmo motivo de `letraChega`.
- */
-@keyframes cargoEntra {
-  from {
-    opacity: 0;
-    filter: blur(5px);
-    transform: translateY(60%) rotateX(-85deg);
-  }
-}
-
-@keyframes cargoSai {
-  to {
-    opacity: 0;
-    filter: blur(5px);
-    transform: translateY(-60%) rotateX(85deg);
-  }
-}
-
-@keyframes cargoBrilho {
-  from {
-    color: var(--tx-titulo);
-    text-shadow: 0 0 10px rgb(255 255 255 / 0.55);
-  }
-}
-
-/**
- * Cada letra chega da profundidade: grande, fora de foco e apagada, e assenta.
- *
- * Só o `from`: o fim é o estado natural da letra, e com `backwards` a animação
- * não segura nada depois de terminar. Isso não é detalhe aqui: uma letra com
- * `transform` ou `filter` aplicados cria contexto de empilhamento e sai do recorte
- * do `background-clip: text` do nome, e o brilho deixaria de passar por ela.
- */
-@keyframes letraChega {
-  from {
-    opacity: 0;
-    filter: blur(14px);
-    transform: scale(1.9);
-  }
-}
-
-/**
- * A tinta da letra enquanto ela chega.
- *
- * O nome é pintado pelo degradê do `<h1>` recortado no texto, e uma letra
- * transformada escapa desse recorte: sem tinta própria ela seria invisível
- * durante a chegada. A cor é a base do degradê (`#a6a6a6`), então a troca para o
- * recorte, no fim, não se vê. Também só vale enquanto corre (`backwards`).
- */
-@keyframes letraTinta {
-  from,
-  to {
-    -webkit-text-fill-color: #a6a6a6;
-  }
-}
-
-/**
- * O brilho que atravessa o nome.
- *
- * Uma faixa clara passando por um degradê recortado no texto. O efeito veio do
- * `ShinyText`, que o faz com `motion` e um `requestAnimationFrame` escrevendo
- * `background-position` a cada quadro; aqui é um keyframe, que o compositor anima
- * sozinho e que não custa a primeira dependência de runtime do projeto.
- *
- * **A pausa é parte do efeito.** A varredura leva 2,8s dos 8,4s do ciclo, e nos 5,6s
- * restantes a faixa fica estacionada fora do texto. Numa página que é toda quieta,
- * um brilho que nunca para vira o elemento mais inquieto da tela.
- *
- * A varredura já foi de 2,6s e de 1,8s. O encurtamento partia de que **velocidade lê
- * como brilho**, o que é verdade enquanto o contraste é baixo: uma faixa pálida só se
- * percebe pelo movimento. Com o degrau de 89 níveis de hoje a crista se vê parada, e
- * aí a lentidão passa a favor — a passada tem tempo de atravessar o nome inteiro em
- * vez de piscar por cima dele.
- */
-@keyframes brilhoNome {
-  0% {
-    background-position: 150% center;
-  }
-
-  33.3% {
-    background-position: -50% center;
-  }
-
-  100% {
-    background-position: -50% center;
-  }
-}
-
-@keyframes reguaIn {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/**
- * A cascata tem dois relógios.
- *
- * Na abertura ela espera o HUD, e os instantes são os `--abertura-*` do
- * `reset.css`. Numa volta ao Início (`data-volta`) não há HUD se formando: a
- * mesma cascata corre sem a espera, com os mesmos intervalos entre as peças, e o
- * brilho do nome entra em laço assim que ele termina de se formar, em vez de
- * esperar o fim de uma abertura que já aconteceu.
- */
 .secao {
-  --hero-etiqueta: var(--abertura-etiqueta);
-  --hero-nome: var(--abertura-nome);
-  --hero-legenda: var(--abertura-legenda);
-  --hero-brilho: var(--abertura-fim);
-
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 2.4vmin;
   align-items: center;
   justify-content: center;
   height: 100%;
   padding-right: clamp(22px, 7vw, 120px);
   padding-left: clamp(22px, 7vw, 120px);
-  text-align: center;
   /* sai de cena apagando, como o `.bloco` das outras seções */
   transition: opacity 0.9s ease;
-}
-
-.secao[data-volta] {
-  --hero-etiqueta: 0s;
-  --hero-nome: 0.15s;
-  --hero-legenda: 0.65s;
-  /* quando a última letra assenta: a do canto, a ~6 de distância do meio */
-  --hero-brilho: calc(var(--hero-nome) + 1.9s);
 }
 
 /**
  * Fora de cena o Início fica apagado, como toda seção inativa.
  *
- * Sem isso a volta mostraria o nome inteiro, já formado, durante a rolagem, e o
- * apagaria no quadro em que a seção vira a ativa só para refazê-lo.
+ * Sem isso a volta mostraria o nome inteiro durante a rolagem, e o apagaria no
+ * quadro em que a seção vira a ativa só para fazê-lo chegar de novo.
  */
 .secao:not([data-ativo]) {
   opacity: 0;
 }
 
-.etiqueta {
-  display: flex;
-  gap: 1.1vmin;
-  align-items: center;
-  margin: 0;
-  color: var(--tx-apoio);
-  font-size: clamp(9px, 1.35vmin, 14px);
-  font-weight: 400;
-  letter-spacing: 0.46em;
-  text-transform: uppercase;
-  /* etiqueta entre dois riscos: é ornamento do nome, não texto que se copia
-     nem se justifica — e uma só palavra não tem por que ser partida ao meio */
-  text-align: left;
-  hyphens: manual;
-  user-select: none;
-}
-
-.regua {
-  display: block;
-  width: 18px;
-  height: 1px;
-  background: currentcolor;
-  opacity: 0.6;
-}
-
 .nome {
-  /**
-   * `white-space: nowrap` + tamanho limitado por `vw` mantém o nome numa linha
-   * só em qualquer largura — quebrá-lo destruiria o efeito do `letter-spacing`
-   * fechando na entrada.
-   */
+  /* a assinatura tem duas linhas (1,8em, com o .9 de entrelinha dela): o lugar fica
+     reservado desde o primeiro quadro, antes de ela montar aos 1,35s */
+  height: 1.8em;
   margin: 0;
-
-  /**
-   * A base não é branco puro, e não pode ser: uma faixa branca sobre `#fff` não
-   * existe, porque não há para onde subir. **O contraste entre base e crista é o
-   * efeito inteiro**, e a primeira calibragem (`#c9c9c9`) tinha 54 níveis de degrau —
-   * a faixa passava sem que se visse passar. `#a6a6a6` dá 89, um pouco além do
-   * `#b5b5b5` do componente de origem, e é o mínimo que se lê num nome desse tamanho.
-   *
-   * **E a faixa é estreita.** Os pontos de parada foram de 35/65 para 42/58: espalhada
-   * pelo dobro da largura, a crista deixa de ser um reflexo e vira um clareamento geral
-   * do nome, que é o que fazia o efeito parecer sutil mesmo antes de o contraste subir.
-   *
-   * **O branco é um platô, não um ponto.** Com um único `#fff` em 50% o valor cheio
-   * existe numa linha de espessura zero, e o que cada letra recebe é sempre uma amostra
-   * do caminho — o auge nunca chega à tela. Entre 47% e 53% o branco é branco de
-   * verdade por uma faixa que cabe em uma ou duas letras, que é o mais claro que
-   * `background-clip: text` consegue dar: acima de `#fff` não há para onde ir, e um
-   * `text-shadow` seria um halo permanente em volta do nome, não um brilho que passa.
-   */
-  background-image: linear-gradient(
-    120deg,
-    #a6a6a6 0%,
-    #a6a6a6 40%,
-    #fff 47%,
-    #fff 53%,
-    #a6a6a6 60%,
-    #a6a6a6 100%
-  );
-  background-size: 200% auto;
-  /* a faixa estacionada fora do texto, onde o brilho a deixa entre uma passada e
-     outra: é assim que o nome fica antes da primeira e depois que a seção sai.
-     Na posição inicial do navegador, a crista ficava parada sobre a última letra */
-  background-position: -50% center;
-  background-clip: text;
-  color: var(--tx-titulo);
-  font-size: clamp(13px, min(6.4vmin, 6.8vw), 74px);
+  /* a altura manda no desktop e a largura em pé: com vmin, o celular ficava com 64px */
+  font-size: clamp(48px, min(24vw, 17svh), 190px);
   font-weight: 400;
   line-height: 1;
-  letter-spacing: 0.14em;
-  /* compensa o espaço que o letter-spacing adiciona depois da última letra */
-  text-indent: 0.14em;
-  text-transform: uppercase;
-  word-spacing: -0.12em;
-  white-space: nowrap;
-  -webkit-text-fill-color: transparent;
+}
+
+/* o :host da assinatura fixa 4rem e inline-block; o tamanho é o do título, e em bloco
+   ela não desce 36px até a linha de base. A tinta é o branco forte da página, e não o
+   puro do componente */
+.nome luuspz-signature {
+  display: block;
+  font-size: 1em;
+  --luuspz-signature-tinta: var(--tx-forte);
 }
 
 /**
- * Menos movimento devolve o branco, em vez de congelar o degradê.
- *
- * O `reset.css` zera a duração de toda animação, e sem esta regra o nome ficaria
- * parado na cor **base** — mais apagado do que era antes de existir brilho nenhum.
- * Quem pede menos movimento tem de receber o mesmo nome, não um pior.
+ * Na abertura a assinatura não tem animação aqui: ela é a escrita, que o
+ * componente monta no instante `--abertura-nome` (ver `HeroSection.tsx`). Numa
+ * volta ela já está escrita, e chega com a `fina`, pendurada em `data-ativo`
+ * como as entradas das outras seções.
  */
-@media (prefers-reduced-motion: reduce) {
-  .nome {
-    background-image: none;
-    -webkit-text-fill-color: #fff;
-  }
-}
-
-.legenda {
-  margin: 0;
-  color: var(--tx-rotulo);
-  font-size: clamp(11px, 1.95vmin, 21px);
-  font-weight: 300;
-  line-height: 1.7;
-  letter-spacing: 0.22em;
-  text-wrap: pretty;
+.secao[data-volta][data-ativo] .nome {
+  animation: fina 0.9s ease-out both;
 }
 
 /**
- * A entrada fica **pendurada em `data-ativo`**, como a das outras seções.
- *
- * O atributo aparece quando o Início vira a seção ativa e some quando ela sai, e
- * é isso que tira o `animation-name` de `none` e recomeça a cascata a cada
- * volta. Presa ao mount, ela rodava uma vez só, na abertura, e voltar ao Início
- * encontrava o nome parado.
- *
- * O brilho do nome vem junto e fica em laço enquanto a seção está ativa. Fora
- * dela ele para, que é a regra de seção fora da tela não animar
- * (`section.module.css`), e aqui ela sai de graça: a animação só existe com o
- * atributo.
- *
- * Na abertura o brilho espera a **abertura inteira**, não só a chegada das
- * letras do próprio nome: começa em `--abertura-fim`, quando a última peça do HUD
- * assentou. Correndo antes, a primeira passada, que é a única que alguém vê
- * chegando, disputava atenção com o cabeçalho, o idioma e a versão ainda entrando.
- * Numa volta não há nada entrando, e ele começa assim que o nome se forma.
+ * O glitch da assinatura para fora de cena e na máquina modesta. As animações
+ * moram no shadow DOM, que o CSS daqui não alcança: a pausa passa pela variável
+ * que o componente lê.
  */
-.secao[data-ativo] .etiqueta {
-  animation: fina 0.7s ease-out var(--hero-etiqueta) both;
-}
-
-.secao[data-ativo] .regua {
-  animation: reguaIn 0.6s var(--ease-saida) var(--hero-etiqueta) both;
-}
-
-.secao[data-ativo] .nome {
-  animation: brilhoNome 8.4s linear var(--hero-brilho) infinite;
-}
-
-/**
- * Máquina modesta: o brilho para. Ele anda `background-position` num texto, e
- * isso repinta o nome a cada quadro. A qualidade vem do canvas do céu
- * (`data-qualidade`, escrito pelo palco; ver `motor.md`), lida por `:has()`.
- */
-:global(:root:has(canvas[data-qualidade='0'])) .secao[data-ativo] .nome {
-  animation: none;
-}
-
-.letra {
-  display: inline-block;
-  white-space: pre;
-}
-
-/* 70ms por passo de distância ao centro do nome: o meio primeiro, as pontas por último */
-.secao[data-ativo] .letra {
-  --letra-atraso: calc(var(--hero-nome) + var(--d) * 70ms);
-
-  animation:
-    letraChega 1.4s var(--ease-entrada) var(--letra-atraso) backwards,
-    letraTinta calc(1.4s + var(--letra-atraso)) linear backwards;
-}
-
-/* a legenda empilha a palavra que sai sobre a que entra, na mesma célula */
-.cargos {
-  display: inline-grid;
-  justify-items: center;
-  perspective: 480px;
-}
-
-.cargo {
-  grid-area: 1 / 1;
-  white-space: nowrap;
-}
-
-.glifo {
-  display: inline-block;
-  white-space: pre;
-}
-
-.entra .glifo {
-  animation:
-    cargoEntra 0.7s var(--ease-saida) calc(var(--i) * 35ms) backwards,
-    cargoBrilho 1.1s ease-out calc(var(--i) * 35ms) backwards;
-}
-
-.sai .glifo {
-  animation: cargoSai 0.4s var(--ease-saida) calc(var(--i) * 25ms) forwards;
-}
-
-/* cópia do `.oculto` de `section.module.css`: um `composes` puxava aquele módulo
-   para antes dos das seções e invertia a cascata do Sobre */
-.oculto {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.secao[data-ativo] .legenda {
-  animation: fina 0.9s ease-out var(--hero-legenda) both;
+.secao:not([data-ativo]) luuspz-signature,
+:global(:root:has(canvas[data-qualidade='0'])) .secao luuspz-signature {
+  --luuspz-signature-estado: paused;
 }

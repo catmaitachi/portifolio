@@ -91,6 +91,65 @@
   color: var(--tx-titulo);
 }
 
+/**
+ * A próxima tela, quando a em vigor chegou ao fim (`data-chama`, pedido do Lucas, 25/11/2026): o
+ * brilho que atravessava o nome do Início, o mesmo do fio da rolagem (ver `Progresso.module.css`).
+ * Um platô claro recortado no texto, varrendo em 2,8s de um ciclo de 8,4s: a pausa é parte do efeito.
+ * **A base é a cor do nome apagado**, e não o `#a6a6a6` do nome antigo: com ela o nome inteiro
+ * clareava de uma vez ao chegar ao fim (Lucas, 25/11/2026); assim nada muda até a faixa passar, e só
+ * ela acende. O keyframe é copiado porque o CSS Modules escopa os dois lados (`hud.md`).
+ */
+@keyframes brilhoChama {
+  0% {
+    background-position: 150% center;
+  }
+
+  33.3% {
+    background-position: -50% center;
+  }
+
+  100% {
+    background-position: -50% center;
+  }
+}
+
+.item[data-chama] {
+  background-image: linear-gradient(
+    120deg,
+    var(--tx-apagado) 0%,
+    var(--tx-apagado) 40%,
+    var(--tx-hover) 47%,
+    var(--tx-hover) 53%,
+    var(--tx-apagado) 60%,
+    var(--tx-apagado) 100%
+  );
+  background-position: 150% center;
+  background-size: 200% auto;
+  background-clip: text;
+  color: transparent;
+  animation: brilhoChama 8.4s linear infinite;
+}
+
+/* apontado, o nome é o de sempre: a faixa não disputa com o hover */
+.item[data-chama]:hover {
+  background-image: none;
+  color: var(--tx-hover);
+}
+
+/* máquina modesta e menos movimento: sem a faixa, o nome só fica um degrau mais claro (ver `motor.md`) */
+:global(:root:has(canvas[data-qualidade='0'])) .item[data-chama] {
+  background-image: none;
+  color: var(--tx-apoio);
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item[data-chama] {
+    background-image: none;
+    color: var(--tx-apoio);
+  }
+}
+
 /* o risco da tela em vigor: 1px na base do nome, crescendo do centro */
 .item::after {
   position: absolute;
@@ -169,6 +228,14 @@
 .subsecao:hover,
 .subsecao:focus-visible {
   color: var(--tx-hover);
+}
+
+/* na faixa 0 da qualidade o Descanso não existe na página (é só um aviso): fica apagado, como um
+   item desabilitado, e sem clique */
+:global(:root:has(canvas[data-qualidade='0'])) .subsecao[data-parte='descanso'] {
+  color: var(--tx-marcador);
+  cursor: default;
+  pointer-events: none;
 }
 
 /* a subseção que ocupa a tela em vigor: acesa, como o nome dela lá em cima */

@@ -9,7 +9,7 @@ export interface ProgressoHandle {
 
 /**
  * A barra de progressão da rolagem: um fio no topo da janela que se enche
- * conforme a tela ativa rola, com o brilho do nome passando por ele.
+ * conforme a tela ativa rola, com o brilho que era do nome do Início passando por ele.
  *
  * **Não passa por estado.** A rolagem avisa a cada quadro, e uma prop por quadro
  * renderizaria o `App` inteiro (é o mesmo caminho que a câmera do céu segue, ver

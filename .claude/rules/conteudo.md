@@ -50,8 +50,8 @@ componente.
 - as partes aparecem nessa ordem, uma embaixo da outra;
 - cada parte precisa existir em `secoes`, e morar em **uma** tela só. O TypeScript pega a chave que
   não existe; a repetida e a esquecida só o `npm run check:i18n` pega;
-- o nome de cada tela no cabeçalho fica em `telas` nos dois dicionários, `Record` total. A etiqueta e
-  a legenda do Início ficam em `hero`, junto do nome;
+- o nome de cada tela no cabeçalho fica em `telas` nos dois dicionários, `Record` total. O nome e a
+  ocupação ficam em `hero`;
 - o rótulo de cada subseção na lista do cabeçalho é o `nav` da seção, e o título dentro dela é o
   `titulo`: `nav.experiencia` e `experiencia.titulo` são os dois "Carreira", e `nav.projetos` e
   `projetos.titulo` os dois "Projetos pessoais".
@@ -147,15 +147,25 @@ Uma entrada em `experiencia.lista` nos dois dicionários. A lista está em **ord
   transparente: um retângulo de fundo vira um retângulo apagado. Foi o caso do banner da ClinPlaY,
   que tinha fundo branco e virou `logos/clinplay.svg` sem ele.
 
-### O dossiê
+### O Sobre (o Pôster)
 
-`sobre` guarda o arquivo pessoal: `titulo`, os `rotulos` dos campos que vêm de outros lugares (nome e
-ocupação saem de `hero`, a formação em curso de `formacoes`), o marcador `reservado`, os `dados`
-(residência e aniversário) e as `secoes` de texto, cada uma com `key`, `titulo` e `paragrafos`. Uma
-seção sem parágrafo mostra o reservado: é assim que Valores e missão existe antes de ter texto.
-`check:i18n` confere as seções como lista ligada por `key`, e a contagem de parágrafos de cada uma.
+`sobre` guarda o Sobre (ver `secoes.md`), e nenhum texto dele é parágrafo:
 
-`sobre.dados` são os fatos sob a bio, hoje aniversário e residência. É lista com `key`, então
+- `abertura` e `proposito` são `{ texto, destaques }`: os marcadores `{0}`, `{1}`… do texto viram os
+  destaques, acesos. `check:i18n` confere que os marcadores batem entre os idiomas;
+- `titulos` são os nomes dos blocos (Perfil, Competências, Propósito, Valores e Formação);
+- `ficha` é o Perfil: os `rotulos` do XP (`faltam` leva `{n}`), os `atributos` (lista ligada por
+  `key`, com nome, traço, frase e `nivel`, a porcentagem a que o ícone se enche);
+- `valores` é lista ligada por `key` (`pessoas`, `ambiente`, `poder`), e a `key` escolhe o desenho do
+  selo;
+- `ocupacao` são as quatro áreas da Esteira, na ordem, com `key`, `titulo` e `descricao`;
+- `nomeCompleto`, `rotulos.nome` e `dados` são os dados ao lado do retrato.
+
+**A data de nascimento é dado, e não texto**: `shared.json → nascimento` ("AAAA-MM-DD"), exportada
+como `NASCIMENTO`. O nível e o XP saem da conta (`xpDoAno`); o "7 Jul, 2005" de `sobre.dados`
+continua sendo só o que se lê.
+
+`sobre.dados` são os fatos ao lado do retrato, hoje residência e aniversário. É lista com `key`, então
 `check:i18n` confere ordem e campos como já faz com projetos e formações, e um terceiro fato não
 pede nada no componente. O valor vai no dicionário apesar de ser dado, ao contrário da versão no
 rodapé: a cidade leva o país escrito no idioma de quem lê, e a data leva o formato — `07/07/2005` em
@@ -181,7 +191,7 @@ de 114 para 180 em DPR 2 (o SENAC fica em 255). Com 2px o emblema do escudo fech
 o logo por máscara com um token de cor não resolveria nada: a máscara usa o mesmo alfa que produz o
 cinza.
 
-A lista alimenta o **bloco de formação do dossiê** (ver `secoes.md`), e
+A lista alimenta o **bloco Formação do Sobre** (ver `secoes.md`), e
 a **ordem em que elas aparecem não é a desta lista**: a seção agrupa por estado, primeiro o que está
 `cursando`, depois `concluido` e por fim `pretensao` (ver `secoes.md`). A ordem escrita aqui só
 desempata dentro do mesmo estado, então acrescentar uma formação é escrevê-la onde fizer sentido para

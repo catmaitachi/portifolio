@@ -54,5 +54,6 @@ para mexer num JSON.
 | `secoes.md` | Sobre, Projetos, Trajetória e Contato, uma a uma |
 | `acessibilidade.md` | aria, foco, tabulação e `inert` |
 | `react.md` | o que a revisão com React Doctor fixou, e os falsos positivos aceitos |
+| `vhs.md` | o gesto de segurar para o VHS da versão nova (`<luuspz-vhs>`) |
 | `banner.md` | o banner 3D do `/banner/`: a direção, o contrato dos modelos, a régua e o orçamento |
 | `pendencias.md` | o que está em aberto no conteúdo e no código |

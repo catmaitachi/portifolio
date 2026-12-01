@@ -17,6 +17,7 @@ export interface FonteQualidade {
   fixar(v: number | null): void;
   comecar(m: Medicao): void;
   aoMedir(fn: (m: Medicao) => void): void;
+  suspender(sim: boolean): void;
 }
 
 export type { MedidaQualidade };
@@ -64,6 +65,10 @@ export const qualidade = {
       /* sem persistência: a escolha vale só para esta visita */
     }
     fonte?.fixar(v);
+  },
+  /** o rodapé 3D trabalhando: a régua do céu não julga (ver `stage.ts`) */
+  suspender(sim: boolean): void {
+    fonte?.suspender(sim);
   },
 };
 

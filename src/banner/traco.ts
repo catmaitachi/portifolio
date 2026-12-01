@@ -57,7 +57,11 @@ function modoHachura(arte: Arte, a: Ajustes): number {
   return arte === 'sombra' ? 2 : 1;
 }
 
-export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes): Traco {
+/**
+ * `transparente` (o banner no site): o céu sai com cobertura, e não preto. O alfa interno da cena
+ * continua sendo a máscara do filtro; o que muda é só a saída do passe final (ver o shader).
+ */
+export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes, transparente = false): Traco {
   if (arte === 'nenhum') {
     return {
       desenhar: (cena, camera) => renderer.render(cena, camera),
@@ -123,7 +127,9 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       uFar: { value: 1400 },
       uLinha: { value: 1 },
       uHachura: { value: modoHachura(arte, ajustes) },
+      uAmostras: { value: ajustes.amostras },
       uAncora: { value: new Vector2() },
+      uTransparente: { value: transparente },
     },
     vertexShader: VERTICE,
     fragmentShader: /* glsl */ `
@@ -136,7 +142,9 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       uniform float uFar;
       uniform float uLinha;
       uniform int uHachura;
+      uniform int uAmostras;
       uniform vec2 uAncora;
+      uniform bool uTransparente;
       varying vec2 vUv;
 
       float clara(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -152,22 +160,31 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         return 1.0 - smoothstep(uLinha * 0.5, uLinha * 0.5 + 1.0, aoCentro);
       }
 
-      void main() {
-        vec4 cena = textureLod(tCena, vUv, 0.0);
+      /** a profundidade entre os texels, interpolada à mão: a textura de profundidade não filtra */
+      float distSuave(vec2 uv) {
+        vec2 p = uv / uTexel - 0.5;
+        vec2 f = fract(p);
+        vec2 b = (floor(p) + 0.5) * uTexel;
+        float a = dist(b), c = dist(b + vec2(uTexel.x, 0.0));
+        float d = dist(b + vec2(0.0, uTexel.y)), e = dist(b + uTexel);
+        return mix(mix(a, c, f.x), mix(d, e, f.x), f.y);
+      }
+      // nas amostras fora do centro do pixel a profundidade vem interpolada; no centro, o texel basta
+      bool gSuave = false;
+      float D(vec2 uv) { return gSuave ? distSuave(uv) : dist(uv); }
+
+      /**
+       * O traço num ponto da tela (silhueta, vincos, a pintura de perto, a divisa do vidro e o branco
+       * da pista). As linhas saem de limiares sobre a profundidade, e não do desenho da cena: o
+       * antisserrilhado dela não as alcança, e é medindo em mais de um ponto do pixel que elas alisam.
+       */
+      float linha(vec2 uv) {
+        vec4 cena = textureLod(tCena, uv, 0.0);
         float l = clara(cena.rgb);
-        vec3 vaza = textureLod(tHalo, vUv, 0.0).rgb * 0.45 + textureLod(tHalo, vUv, 2.0).rgb * 0.35 + textureLod(tHalo, vUv, 4.0).rgb * 0.2;
-        float m = 1.0 - cena.a;
-
-        // o céu, ou um transparente na frente dele: já vem em preto e branco do domo, só tira a cor
-        if (texture2D(tProf, vUv).x >= 0.99999) {
-          gl_FragColor = vec4(mix(vec3(l), cena.rgb, smoothstep(0.2, 0.8, m)) + vaza, 1.0);
-          return;
-        }
-
         vec2 dx = vec2(uTexel.x * uLinha, 0.0);
         vec2 dy = vec2(0.0, uTexel.y * uLinha);
-        float z = dist(vUv);
-        float zl = dist(vUv - dx), zr = dist(vUv + dx), zd = dist(vUv - dy), zu = dist(vUv + dy);
+        float z = D(uv);
+        float zl = D(uv - dx), zr = D(uv + dx), zd = D(uv - dy), zu = D(uv + dy);
 
         // 1/z é plano na tela para uma superfície plana, então a curvatura dele só acende onde a
         // forma muda (o chão rasante, que muda muito de z por pixel, fica de fora)
@@ -182,17 +199,62 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         // uLinha. Forte perto (o carro, a bomba, os pneus), e some com a distância, onde viraria ruído
         vec2 ex = vec2(uTexel.x, 0.0);
         vec2 ey = vec2(0.0, uTexel.y);
-        float fl = dist(vUv - ex), fr = dist(vUv + ex), fd = dist(vUv - ey), fu = dist(vUv + ey);
+        float fl = D(uv - ex), fr = D(uv + ex), fd = D(uv - ey), fu = D(uv + ey);
         float curvaFina = max(abs(1.0 / fl + 1.0 / fr - 2.0 * iz), abs(1.0 / fd + 1.0 / fu - 2.0 * iz)) * z;
         float perto = 1.0 - smoothstep(16.0, 32.0, z);
         float vinco = smoothstep(0.002, 0.012, curvaFina) * mix(0.15, 0.9, perto);
         // a pintura de perto (o visor e as faixas da bomba): a mesma linha fina, pela claridade
-        float gx = clara(textureLod(tCena, vUv + ex, 0.0).rgb) - clara(textureLod(tCena, vUv - ex, 0.0).rgb);
-        float gy = clara(textureLod(tCena, vUv + ey, 0.0).rgb) - clara(textureLod(tCena, vUv - ey, 0.0).rgb);
+        float gx = clara(textureLod(tCena, uv + ex, 0.0).rgb) - clara(textureLod(tCena, uv - ex, 0.0).rgb);
+        float gy = clara(textureLod(tCena, uv + ey, 0.0).rgb) - clara(textureLod(tCena, uv - ey, 0.0).rgb);
         vinco = max(vinco, smoothstep(0.04, 0.12, length(vec2(gx, gy))) * 0.8 * perto);
         float traco = max(silhueta, vinco) * (1.0 - fundo);
+        // a divisa entre o vidro (0,4) e a lataria (0,5): rentes, sem salto de profundidade, só a marca as
+        // separa. Linha fina como os vincos: vizinhos a 1 px, e só o lado do vidro desenha (os dois lados
+        // davam o dobro da espessura do resto do carro)
+        float al = textureLod(tCena, uv - ex, 0.0).a, ar = textureLod(tCena, uv + ex, 0.0).a;
+        float ad = textureLod(tCena, uv - ey, 0.0).a, au = textureLod(tCena, uv + ey, 0.0).a;
+        float noCarro = step(max(max(abs(al - 0.5), abs(ar - 0.5)), max(abs(ad - 0.5), abs(au - 0.5))), 0.12);
+        float ladoVidro = step(cena.a, 0.45);
+        traco = max(traco, smoothstep(0.04, 0.08, max(max(al, ar), max(ad, au)) - cena.a) * 0.9 * noCarro * ladoVidro);
         // o branco puro da cena (a pintura da pista) continua cheio: é traço, e não luz
         traco = max(traco, smoothstep(0.96, 0.99, l));
+        return traco;
+      }
+
+      void main() {
+        vec4 cena = textureLod(tCena, vUv, 0.0);
+        float l = clara(cena.rgb);
+        vec3 vaza = textureLod(tHalo, vUv, 0.0).rgb * 0.45 + textureLod(tHalo, vUv, 2.0).rgb * 0.35 + textureLod(tHalo, vUv, 4.0).rgb * 0.2;
+        float m = 1.0 - cena.a;
+
+        // o céu, ou um transparente na frente dele: já vem em preto e branco do domo, só tira a cor
+        if (texture2D(tProf, vUv).x >= 0.99999) {
+          vec3 ceu = mix(vec3(l), cena.rgb, smoothstep(0.2, 0.8, m)) + vaza;
+          if (uTransparente) {
+            // sem geometria, o que há ali é luz (halo, brilho) sobre o céu do site: a cobertura é o
+            // brilho dela, e o RGB já sai pré-multiplicado (o canvas é premultipliedAlpha)
+            ceu = min(ceu, vec3(1.0));
+            gl_FragColor = vec4(ceu, max(ceu.r, max(ceu.g, ceu.b)));
+          } else {
+            gl_FragColor = vec4(ceu, 1.0);
+          }
+          return;
+        }
+
+        // o traço por relevância: o carro medido em 4 pontos do pixel, o que está perto em 2, o fundo em 1
+        float ehCarro = 1.0 - smoothstep(0.12, 0.3, abs(cena.a - 0.5));
+        float traco;
+        if (uAmostras >= 4 && ehCarro > 0.0) {
+          gSuave = true;
+          // grade girada: quatro pontos que não se alinham nem em linha nem em coluna
+          traco = (linha(vUv + vec2(0.125, 0.375) * uTexel) + linha(vUv + vec2(-0.375, 0.125) * uTexel)
+            + linha(vUv + vec2(0.375, -0.125) * uTexel) + linha(vUv + vec2(-0.125, -0.375) * uTexel)) * 0.25;
+        } else if (uAmostras >= 2 && dist(vUv) < 32.0) {
+          gSuave = true;
+          traco = (linha(vUv + vec2(0.25, 0.25) * uTexel) + linha(vUv - vec2(0.25, 0.25) * uTexel)) * 0.5;
+        } else {
+          traco = linha(vUv);
+        }
 
         // a luz vira linha, pouca: uma família onde a luz é clara, a cruzada só no mais forte
         float hachura = 0.0;
@@ -259,6 +321,7 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
 
     aplicarNivel(a) {
       passeFinal.uniforms.uHachura.value = modoHachura(arte, a);
+      passeFinal.uniforms.uAmostras.value = a.amostras;
     },
 
     descartar() {

@@ -18,9 +18,7 @@ zoom é `DURACAO.cameraZoom`, em `scene/scenePlan.ts`:
    (`ringIn` com `clip-path`), começando enquanto o zoom termina
 3. `1.35s` mira (4 ticks cardinais) surge com `miraIn` e, assentada, passa a pulsar em cascata
 
-Na página: etiqueta 1.2s, nome 1.35s (as letras chegando do fundo, 70ms por passo de distância ao
-centro, ver `direcao-visual.md`), legenda
-1.85s, cabeçalho 2.2s e menu de opções 2.4s (os canais do rodapé também). A
+Na página: a assinatura começa a se escrever em 1.35s (ver `entradas.md`), cabeçalho 2.2s e menu de opções 2.4s (os canais do rodapé também). A
 aparição comum das peças do HUD dura `--abertura-fina` (0.8s).
 A barra de progressão da rolagem é a exceção: não espera ninguém (`--abertura-barra`, 0s).
 
@@ -30,9 +28,9 @@ texto começava, e a câmera, com a curva de saída forte, já tinha andado 97% 
 tempo. Hoje o nome se forma enquanto os anéis terminam e tudo assenta em 3,3s, na mesma ordem de
 antes. Mexer no ritmo é mexer nos tokens.
 
-O cabeçalho chega logo depois do nome, porque é a navegação. Terminada a cascata (`--abertura-fim`, 3,3s), o brilho do nome começa a passar
-(ver `HeroSection`). A abertura acontece uma vez só: numa volta ao Início a cascata do nome se refaz
-sem a espera do HUD, e o brilho entra em laço assim que o nome se forma (ver `entradas.md`).
+O cabeçalho chega logo depois de a assinatura começar a se escrever, porque é a navegação. A
+abertura acontece uma vez por carregamento: numa volta ao Início a cascata se refaz sem a espera do
+HUD, e a assinatura chega já escrita (ver `entradas.md`).
 
 Tudo em `transform`, `clip-path` e `opacity` = compositor da GPU. Risco que cresce, cresce em
 `scaleX` e nunca em `width`: o crédito que existiu no rodapé crescia os dele em `width`, remontava a
@@ -65,7 +63,9 @@ em vigor e as subseções que abrem ao apontar (ver `navegacao.md`).
 isso foi resolvido com estalos de luz que acendiam sozinhos sob ele (`Faiscas`, adaptado do
 `ClickSpark` do React Bits). Saiu por decisão de quem escreve a página: um efeito em laço no canto
 onde o olho cai primeiro compete com o conteúdo em todo ciclo. O que respondeu foi mudar o cabeçalho
-(a moldura), e não pôr movimento em volta dele.
+(a moldura), e não pôr movimento em volta dele. **A exceção que existe** é o brilho da próxima tela
+no fim de cada página (ver `navegacao.md`): só aparece quando não há mais o que ler ali, é a faixa do
+nome antigo, em ciclo lento e com a base na cor do nome, e foi pedido pelo Lucas (25/11/2026).
 
 ### Canais
 
@@ -133,7 +133,7 @@ escondida, e já tira a peça do clique e da tabulação.
 ### Barra de progressão
 
 `hud/Progresso` é um fio de 2px na borda de cima da janela, que se enche conforme a tela ativa rola,
-com **o brilho do nome do Início passando por ele**: o mesmo degradê (`#a6a6a6` com um platô branco), a
+com **o brilho que passava pelo nome do Início** (antes de o nome virar a assinatura): o mesmo degradê (`#a6a6a6` com um platô branco), a
 mesma varredura em 8,4s, e a pausa de 5,6s entre as passadas. Pedido de quem escreve a página: fina,
 sutil, e com a animação do título.
 
@@ -217,7 +217,7 @@ simplesmente não roda, sem erro de build e sem aviso no console.
 
 Foi assim que a abertura inteira ficou morta por um tempo (anéis parados, mira sem pulso). `animation: :global(nome)` **não** é saída: o parser do PostCSS recusa o `:` no
 valor. A saída é declarar o keyframe no próprio módulo — `fina` está duplicado em Hero,
-`SectionNav`, `Opcoes` e `Canais`, e o brilho do nome está copiado em Música, onde a barra do que está
+`SectionNav`, `Opcoes` e `Canais`, e o brilho que era do nome está copiado em Música, onde a barra do que está
 tocando usa a mesma varredura, e em `Progresso`, o fio da rolagem. Quatro linhas repetidas custam menos que uma animação que não roda,
 e o que se compartilha nesses casos são os **números**, não a declaração.
 

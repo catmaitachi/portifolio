@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { pageview } from '@vercel/analytics';
 import {
   TELA_PADRAO,
   telaDe,
@@ -53,6 +54,7 @@ const SLUG_SECAO: Record<SectionKey, string> = {
   jogos: 'games',
   filmes: 'films',
   contato: 'contact',
+  descanso: 'rest',
 };
 
 /**
@@ -171,9 +173,13 @@ export function useHashRoute(rota: Rota, aoNavegar: (r: Rota) => void): void {
     const alvo = enderecoDe(rota);
     const trocouDeTela = telaRef.current !== rota.tela;
     telaRef.current = rota.tela;
-    if (location.hash === alvo) return;
-    if (trocouDeTela) history.pushState(null, '', alvo);
-    else history.replaceState(null, '', alvo);
+    if (location.hash !== alvo) {
+      if (trocouDeTela) history.pushState(null, '', alvo);
+      else history.replaceState(null, '', alvo);
+    }
+    // o Analytics só conta a chegada. Depois da escrita, porque o script lê o hash
+    // corrente; `path: '/'` porque um `#` no path sai codificado (`/%23hobbies`)
+    if (trocouDeTela) pageview({ route: `/#${SLUG_TELA[rota.tela]}`, path: '/' });
   }, [rota]);
 
   useEffect(() => {

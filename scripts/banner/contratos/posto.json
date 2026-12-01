@@ -2,6 +2,7 @@
   "id": "posto",
   "tipo": "cenario",
   "origem": "assets-src/posto/scene.gltf",
+  "palco": "posto",
   "modo": "cor",
   "remover": [
     "Material.069",

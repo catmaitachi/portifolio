@@ -114,6 +114,14 @@ const boa = (px, dens) => 0.8 + 1.2 * px + 0.9 * dens;
   conferir(minimo >= 0.3, `trancos: depois de 30s o nível nunca passa de ${f2(minimo)} para baixo`);
 }
 
+// suspensa (o rodapé 3D à vista, ver `Rodape.tsx`): o custo de fora não derruba o céu
+{
+  const fraca = (px, dens) => 5 + 1.5 * px + 1 * dens;
+  const livre = simular({ custo: fraca, segundos: 90 }).final;
+  const suspensa = simular({ custo: fraca, segundos: 90, preparar: (s) => s.qualidade.suspender(true) }).final;
+  conferir(suspensa.q > livre.q, `suspensa a régua não desce (${f2(suspensa.q)} contra ${f2(livre.q)})`);
+}
+
 // fraca: 5ms só de base, acima do limite até no piso
 {
   const fraca = (px, dens) => 5 + 1.5 * px + 1 * dens;

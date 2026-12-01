@@ -230,6 +230,9 @@ export function SpaceCanvas({ secao, onNova }: SpaceCanvasProps) {
       const bh = stage.layer<import('~/engine').BlackHoleLayer>('blackhole');
       const desligarCamera = ligarCamera({
         avancar: (p) => stage.camera.avancar(semMovimentoRef.current ? 0 : p),
+        // com menos movimento o olhar do rodapé é seco, e o céu sobe seco junto: segue igual
+        ceu: (v) => stage.camera.subirCeu(v),
+        figuras: (v) => stage.camera.figuras(v),
         /**
          * O buraco negro segue a rolagem, e não a seção: a presença vira o raio
          * dele (`strength`), então ele encolhe enquanto o Início sai de vista.

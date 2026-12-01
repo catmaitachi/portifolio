@@ -1,5 +1,5 @@
 /**
- * O mesmo brilho que passa pelo nome, agora no fio da rolagem.
+ * O brilho que passava pelo nome do Início, agora no fio da rolagem.
  *
  * O keyframe é **copiado** de `HeroSection.module.css`, como o de Música, e é
  * obrigatório: CSS Modules escopa os dois lados, o nome no `@keyframes` e o nome

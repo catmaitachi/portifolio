@@ -73,6 +73,10 @@ export function validarContrato(c) {
       erros.push(`ancoras.${nome}: três números, em metros${c.tipo === 'personagem' ? ', ou { osso, deslocamento }' : ''}`);
     }
   }
+  if (c.palco !== undefined && !['carro', 'posto'].includes(c.palco)) {
+    erros.push(`palco: "${c.palco}" não é carro nem posto (a chave de PALCO, em src/banner/camera.ts)`);
+  }
+
   if (c.tipo === 'carro') {
     for (const nome of ANCORAS_CARRO) if (!c.ancoras?.[nome]) erros.push(`ancoras.${nome}: falta`);
   }

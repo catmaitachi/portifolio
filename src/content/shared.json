@@ -29,11 +29,12 @@
     { "key": "musica" },
     { "key": "jogos" },
     { "key": "filmes" },
-    { "key": "contato" }
+    { "key": "contato" },
+    { "key": "descanso" }
   ],
 
   "telas": [
-    { "key": "dossie", "partes": ["inicio", "sobre", "contato"] },
+    { "key": "dossie", "partes": ["inicio", "sobre", "contato", "descanso"] },
     { "key": "hobbies", "partes": ["musica", "jogos", "filmes"] },
     { "key": "trajetoria", "partes": ["experiencia", "github", "projetos"] }
   ],
@@ -99,11 +100,33 @@
       "rotulo": "TikTok",
       "identificador": "",
       "url": ""
+    },
+    {
+      "key": "reddit",
+      "icone": "reddit",
+      "rotulo": "Reddit",
+      "identificador": "",
+      "url": ""
+    },
+    {
+      "key": "pinterest",
+      "icone": "pinterest",
+      "rotulo": "Pinterest",
+      "identificador": "@Catmaitachi",
+      "url": "https://br.pinterest.com/Catmaitachi/"
+    },
+    {
+      "key": "dribbble",
+      "icone": "dribbble",
+      "rotulo": "Dribbble",
+      "identificador": "",
+      "url": ""
     }
   ],
 
   "logos": {
     "senac": { "escala": 0.78 },
     "puc": { "escala": 0.8 }
-  }
+  },
+  "nascimento": "2005-07-07"
 }

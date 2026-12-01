@@ -23,7 +23,6 @@ As exceções moram no módulo de quem as pede, nunca no global:
 | Onde | O quê | Por quê |
 |---|---|---|
 | `section.module.css → .indice` | `none` | é `<p>` por semântica, mas lê como marcador: ninguém copia "01" |
-| `HeroSection → .etiqueta` | `none` | ornamento do nome, entre dois riscos |
 
 ---
 
@@ -52,16 +51,18 @@ visível e passou a ter: texto inglês partido por regras do português.
 Onde falta suporte (o Firefox ainda não tem `hyphenate-limit-chars`) o parágrafo continua
 justificado e hifenizado, só com quebras menos bem escolhidas.
 
-Cinco exceções: os dois `<p>` que já se excluíam da seleção de texto, pela mesma razão, a frase do
-Contato, que tem um campo no meio, e dois rótulos que são `<p>` por semântica. Nenhum deles é texto corrido:
+Sete exceções: o `<p>` que já se excluía da seleção de texto, pela mesma razão, a frase do
+Contato, que tem um campo no meio, três rótulos que são `<p>` por semântica e as duas frases grandes do Sobre. Nenhum deles é texto corrido:
 
 | Onde | O quê |
 |---|---|
 | `section.module.css → .indice` | `text-align: left` + `hyphens: manual` — lê como marcador |
-| `HeroSection → .etiqueta` | idem; uma palavra só, e não há por que parti-la ao meio |
 | `ContactSection → .frase` | `text-align: left` + `hyphens: manual` — é uma frase com um campo no meio, e não texto corrido |
 | `JourneyEntry → .linha` | `text-align: left` + `hyphens: manual` — a linha de cima da ficha (tipo e desde quando) é rótulo |
 | `FilmsSection → .legenda` | `text-align: center` + `hyphens: manual` — a legenda da película é um título, e não texto corrido |
+| `Rodape → .pesado` | `text-align: center` + `hyphens: manual` — o aviso da faixa 0 é um rótulo de uma linha |
+| `poster.module.css → .oi` | `text-align: left` + `hyphens: manual` — a frase da abertura do Sobre é título |
+| `poster.module.css → .citacao` | `text-align: center` + `hyphens: manual` — o Propósito é uma frase grande, e não texto corrido |
 
 Ficam de fora por não serem `<p>`: os títulos, os chips e os rótulos do HUD, frases de uma linha,
 onde justificar não muda nada e hifenizar só introduziria hífen. O texto da ficha da Carreira é

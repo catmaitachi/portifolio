@@ -113,6 +113,10 @@ await secao('regua', async (teste) => {
     assert.ok(NIVEIS.medio.hachura && NIVEIS.alto.hachura);
   });
 
+  teste('as amostras das linhas: 4 no carro no alto, 2 no médio, 1 no baixo', () => {
+    assert.deepEqual([NIVEIS.alto.amostras, NIVEIS.medio.amostras, NIVEIS.baixo.amostras], [4, 2, 1]);
+  });
+
   teste('começa no salvo, ou em medio', () => {
     assert.equal(iniciarRegua(null, 0).nivel, 'medio');
     assert.equal(iniciarRegua('alto', 0).nivel, 'alto');
@@ -251,7 +255,15 @@ await secao('marcas', async (teste) => {
 });
 
 await secao('camera', async (teste) => {
-  const { PAISAGEM, RETRATO, enquadrar } = await carregar('src/banner/camera.ts');
+  const { PAISAGEM, RETRATO, enquadrar, retrato } = await carregar('src/banner/camera.ts');
+
+  teste('retrato: 1 em pé, 0 deitado, metade no quadrado', () => {
+    assert.equal(retrato(9 / 16), 1);
+    assert.equal(retrato(0.3), 1);
+    assert.equal(retrato(16 / 9), 0);
+    assert.equal(retrato(3), 0);
+    assert.ok(Math.abs(retrato(1) - 0.5) < 1e-9);
+  });
 
   teste('de 16/9 para cima é a paisagem', () => {
     assert.deepEqual(enquadrar(16 / 9), PAISAGEM);
@@ -274,6 +286,127 @@ await secao('camera', async (teste) => {
       if (a === b) assert.equal(m, a);
       else assert.ok(m > Math.min(a, b) && m < Math.max(a, b), `${m} fora de ${a}..${b}`);
     }
+  });
+});
+
+await secao('olhar', async (teste) => {
+  const { arfagem, fovDoOlhar, curvaOlhar, posicaoDoOlhar, subidaDoCeu, afastaColina, PAISAGEM, RETRATO } = await carregar('src/banner/camera.ts');
+  // pouco mais de meio quadro: o horizonte começa logo abaixo da borda, e não um quadro inteiro abaixo
+  const cheio = (25 * 0.6 * Math.PI) / 180;
+
+  teste('olhando o horizonte, a câmera não gira', () => assert.equal(arfagem(25, 1), 0));
+  teste('olhando o céu, gira 0,6 de quadro para cima', () => assert.ok(Math.abs(arfagem(25, 0) - cheio) < 1e-9));
+  teste('a arfagem é direta no olhar: quem dá o ritmo é a curva', () => assert.ok(Math.abs(arfagem(25, 0.5) - cheio / 2) < 1e-9));
+  teste('fora de 0..1 fica preso', () => assert.equal(arfagem(25, -1), arfagem(25, 0)));
+  teste('o zoom abre olhando o céu e volta ao aprovado no horizonte', () => {
+    assert.equal(fovDoOlhar(25, 1), 25);
+    assert.ok(Math.abs(fovDoOlhar(25, 0) - 25 * 1.35) < 1e-9);
+    assert.ok(fovDoOlhar(25, 0.5) > 25 && fovDoOlhar(25, 0.5) < 25 * 1.35);
+  });
+  teste('no horizonte, a câmera está na posição aprovada', () => {
+    assert.deepEqual(posicaoDoOlhar(PAISAGEM, 1), PAISAGEM.posicao);
+    assert.deepEqual(posicaoDoOlhar(RETRATO, 1), RETRATO.posicao);
+  });
+  teste('olhando o céu, ela está mais atrás e mais alta (o travelling)', () => {
+    const [x, y, z] = posicaoDoOlhar(PAISAGEM, 0);
+    const longe = (p) => Math.hypot(p[0] - PAISAGEM.alvo[0], p[2] - PAISAGEM.alvo[2]);
+    assert.ok(Math.abs(longe([x, y, z]) - longe(PAISAGEM.posicao) - 7) < 1e-6, `${longe([x, y, z])}`);
+    assert.ok(Math.abs(y - PAISAGEM.posicao[1] - 1.5) < 1e-9);
+  });
+  teste('o avanço vem atrás do giro: no meio do olhar, falta mais caminho que giro', () => {
+    const falta = (o) => Math.hypot(...posicaoDoOlhar(PAISAGEM, o).map((v, i) => v - PAISAGEM.posicao[i]));
+    assert.ok(falta(0.5) / falta(0) > arfagem(25, 0.5) / arfagem(25, 0));
+  });
+  teste('as colinas: no horizonte, cada faixa no lugar dela', () => {
+    for (let i = 0; i < 3; i++) assert.equal(afastaColina(i, 1), 1);
+  });
+  teste('olhando o céu, cada faixa está mais longe, a de perto mais (entram em camadas, sem afundar)', () => {
+    const [longe, meio, perto] = [0, 1, 2].map((i) => afastaColina(i, 0));
+    assert.ok(perto > meio && meio > longe && longe > 1, `${longe} ${meio} ${perto}`);
+  });
+  teste('as colinas se aproximam junto com o avanço, e não com o giro', () => {
+    const falta = (o) => (afastaColina(2, o) - 1) / (afastaColina(2, 0) - 1);
+    assert.ok(Math.abs(falta(0.5) - 0.75) < 1e-9);
+  });
+  teste('a curva começa e termina devagar, e passa pelo meio', () => {
+    assert.ok(Math.abs(curvaOlhar(0)) < 1e-12);
+    assert.ok(Math.abs(curvaOlhar(1) - 1) < 1e-12);
+    assert.ok(Math.abs(curvaOlhar(0.5) - 0.5) < 1e-9);
+    assert.ok(curvaOlhar(0.1) < 0.03 && curvaOlhar(0.9) > 0.97);
+    for (let k = 0; k < 1; k += 0.05) assert.ok(curvaOlhar(k + 0.05) >= curvaOlhar(k));
+  });
+  teste('o meio não dispara: a inclinação máxima fica abaixo de 1,6 (a cúbica chegava a 3)', () =>
+    assert.ok((curvaOlhar(0.55) - curvaOlhar(0.45)) / 0.1 < 1.6));
+  teste('o céu sobe com o olhar: nada no começo, 0,6 da tela no horizonte', () => {
+    assert.equal(subidaDoCeu(25, 0), 0);
+    assert.ok(Math.abs(subidaDoCeu(25, 1) - 0.6) < 1e-9);
+    for (let o = 0; o < 1; o += 0.1) assert.ok(subidaDoCeu(25, o + 0.1) > subidaDoCeu(25, o));
+  });
+});
+
+await secao('rodape', async (teste) => {
+  const { fasesRodape } = await carregar('src/scene/fasesRodape.ts');
+  const H = 800;
+  teste('o buraco negro sai na primeira metade da entrada do rodapé', () => {
+    assert.equal(fasesRodape(900, H).buraco, 1);
+    assert.equal(fasesRodape(800, H).buraco, 1);
+    assert.equal(fasesRodape(600, H).buraco, 0.5);
+    assert.equal(fasesRodape(400, H).buraco, 0);
+    assert.equal(fasesRodape(0, H).buraco, 0);
+  });
+  teste('o olhar desce com a rolagem, a partir de 70% da tela até o rodapé assentar', () => {
+    assert.equal(fasesRodape(900, H).olhar, 0);
+    assert.equal(fasesRodape(560, H).olhar, 0);
+    assert.equal(fasesRodape(280, H).olhar, 0.5);
+    assert.equal(fasesRodape(0, H).olhar, 1);
+    assert.equal(fasesRodape(-50, H).olhar, 1);
+  });
+});
+
+await secao('corte', async (teste) => {
+  const { poses, foraDoQuadro, noMundo, ASPECTOS, OLHARES } = await carregar('src/banner/corte.ts');
+  const ps = poses();
+  const tri = (c, d = 0.3) => [[c[0] - d, c[1], c[2]], [c[0] + d, c[1], c[2]], [c[0], c[1] + d, c[2]]];
+
+  teste('cada aspecto em 5 posições e 5 olhares', () => assert.equal(ps.length, ASPECTOS.length * 5 * OLHARES.length));
+  teste('os aspectos vão do celular alto a uma janela baixa e larga (8:1), com 9/16 e 16/9 exatos', () => {
+    assert.ok(ASPECTOS.includes(9 / 16) && ASPECTOS.includes(16 / 9));
+    assert.ok(Math.min(...ASPECTOS) <= 0.43 && Math.max(...ASPECTOS) >= 8);
+  });
+  teste('o parallax não gira a câmera', () => {
+    const base = ps[0];
+    const mesma = ps.filter((q) => q.aspecto === base.aspecto && q.olhar === base.olhar);
+    assert.equal(mesma.length, 5);
+    for (const p of mesma) assert.deepEqual(p.direcao, base.direcao);
+  });
+  teste('o meio do carro fica', () => assert.equal(foraDoQuadro(tri([0, 1, 0]), ps), false));
+  teste('atrás da câmera sai', () => assert.equal(foraDoQuadro(tri([6.5, 1.5, 40]), ps), true));
+  teste('longe à direita, fora de todo quadro, sai', () => assert.equal(foraDoQuadro(tri([60, 1, -7]), ps), true));
+  teste('o que atravessa o quadro fica, mesmo com os vértices fora', () =>
+    assert.equal(foraDoQuadro([[-200, 1, -5], [200, 1, -5], [0, 1, 600]], ps), false));
+  teste('ultralargo vê mais de lado', () => {
+    // no mesmo olhar (o final): olhando o céu, o zoom aberto também alarga a paisagem
+    const largo = ps.filter((p) => p.aspecto === 3.6 && p.olhar === 1);
+    const paisagem = ps.filter((p) => p.aspecto === 16 / 9 && p.olhar === 1);
+    const borda = tri([-40, 2, -20]);
+    assert.equal(foraDoQuadro(borda, largo), false);
+    assert.equal(foraDoQuadro(borda, paisagem), true);
+  });
+  teste('pose intermediária', () => {
+    const meio = ps.filter((p) => p.aspecto > 1 && p.aspecto < 1.3);
+    assert.ok(meio.length > 0);
+    assert.equal(foraDoQuadro(tri([0.2, 2.7, 0]), meio), false);
+  });
+  teste('olhando o céu, o que está bem acima do carro aparece', () => {
+    const ceu = ps.filter((p) => p.olhar === 0 && p.aspecto === 16 / 9);
+    const reto = ps.filter((p) => p.olhar === 1 && p.aspecto === 16 / 9);
+    const alto = tri([0, 9, 0]);
+    assert.equal(foraDoQuadro(alto, ceu), false);
+    assert.equal(foraDoQuadro(alto, reto), true);
+  });
+  teste('noMundo gira como rotation.y', () => {
+    const [x, , z] = noMundo([1, 0, 0], { posicao: [0, 0, 0], giro: -Math.PI / 2 });
+    assert.ok(Math.abs(x) < 1e-9 && Math.abs(z - 1) < 1e-9, `${x}, ${z}`);
   });
 });
 
@@ -610,6 +743,33 @@ await secao('pipeline', async (teste) => {
     for (let i = 0; i < cor.getCount(); i++) assert.deepEqual(cor.getElement(i, []).slice(0, 3), [1, 0, 0]);
     // 12 triângulos na malha, 24 na cena: um teto de 20 tem que recusar
     await assert.rejects(processar(montar(), { ...c, orcamento: { triangulos: 20, bytes: 100000, primitivas: 2 } }), /triângulos/);
+  });
+
+  teste('palco: o que fica fora de todo quadro sai do .glb', async () => {
+    // simétrico: escala 1 e centro no lugar. No mundo (PALCO.posto soma 8,9 e −7), a caixa da esquerda
+    // fica à vista na janela ultralarga, e a da direita, atrás da câmera
+    const montar = () => {
+      const doc = new Document();
+      const cinza = doc.createMaterial('Cinza').setBaseColorFactor([0.5, 0.5, 0.5, 1]);
+      caixa(doc, 'Perto', cinza, [1, 1, 1], [-30, 0.5, 0]);
+      caixa(doc, 'Longe', cinza, [1, 1, 1], [30, 0.5, 0]);
+      return doc;
+    };
+    const c = { ...contratoCarro(), tipo: 'cenario', modo: 'cor', remover: [], ajuste: { comprimento: 1 }, ancoras: {}, pintura: undefined };
+    delete c.mapa;
+    c.orcamento = { triangulos: 1000, bytes: 100000, primitivas: 2 };
+    const tris = (doc) =>
+      doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((n, q) => n + q.getIndices().getCount() / 3, 0);
+    const { doc: inteiro } = await idaEVolta(await processar(montar(), c));
+    const { doc: cortado } = await idaEVolta(await processar(montar(), { ...c, palco: 'posto' }));
+    assert.equal(tris(inteiro), 24);
+    assert.equal(tris(cortado), 12);
+  });
+
+  teste('palco só aceita carro ou posto', async () => {
+    const { validarContrato } = await import('./banner/contrato.mjs');
+    assert.deepEqual(validarContrato({ ...contratoCarro(), palco: 'carro' }), []);
+    assert.ok(validarContrato({ ...contratoCarro(), palco: 'lua' }).some((e) => e.includes('palco')));
   });
 
   teste('a fatia herda as duas faces do material de origem', async () => {

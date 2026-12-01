@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ensaio · ocupação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet" />
+<style>
+/* Ensaio descartável do Sobre. Os tokens são cópia dos de src/styles/reset.css. */
+:root {
+  --tx-titulo: #fff;
+  --tx-forte: rgb(255 255 255 / 82%);
+  --tx-corpo: rgb(255 255 255 / 66%);
+  --tx-apoio: rgb(255 255 255 / 50%);
+  --tx-rotulo: rgb(255 255 255 / 40%);
+  --tx-apagado: rgb(255 255 255 / 32%);
+  --linha-sutil: rgb(255 255 255 / 10%);
+  --linha: rgb(255 255 255 / 14%);
+  --linha-forte: rgb(255 255 255 / 24%);
+  --linha-acesa: rgb(255 255 255 / 36%);
+  --linha-foco: rgb(255 255 255 / 55%);
+  --linha-cheia: rgb(255 255 255 / 78%);
+  --fundo-sutil: rgb(255 255 255 / 4%);
+  --fs-meta: 9px;
+  --fs-controle: 10px;
+  --fs-pequeno: 11px;
+  --fs-corpo: clamp(11px, 1.5vmin, 14px);
+  --ls-rotulo: 0.28em;
+  --dur-hover: 0.35s;
+  --ease-saida: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-entrada: cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+* { box-sizing: border-box; }
+html { background: #000; color-scheme: dark; }
+body {
+  margin: 0;
+  background: #000;
+  color: var(--tx-corpo);
+  font: 300 var(--fs-corpo)/1.7 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgb(255 255 255 / 22%); color: #fff; }
+:focus-visible { outline: 1px solid var(--linha-foco); outline-offset: 4px; }
+main { max-width: 1120px; margin: 0 auto; padding: 56px 24px 120px; }
+
+/* ── cabeçalho de ficha, como o do dossiê ─────────────────────── */
+.ficha { display: flex; gap: 16px; align-items: center; margin: 0 0 28px; }
+.ficha span { color: var(--tx-rotulo); font-size: var(--fs-meta); letter-spacing: 0.42em; }
+.ficha h2 {
+  margin: 0; color: var(--tx-titulo); font-size: clamp(14px, 1.9vmin, 18px); font-weight: 400;
+  letter-spacing: var(--ls-rotulo); text-transform: uppercase; white-space: nowrap;
+}
+.ficha i { flex: 1; height: 1px; background: var(--linha); }
+.nota { max-width: 68ch; margin: -12px 0 32px; color: var(--tx-apoio); font-size: var(--fs-pequeno); }
+section + section { margin-top: 96px; }
+
+/* ── controles do ensaio ───────────────────────────────────────── */
+.controles { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin-bottom: 40px;
+  font-size: var(--fs-controle); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tx-rotulo); }
+.alterna { display: inline-flex; border: 1px solid var(--linha); }
+.alterna button {
+  appearance: none; border: 0; background: none; color: var(--tx-apoio); font: inherit; letter-spacing: inherit;
+  text-transform: inherit; padding: 6px 12px; cursor: pointer;
+  transition: color var(--dur-hover), background-color var(--dur-hover);
+}
+.alterna button[aria-pressed="true"] { background: rgb(255 255 255 / 10%); color: var(--tx-titulo); }
+.alterna button:hover { color: var(--tx-titulo); }
+
+/* ── catálogo de ícones ───────────────────────────────────────── */
+.ocup { display: grid; grid-template-columns: 150px repeat(5, 1fr); gap: 0; border-top: 1px dashed var(--linha); }
+.ocup:last-child { border-bottom: 1px dashed var(--linha); }
+.ocup > h3 {
+  margin: 0; padding: 24px 0; align-self: center; color: var(--tx-forte); font-size: var(--fs-controle);
+  font-weight: 400; letter-spacing: var(--ls-rotulo); text-transform: uppercase; line-height: 1.8;
+}
+.cel {
+  appearance: none; background: none; border: 0; border-left: 1px dashed var(--linha-sutil); color: inherit; font: inherit;
+  display: grid; justify-items: center; gap: 12px; padding: 28px 12px 22px; cursor: pointer; text-align: center;
+  position: relative; transition: background-color var(--dur-hover);
+}
+.cel:hover { background: var(--fundo-sutil); }
+.cel .ic { width: 104px; height: 104px; }
+.cel b { color: var(--tx-forte); font-weight: 400; font-size: var(--fs-controle); letter-spacing: 0.18em; text-transform: uppercase; }
+.cel small { color: var(--tx-apoio); font-size: var(--fs-meta); line-height: 1.6; max-width: 26ch; letter-spacing: 0.04em; }
+.cel[aria-pressed="true"]::after {
+  content: ''; position: absolute; inset: 8px; border: 1px solid var(--linha-acesa); pointer-events: none;
+}
+@supports (corner-shape: bevel) {
+  .cel[aria-pressed="true"]::after { corner-shape: bevel; border-radius: 9px 2px; }
+}
+.cel em { position: absolute; top: 14px; left: 18px; font-style: normal; color: var(--tx-apagado); font-size: var(--fs-meta); letter-spacing: 0.2em; }
+
+/* ── ícones: base ─────────────────────────────────────────────── */
+.ic { display: block; overflow: visible; color: var(--tx-forte); }
+.ic .t { fill: none; stroke: currentColor; stroke-width: calc(var(--sw, 0.8) * var(--k, 1)); stroke-linecap: square; stroke-linejoin: miter; }
+.card .ic { --sw: 0.75; }
+.indice .ic { --sw: 1.05; }
+.ic .f { fill: currentColor; stroke: none; }
+.ic .apag { opacity: 0.32; }
+.ic .sut { opacity: 0.14; }
+.ic text { font-family: 'IBM Plex Mono', monospace; font-weight: 400; fill: currentColor; }
+.ic * { transform-box: view-box; }
+/* um traço que se redesenha: pathLength=1 e o deslocamento anda de 1 a 0 */
+.ic .d { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+
+@keyframes desenha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes surge { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes acende { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+/* ── Engenharia · A · planta ─────────────────────────────────── */
+[data-vivo] .se1 .mod { animation: desenha 0.7s var(--ease-saida) backwards; }
+[data-vivo] .se1 .mod:nth-of-type(2) { animation-delay: 0.12s; }
+[data-vivo] .se1 .mod:nth-of-type(3) { animation-delay: 0.24s; }
+[data-vivo] .se1 .con { animation: desenha 0.6s 0.5s var(--ease-saida) backwards; }
+[data-vivo] .se1 .cota { animation: desenha 0.5s 0.9s var(--ease-saida) backwards; }
+[data-vivo] .se1 .cotaTx { animation: surge 0.3s 1.2s var(--ease-saida) backwards; transform-origin: 32px 6px; }
+.se1 .pac { opacity: 0; }
+[data-vivo] .se1 .pac.a { animation: pacote 1.6s 1.2s linear infinite, se1a 1.6s 1.2s linear infinite; }
+[data-vivo] .se1 .pac.b { animation: pacote 1.6s 2s linear infinite, se1b 1.6s 2s linear infinite; }
+@keyframes pacote { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+[data-vivo] .se1 .led { animation: acende 1.6s 1.9s steps(2, jump-none) infinite; }
+
+/* ── Engenharia · B · engrenagens ────────────────────────────── */
+[data-vivo] .se2 .g1 { animation: gira1 6s linear infinite; }
+[data-vivo] .se2 .g2 { animation: gira2 6s linear infinite; }
+[data-vivo] .se2 .g3 { animation: gira3 6s linear infinite; }
+
+/* ── Engenharia · C · chaves ─────────────────────────────────── */
+[data-vivo] .se3 .ch-a { animation: abreA 2.8s var(--ease-saida) infinite; }
+[data-vivo] .se3 .ch-f { animation: abreF 2.8s var(--ease-saida) infinite; }
+@keyframes abreA { 0%, 100% { transform: translateX(0); } 10%, 82% { transform: translateX(-3px); } }
+@keyframes abreF { 0%, 100% { transform: translateX(0); } 10%, 82% { transform: translateX(3px); } }
+[data-vivo] .se3 .ln { animation: digita 2.8s steps(7, jump-end) infinite; }
+[data-vivo] .se3 .ln:nth-of-type(2) { animation-name: digita2; }
+[data-vivo] .se3 .ln:nth-of-type(3) { animation-name: digita3; }
+[data-vivo] .se3 .ln:nth-of-type(4) { animation-name: digita4; }
+@keyframes digita { 0%, 10% { stroke-dashoffset: 1; } 26%, 100% { stroke-dashoffset: 0; } }
+@keyframes digita2 { 0%, 26% { stroke-dashoffset: 1; } 42%, 100% { stroke-dashoffset: 0; } }
+@keyframes digita3 { 0%, 42% { stroke-dashoffset: 1; } 56%, 100% { stroke-dashoffset: 0; } }
+@keyframes digita4 { 0%, 56% { stroke-dashoffset: 1; } 70%, 100% { stroke-dashoffset: 0; } }
+.se3 .cur { opacity: 0; }
+[data-vivo] .se3 .cur { animation: cursor 2.8s linear infinite; }
+@keyframes cursor {
+  0%, 10% { opacity: 1; transform: translate(0, 0); }
+  26% { transform: translate(20px, 0); }
+  27% { transform: translate(4px, 8px); }
+  42% { transform: translate(22px, 8px); }
+  43% { transform: translate(4px, 16px); }
+  56% { transform: translate(14px, 16px); }
+  57% { transform: translate(0, 24px); }
+  70% { opacity: 1; transform: translate(16px, 24px); }
+  71%, 100% { opacity: 0; transform: translate(16px, 24px); }
+}
+.se3 .ok { stroke-dashoffset: 1; }
+[data-vivo] .se3 .ok { animation: ok 2.8s var(--ease-saida) infinite; }
+@keyframes ok { 0%, 72% { stroke-dashoffset: 1; } 84%, 96% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+.se3:not(.x) .ok { stroke-dashoffset: 0; }
+[data-vivo] .se3 .ok { stroke-dashoffset: 1; }
+
+/* ── Design · A · caneta Bézier ──────────────────────────────── */
+[data-vivo] .ds1 .curva { animation: desenha 1.4s 0.15s cubic-bezier(0.45, 0, 0.3, 1) backwards; }
+.ds1 .pena { transform: translate(54px, 18px); }
+[data-vivo] .ds1 .pena { animation: ds1p 1.4s 0.15s cubic-bezier(0.45, 0, 0.3, 1) backwards; }
+[data-vivo] .ds1 .alca { animation: desenha 0.45s var(--ease-saida) backwards; }
+[data-vivo] .ds1 .alca.ini { animation-delay: 0.3s; }
+[data-vivo] .ds1 .alca.fim { animation-delay: 1.35s; }
+[data-vivo] .ds1 .ponto { animation: surge 0.35s var(--ease-saida) backwards; }
+[data-vivo] .ds1 .ponto.ini { animation-delay: 0.05s; }
+[data-vivo] .ds1 .ponto.ci { animation-delay: 0.65s; }
+[data-vivo] .ds1 .ponto.cf { animation-delay: 1.65s; }
+[data-vivo] .ds1 .ponto.fim { animation-delay: 1.5s; }
+.ds1 .ponto.ini { transform-origin: 10px 46px; }
+.ds1 .ponto.fim { transform-origin: 54px 18px; }
+.ds1 .ponto.ci { transform-origin: 20px 12px; }
+.ds1 .ponto.cf { transform-origin: 44px 56px; }
+
+/* ── Design · B · espiral áurea ──────────────────────────────── */
+[data-vivo] .ds2 .div { animation: desenha 0.4s var(--ease-saida) backwards; animation-delay: calc(var(--k) * 0.14s); }
+[data-vivo] .ds2 .espiral { animation: desenha 1.5s 0.7s cubic-bezier(0.5, 0, 0.3, 1) backwards; }
+.ds2 .bola { opacity: 0; }
+[data-vivo] .ds2 .bola { animation: bola 1.5s 0.7s cubic-bezier(0.5, 0, 0.3, 1) both, ds2b 1.5s 0.7s cubic-bezier(0.5, 0, 0.3, 1) both; }
+@keyframes bola { from { opacity: 1; } 96% { opacity: 1; } to { opacity: 0; } }
+
+/* ── Design · C · seleção ────────────────────────────────────── */
+[data-vivo] .ds3 .obj { animation: escala 2.6s var(--ease-saida) infinite; transform-origin: 14px 14px; }
+@keyframes escala { 0%, 28% { transform: scale(1) rotate(0); } 52%, 70% { transform: scale(1.22) rotate(-8deg); } 92%, 100% { transform: scale(1) rotate(0); } }
+[data-vivo] .ds3 .seta { animation: arrasta 2.6s var(--ease-saida) infinite; }
+@keyframes arrasta {
+  0% { transform: translate(8px, 8px); }
+  24%, 28% { transform: translate(0, 0); }
+  52%, 70% { transform: translate(5.3px, 15.6px); }
+  92%, 100% { transform: translate(8px, 8px); }
+}
+[data-vivo] .ds3 .pega { animation: pega 2.6s steps(1) infinite; }
+@keyframes pega { 0%, 26% { fill: none; } 27%, 90% { fill: currentColor; } 91%, 100% { fill: none; } }
+
+/* ── Design · D e E · quadros (Mona Lisa, Noite Estrelada) desenhados por um lápis ── */
+.quadro .t { stroke-linecap: round; stroke-linejoin: round; }
+.quadro .p-f { stroke-width: calc(var(--sw, 0.8) * var(--k, 1) * 1.4); }
+.quadro .p-a { opacity: 0.45; }
+/* folga de 5%: o navegador mede arcos um pouco mais longos que o pathLength, e a ponta caía no vão */
+.quadro .tr { stroke-dasharray: 1.05 1.05; stroke-dashoffset: 0; }
+.quadro .lapis { opacity: 0; }
+/* a ponta redonda de um traço ainda vazio vira um ponto: o traço só aparece quando começa */
+[data-vivo] .quadro .tr { animation: qdt var(--dur) linear var(--ini) backwards; }
+@keyframes qdt { 0% { stroke-dashoffset: 1.05; opacity: 0; } 0.1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+[data-vivo] .quadro .surge { animation: surge 0.25s var(--ease-saida) var(--ini) backwards; }
+[data-vivo] .quadro .brilho { animation: surge 0.25s var(--ease-saida) var(--ini) backwards, brilha 1.8s ease-in-out calc(var(--total) + var(--i) * 0.17s) infinite; }
+@keyframes brilha { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.7); opacity: 0.55; } }
+[data-vivo] .quadro .lapis { animation: var(--lapis) var(--total) linear forwards, qdv var(--total) linear forwards; }
+@keyframes qdv { 0% { opacity: 0; } 3%, 92% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── Fullstack · A · camadas ─────────────────────────────────── */
+.fs1 .pl { transition: transform 0.6s var(--ease-saida); }
+[data-vivo] .fs1 .pl.c1 { transform: translateY(-10px); }
+[data-vivo] .fs1 .pl.c3 { transform: translateY(10px); }
+.fs1 .rot { opacity: 0; transition: opacity 0.4s 0.25s; }
+[data-vivo] .fs1 .rot { opacity: 1; }
+.fs1 .gota { opacity: 0; }
+[data-vivo] .fs1 .gota { animation: gota 2s 0.6s cubic-bezier(0.6, 0, 0.4, 1) infinite; }
+@keyframes gota {
+  0% { transform: translateY(0); opacity: 0; }
+  8% { opacity: 1; }
+  45% { transform: translateY(32px); opacity: 1; }
+  50% { transform: translateY(32px); opacity: 0; }
+  55% { transform: translateY(32px); opacity: 1; }
+  92% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+.fs1 .eixo { opacity: 0; transition: opacity 0.4s 0.3s; }
+[data-vivo] .fs1 .eixo { opacity: 0.32; }
+
+/* ── Fullstack · B · requisição ──────────────────────────────── */
+.fs2 .ida, .fs2 .volta { opacity: 0; }
+[data-vivo] .fs2 .ida { animation: ida 2.4s linear infinite; }
+[data-vivo] .fs2 .volta { animation: volta 2.4s linear infinite; }
+[data-vivo] .fs2 .led { animation: pisca 2.4s steps(1) infinite; animation-delay: calc(var(--k) * 0.08s); }
+@keyframes pisca { 0%, 28% { opacity: 0.3; } 30%, 34%, 38%, 42% { opacity: 1; } 32%, 36%, 40% { opacity: 0.3; } 44%, 100% { opacity: 0.3; } }
+[data-vivo] .fs2 .esq { animation: esq 2.4s steps(1) infinite; animation-delay: calc(var(--k) * 0.06s); }
+@keyframes esq { 0%, 72% { opacity: 0.2; } 74%, 100% { opacity: 1; } }
+
+/* ── Fullstack · C · terminal ────────────────────────────────── */
+.fs3 .cmd { clip-path: inset(0 0 0 0); }
+[data-vivo] .fs3 .cmd { animation: cmd 3s steps(9, jump-end) infinite; }
+@keyframes cmd { 0%, 6% { clip-path: inset(0 100% 0 0); } 34%, 100% { clip-path: inset(0 0 0 0); } }
+.fs3 .barra { transform-origin: 12px 0; }
+[data-vivo] .fs3 .barra { animation: barra 3s infinite; }
+@keyframes barra { 0%, 38% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); } }
+[data-vivo] .fs3 .pct { animation: some 3s steps(1) infinite; }
+@keyframes some { 0%, 38% { opacity: 0; } 39%, 100% { opacity: 1; } }
+[data-vivo] .fs3 .ok { animation: ok3 3s var(--ease-saida) infinite; }
+@keyframes ok3 { 0%, 72% { stroke-dashoffset: 1; } 86%, 100% { stroke-dashoffset: 0; } }
+[data-vivo] .fs3 .car { animation: car 0.6s steps(1) infinite; }
+@keyframes car { 50% { opacity: 0; } }
+
+/* ── IA · Claude: o GIF do Claude Code, quadro a quadro, em contorno ─ */
+.clawd .q { opacity: 0; }
+.clawd .q.c0 { opacity: 1; }
+
+/* ── Esteira ─────────────────────────────────────────────────── */
+.esteira { --n: 4; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: start; }
+.esteira .fio {
+  position: absolute; left: calc(100% / 8); right: calc(100% / 8); top: 154px; height: 1px; background: var(--linha);
+  pointer-events: none;
+}
+.esteira .fio::before {
+  content: ''; position: absolute; inset: 0; background: var(--linha-cheia); transform-origin: left;
+  transform: scaleX(var(--ate, 0)); transition: transform 0.7s var(--ease-saida);
+}
+.esteira .fio .corre {
+  position: absolute; top: -1.5px; left: 0; width: 4px; height: 4px; background: #fff; border-radius: 50%;
+  animation: corre 7s var(--ease-saida) infinite; opacity: 0.8;
+}
+/* a animação manda na opacidade, então some de verdade enquanto há um card aceso */
+.esteira[data-algum] .fio .corre { display: none; }
+@keyframes corre { 0% { left: 0; opacity: 0; } 6% { opacity: 0.8; } 70% { left: calc(100% - 4px); opacity: 0.8; } 76%, 100% { left: calc(100% - 4px); opacity: 0; } }
+.card { position: relative; border: 1px solid transparent; transition: border-color var(--dur-hover), background-color var(--dur-hover); }
+@supports (corner-shape: bevel) { .card { corner-shape: bevel; border-radius: 12px 2px; } }
+.card > button {
+  appearance: none; width: 100%; background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
+  display: grid; justify-items: center; padding: 22px 12px 0; text-align: center;
+}
+.card .ic { width: 112px; height: 112px; }
+.card .no {
+  position: relative; z-index: 1; width: 9px; height: 9px; margin-top: 15px; border: 1px solid var(--linha-forte); background: #000;
+  transform: rotate(45deg); transition: background-color 0.4s var(--ease-saida), border-color 0.4s;
+}
+.card[data-aceso] .no { background: #fff; border-color: #fff; }
+.card .num { margin-top: 18px; color: var(--tx-apagado); font-size: var(--fs-meta); letter-spacing: 0.42em; }
+.card .titulo {
+  margin: 6px 0 18px; color: var(--tx-forte); font-size: var(--fs-controle); letter-spacing: var(--ls-rotulo);
+  text-transform: uppercase; line-height: 1.8; transition: color var(--dur-hover);
+}
+.card[data-aberto] .titulo { color: var(--tx-titulo); }
+.card[data-aberto] { border-color: var(--linha); background: var(--fundo-sutil); }
+.desc { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.55s var(--ease-saida); }
+.desc > div { overflow: hidden; }
+.desc p {
+  margin: 0; padding: 0 16px 18px; color: var(--tx-corpo); font-size: var(--fs-pequeno); line-height: 1.75; text-align: left;
+  opacity: 0; filter: blur(6px); transform: scale(0.94); transform-origin: 50% 0;
+  transition: opacity 0.35s, filter 0.5s var(--ease-entrada), transform 0.6s var(--ease-entrada);
+}
+.desc .rasc { display: block; margin-top: 6px; color: var(--tx-apagado); font-size: var(--fs-meta); letter-spacing: 0.18em; text-transform: uppercase; }
+[data-aberto] > .desc { grid-template-rows: 1fr; }
+[data-aberto] > .desc p { opacity: 1; filter: none; transform: none; transition-delay: 0.08s; }
+
+/* ── Índice ──────────────────────────────────────────────────── */
+.indice { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linha); }
+.indice li { border-bottom: 1px dashed var(--linha); }
+.indice button {
+  appearance: none; width: 100%; background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
+  display: grid; grid-template-columns: 36px 72px auto 1fr 24px; gap: 20px; align-items: center; padding: 14px 4px; text-align: left;
+  transition: background-color var(--dur-hover);
+}
+.indice button:hover { background: var(--fundo-sutil); }
+.indice .num { color: var(--tx-apagado); font-size: var(--fs-meta); letter-spacing: 0.42em; }
+.indice .ic { width: 72px; height: 72px; }
+.indice .titulo { color: var(--tx-forte); font-size: var(--fs-controle); letter-spacing: var(--ls-rotulo); text-transform: uppercase; }
+.indice .risco { height: 1px; background: var(--linha-sutil); transform-origin: left; transform: scaleX(0.35); transition: transform 0.6s var(--ease-saida), background-color 0.4s; }
+.indice li[data-aberto] .risco, .indice button:hover .risco { transform: scaleX(1); background: var(--linha-forte); }
+.indice .mais { position: relative; width: 11px; height: 11px; justify-self: end; }
+.indice .mais::before, .indice .mais::after { content: ''; position: absolute; background: var(--tx-apoio); transition: transform 0.4s var(--ease-saida); }
+.indice .mais::before { left: 0; right: 0; top: 5px; height: 1px; }
+.indice .mais::after { top: 0; bottom: 0; left: 5px; width: 1px; }
+.indice li[data-aberto] .mais::after { transform: scaleY(0); }
+.indice .desc p { padding: 0 0 22px calc(36px + 72px + 40px); max-width: calc(68ch + 148px); }
+
+@media (max-width: 760px) {
+  .ocup { grid-template-columns: repeat(2, 1fr); }
+  .ocup > h3 { grid-column: 1 / -1; padding: 20px 0 0; }
+  .cel { border-left: 0; padding: 20px 4px 18px; }
+  .cel .ic { width: 80px; height: 80px; }
+  .cel small { display: none; }
+  .esteira { grid-template-columns: 1fr; gap: 4px; padding-left: 18px; }
+  .esteira .fio { left: 4px; right: auto; top: 58px; bottom: 58px; width: 1px; height: auto; }
+  .esteira .fio::before { transform-origin: top; transform: scaleY(var(--ate, 0)); }
+  .esteira .fio .corre { display: none; }
+  .card > button { grid-template-columns: 96px auto 1fr; justify-items: start; align-items: center; gap: 0 14px; padding: 8px 8px; text-align: left; }
+  .card .ic { width: 96px; height: 96px; grid-row: span 2; }
+  .card .no { position: absolute; left: -19px; top: 53px; margin: 0; }
+  .card .num { margin: 0; align-self: end; }
+  .card .titulo { margin: 0; align-self: start; grid-column: 2 / 4; }
+  .card .desc p { padding-left: 118px; }
+  .indice button { grid-template-columns: 56px auto 1fr 16px; gap: 14px; }
+  .indice .num { display: none; }
+  .indice .ic { width: 56px; height: 56px; }
+  .indice .desc p { padding-left: 70px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-vivo] * { animation: none !important; }
+  .esteira .fio .corre { display: none; }
+  .desc, .desc p, .fs1 .pl { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="ficha"><span>00</span><h2>Ensaio · ocupação</h2><i></i></header>
+  <p class="nota">Página descartável para escolher. Passe o mouse (ou o foco) num ícone para ver a animação; clique para levá-lo às duas montagens de baixo. Os textos das descrições são rascunho.</p>
+
+  <section>
+    <header class="ficha"><span>01</span><h2>Ícones</h2><i></i></header>
+    <div id="catalogo"></div>
+  </section>
+
+  <section>
+    <header class="ficha"><span>02</span><h2>Esteira</h2><i></i></header>
+    <p class="nota">Um fio liga os quatro na ordem do trabalho. Parado, um ponto corre de ponta a ponta; apontar um card acende o fio do começo até ele.</p>
+    <div class="esteira" id="esteira"><div class="fio" aria-hidden="true"><span class="corre"></span></div></div>
+  </section>
+
+  <section>
+    <header class="ficha"><span>03</span><h2>Índice</h2><i></i></header>
+    <p class="nota">Como o sumário do arquivo: uma linha por área, o risco se estende e a descrição abre embaixo.</p>
+    <ul class="indice" id="indice"></ul>
+  </section>
+</main>
+
+<script>
+/* ── geometria calculada ───────────────────────────────────────── */
+const f = (n) => +n.toFixed(2);
+
+/** Engrenagem de dentes trapezoidais: o passo é o mesmo nas três, então engrenam. */
+function engrenagem(cx, cy, dentes, rPasso) {
+  const rExt = rPasso + 1.6, rRaiz = rPasso - 1.8, p = [];
+  for (let i = 0; i < dentes; i++) {
+    const a = (i / dentes) * Math.PI * 2, s = (Math.PI * 2) / dentes;
+    const pts = [[rRaiz, a - s * 0.5], [rRaiz, a - s * 0.27], [rExt, a - s * 0.15], [rExt, a + s * 0.15], [rRaiz, a + s * 0.27]];
+    for (const [r, t] of pts) p.push(`${f(cx + r * Math.cos(t))},${f(cy + r * Math.sin(t))}`);
+  }
+  return `M${p.join('L')}Z`;
+}
+
+/** Retângulo áureo subdividido e a espiral que passa pelos quadrados. */
+function aurea() {
+  const phi = (1 + Math.sqrt(5)) / 2;
+  let x = 3, y = 14, w = 58, h = 58 / phi;
+  const divs = [], arcos = [];
+  let d = '';
+  // giro: esquerda, cima, direita, baixo — cada quadrado sai do lado seguinte
+  for (let k = 0; k < 7; k++) {
+    const lado = k % 4;
+    let s, q;
+    if (lado === 0) { s = h; q = [x, y]; divs.push(`M${f(x + s)} ${f(y)}V${f(y + h)}`); d += k === 0 ? `M${f(x)} ${f(y + s)}` : ''; d += `A${f(s)} ${f(s)} 0 0 1 ${f(x + s)} ${f(y)}`; x += s; w -= s; }
+    else if (lado === 1) { s = w; divs.push(`M${f(x)} ${f(y + s)}H${f(x + w)}`); d += `A${f(s)} ${f(s)} 0 0 1 ${f(x + s)} ${f(y + s)}`; y += s; h -= s; }
+    else if (lado === 2) { s = h; divs.push(`M${f(x + w - s)} ${f(y)}V${f(y + h)}`); d += `A${f(s)} ${f(s)} 0 0 1 ${f(x + w - s)} ${f(y + h)}`; w -= s; }
+    else { s = w; divs.push(`M${f(x)} ${f(y + h - s)}H${f(x + w)}`); d += `A${f(s)} ${f(s)} 0 0 1 ${f(x)} ${f(y + h - s)}`; h -= s; }
+  }
+  return { divs, espiral: d };
+}
+
+let css = '';
+
+/** Quadros que andam num traço, amostrados do próprio caminho: o que anda cai na linha que o desenha. */
+const medidor = document.body.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+medidor.setAttribute('style', 'position:absolute;width:0;height:0');
+function percurso(nome, d, de = 0, ate = 100, some = false) {
+  const p = medidor.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+  p.setAttribute('d', d);
+  const L = p.getTotalLength(), N = 48, ponto = (t) => p.getPointAtLength(L * t);
+  const tr = (q) => `transform:translate(${f(q.x)}px,${f(q.y)}px)`;
+  let k = some && de > 0 ? `0%{${tr(ponto(0))};opacity:0}` : '';
+  for (let i = 0; i <= N; i++) k += `${f(de + ((ate - de) * i) / N)}%{${tr(ponto(i / N))}${some ? ';opacity:1' : ''}}`;
+  if (some && ate < 100) k += `${f(ate + 0.5)}%,100%{${tr(ponto(1))};opacity:0}`;
+  css += `@keyframes ${nome}{${k}}`;
+  return '';
+}
+
+const CLAWD = [{"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M36.83 31.03H43.6M3.0 37.8H9.77M36.83 37.8H43.6M13.15 44.57H16.53M19.92 44.57H26.68M30.07 44.57H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 31.03V37.8M9.77 24.27V31.03M9.77 37.8V51.33M13.15 44.57V51.33M16.53 44.57V51.33M19.92 44.57V51.33M26.68 44.57V51.33M30.07 44.57V51.33M33.45 44.57V51.33M36.83 24.27V31.03M36.83 37.8V51.33M43.6 31.03V37.8\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M13.15 27.65H16.53V31.03H13.15ZM30.07 27.65H33.45V31.03H30.07Z\"/><path class=\"t\" d=\"\"/></g>", "dur": 0.39}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M36.83 37.8H43.6M3.0 37.8H9.77M40.22 41.18H43.6M36.83 44.57H40.22M13.15 47.95H16.53M19.92 47.95H26.68M30.07 47.95H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 31.03V37.8M9.77 27.65V31.03M9.77 37.8V51.33M9.77 24.27V27.65M13.15 47.95V51.33M16.53 47.95V51.33M19.92 47.95V51.33M26.68 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 24.27V37.8M36.83 44.57V51.33M40.22 41.18V44.57M43.6 37.8V41.18\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M30.07 32.72H33.45V36.11H30.07ZM13.15 34.42H18.23V36.11H13.15Z\"/><path class=\"t\" d=\"\"/></g>", "dur": 0.07}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M3.0 37.8H9.77M36.83 37.8H43.6M40.22 44.57H43.6M36.83 44.57H40.22M13.15 47.95H16.53M19.92 47.95H26.68M30.07 47.95H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 31.03V37.8M9.77 27.65V31.03M9.77 37.8V51.33M9.77 24.27V27.65M13.15 47.95V51.33M16.53 47.95V51.33M19.92 47.95V51.33M26.68 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 24.27V37.8M36.83 44.57V51.33M43.6 37.8V44.57\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M30.07 32.72H33.45V36.11H30.07ZM13.15 34.42H18.23V36.11H13.15Z\"/><path class=\"t\" d=\"\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M36.83 37.8H43.6M3.0 37.8H9.77M40.22 41.18H43.6M36.83 44.57H40.22M13.15 47.95H16.53M19.92 47.95H26.68M30.07 47.95H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 31.03V37.8M9.77 27.65V31.03M9.77 37.8V51.33M9.77 24.27V27.65M13.15 47.95V51.33M16.53 47.95V51.33M19.92 47.95V51.33M26.68 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 24.27V37.8M36.83 44.57V51.33M40.22 41.18V44.57M43.6 37.8V41.18\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M30.07 32.72H33.45V36.11H30.07ZM13.15 34.42H18.23V36.11H13.15Z\"/><path class=\"t\" d=\"\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M3.0 37.8H9.77M36.83 37.8H43.6M40.22 44.57H43.6M36.83 44.57H40.22M13.15 47.95H16.53M19.92 47.95H26.68M30.07 47.95H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 31.03V37.8M9.77 27.65V31.03M9.77 37.8V51.33M9.77 24.27V27.65M13.15 47.95V51.33M16.53 47.95V51.33M19.92 47.95V51.33M26.68 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 24.27V37.8M36.83 44.57V51.33M43.6 37.8V44.57\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M30.07 32.72H33.45V36.11H30.07ZM13.15 34.42H18.23V36.11H13.15Z\"/><path class=\"t\" d=\"\"/></g>", "dur": 0.17}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M36.83 27.65H43.6M3.0 31.03H9.77M40.22 37.8H43.6M36.83 37.8H40.22M3.0 41.18H9.77M13.15 44.57H16.53M19.92 44.57H26.68M30.07 44.57H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 34.42V41.18M3.0 31.03V34.42M9.77 24.27V31.03M9.77 41.18V51.33M13.15 44.57V51.33M16.53 44.57V51.33M19.92 44.57V51.33M26.68 44.57V51.33M30.07 44.57V51.33M33.45 44.57V51.33M36.83 24.27V27.65M36.83 37.8V51.33M43.6 34.42V37.8M43.6 27.65V34.42\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M13.15 27.65H16.53V31.03H13.15ZM30.07 27.65H33.45V31.03H30.07Z\"/><path class=\"t\" d=\"M38.53 20.88L41.91 20.88L41.91 22.57L45.29 22.57L45.29 25.96L50.37 25.96M38.53 27.65L45.29 27.65\"/></g>", "dur": 0.07}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M36.83 24.27H43.6M9.77 24.27H36.83M36.83 31.03H43.6M3.0 31.03H9.77M3.0 41.18H9.77M13.15 44.57H16.53M19.92 44.57H26.68M30.07 44.57H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 34.42V41.18M3.0 31.03V34.42M9.77 24.27V31.03M9.77 41.18V51.33M13.15 44.57V51.33M16.53 44.57V51.33M19.92 44.57V51.33M26.68 44.57V51.33M30.07 44.57V51.33M33.45 44.57V51.33M36.83 31.03V51.33M43.6 24.27V31.03\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M13.15 27.65H16.53V31.03H13.15ZM30.07 27.65H33.45V31.03H30.07Z\"/><path class=\"t\" d=\"M38.53 22.57L38.53 20.88L46.98 20.88M46.98 17.5L48.68 17.5\"/></g>", "dur": 0.17}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M36.83 31.03H40.22M40.22 34.42H43.6M40.22 37.8H43.6M3.0 37.8H9.77M40.22 41.18H43.6M13.15 44.57H16.53M19.92 44.57H26.68M30.07 44.57H33.45M36.83 44.57H43.6M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 31.03V37.8M9.77 24.27V31.03M9.77 37.8V51.33M13.15 44.57V51.33M16.53 44.57V51.33M19.92 44.57V51.33M26.68 44.57V51.33M30.07 44.57V51.33M33.45 44.57V51.33M36.83 24.27V31.03M36.83 44.57V51.33M40.22 31.03V34.42M40.22 37.8V41.18M43.6 34.42V37.8M43.6 41.18V44.57\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M13.15 29.34H16.53V32.72H13.15ZM30.07 29.34H33.45V32.72H30.07Z\"/><path class=\"t\" d=\"M40.22 37.8L50.37 37.8L50.37 36.11L52.06 36.11L52.06 34.42L55.44 34.42L55.44 32.72L58.83 32.72\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M3.0 41.18H9.77M36.83 41.18H43.6M13.15 44.57H16.53M19.92 44.57H26.68M30.07 44.57H33.45M36.83 47.95H43.6M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 34.42V41.18M3.0 31.03V34.42M9.77 24.27V31.03M9.77 41.18V51.33M13.15 44.57V51.33M16.53 44.57V51.33M19.92 44.57V51.33M26.68 44.57V51.33M30.07 44.57V51.33M33.45 44.57V51.33M36.83 24.27V41.18M36.83 47.95V51.33M43.6 41.18V47.95\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M13.15 29.34H16.53V32.72H13.15ZM30.07 29.34H33.45V32.72H30.07Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M36.83 31.03H43.6M3.0 37.8H9.77M36.83 37.8H43.6M13.15 44.57H16.53M19.92 44.57H26.68M30.07 44.57H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 31.03V37.8M9.77 24.27V31.03M9.77 37.8V51.33M13.15 44.57V51.33M16.53 44.57V51.33M19.92 44.57V51.33M26.68 44.57V51.33M30.07 44.57V51.33M33.45 44.57V51.33M36.83 24.27V31.03M36.83 37.8V51.33M43.6 31.03V37.8\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M13.15 29.34H16.53V32.72H13.15ZM30.07 29.34H33.45V32.72H30.07Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L53.75 49.64L53.75 47.95L57.13 47.95L57.13 46.26L60.52 46.26\"/></g>", "dur": 0.07}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M16.53 17.5H23.3M33.45 17.5H40.22M40.22 20.88H43.6M9.77 24.27H16.53M23.3 24.27H33.45M40.22 27.65H43.6M16.53 44.57H19.92M23.3 44.57H30.07M33.45 44.57H36.83M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 24.27V51.33M16.53 20.88V24.27M16.53 44.57V51.33M16.53 17.5V20.88M19.92 44.57V51.33M23.3 44.57V51.33M23.3 17.5V24.27M30.07 44.57V51.33M33.45 44.57V51.33M33.45 17.5V24.27M36.83 44.57V51.33M40.22 27.65V51.33M40.22 17.5V20.88M43.6 20.88V27.65\"/><path class=\"t apag\" d=\"M13.15 44.57H16.53M13.15 44.57V51.33M16.53 24.27V44.57\"/><path class=\"f\" d=\"M16.53 29.34H19.92V32.72H16.53ZM33.45 29.34H36.83V32.72H33.45Z\"/><path class=\"t\" d=\"M41.91 49.64L50.37 49.64L50.37 47.95L52.06 47.95L52.06 46.26L53.75 46.26L53.75 44.57L55.44 44.57L55.44 42.88L57.13 42.88L57.13 41.18L58.83 41.18\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 24.27H40.22M40.22 27.65H43.6M43.6 31.03H46.98M40.22 41.18H46.98M40.22 41.18H46.98M16.53 44.57H19.92M23.3 44.57H30.07M33.45 44.57H36.83M9.77 47.95H13.15M40.22 51.33H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 24.27V47.95M16.53 44.57V51.33M19.92 47.95V51.33M19.92 44.57V47.95M23.3 44.57V51.33M30.07 47.95V51.33M30.07 44.57V47.95M33.45 44.57V51.33M36.83 47.95V51.33M36.83 44.57V47.95M40.22 24.27V27.65M43.6 27.65V31.03M46.98 31.03V41.18M46.98 41.18V51.33\"/><path class=\"t apag\" d=\"M43.6 37.8H46.98M19.92 24.27V44.57M40.22 27.65V41.18M43.6 31.03V34.42M43.6 34.42V37.8\"/><path class=\"f\" d=\"M23.3 31.03H26.68V36.11H23.3ZM36.83 31.03H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M40.22 47.95H46.98M9.77 47.95H13.15M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 37.8V41.18M46.98 41.18V47.95\"/><path class=\"t apag\" d=\"M40.22 44.57H46.98M19.92 27.65V47.95M40.22 44.57V47.95M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 49.64L50.37 49.64L50.37 47.95L52.06 47.95L52.06 46.26L53.75 46.26L53.75 44.57L55.44 44.57L55.44 42.88L57.13 42.88L57.13 41.18L58.83 41.18\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M40.22 44.57H46.98M40.22 44.57H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M40.22 51.33H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M46.98 37.8V44.57M46.98 44.57V51.33\"/><path class=\"t apag\" d=\"M19.92 27.65V47.95M40.22 44.57V51.33\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M40.22 47.95H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 44.57V47.95M46.98 37.8V44.57\"/><path class=\"t apag\" d=\"M40.22 41.18H46.98M19.92 27.65V47.95M40.22 37.8V41.18M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M40.22 47.95H46.98M9.77 47.95H13.15M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 37.8V41.18M46.98 41.18V47.95\"/><path class=\"t apag\" d=\"M40.22 44.57H46.98M19.92 27.65V47.95M40.22 44.57V47.95M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 49.64L50.37 49.64L50.37 47.95L52.06 47.95L52.06 46.26L53.75 46.26L53.75 44.57L55.44 44.57L55.44 42.88L57.13 42.88L57.13 41.18L58.83 41.18\"/></g>", "dur": 0.07}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M40.22 44.57H46.98M40.22 44.57H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M40.22 51.33H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M46.98 37.8V44.57M46.98 44.57V51.33\"/><path class=\"t apag\" d=\"M19.92 27.65V47.95M40.22 44.57V51.33\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M40.22 47.95H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 44.57V47.95M46.98 37.8V44.57\"/><path class=\"t apag\" d=\"M40.22 41.18H46.98M19.92 27.65V47.95M40.22 37.8V41.18M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M40.22 47.95H46.98M9.77 47.95H13.15M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 37.8V41.18M46.98 41.18V47.95\"/><path class=\"t apag\" d=\"M40.22 44.57H46.98M19.92 27.65V47.95M40.22 44.57V47.95M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 49.64L50.37 49.64L50.37 47.95L52.06 47.95L52.06 46.26L53.75 46.26L53.75 44.57L55.44 44.57L55.44 42.88L57.13 42.88L57.13 41.18L58.83 41.18\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M40.22 44.57H46.98M40.22 44.57H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M40.22 51.33H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M46.98 37.8V44.57M46.98 44.57V51.33\"/><path class=\"t apag\" d=\"M19.92 27.65V47.95M40.22 44.57V51.33\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M40.22 47.95H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 44.57V47.95M46.98 37.8V44.57\"/><path class=\"t apag\" d=\"M40.22 41.18H46.98M19.92 27.65V47.95M40.22 37.8V41.18M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.07}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M40.22 47.95H46.98M9.77 47.95H13.15M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 37.8V41.18M46.98 41.18V47.95\"/><path class=\"t apag\" d=\"M40.22 44.57H46.98M19.92 27.65V47.95M40.22 44.57V47.95M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 49.64L50.37 49.64L50.37 47.95L52.06 47.95L52.06 46.26L53.75 46.26L53.75 44.57L55.44 44.57L55.44 42.88L57.13 42.88L57.13 41.18L58.83 41.18\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M40.22 44.57H46.98M40.22 44.57H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M40.22 51.33H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M46.98 37.8V44.57M46.98 44.57V51.33\"/><path class=\"t apag\" d=\"M19.92 27.65V47.95M40.22 44.57V51.33\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M40.22 47.95H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 44.57V47.95M46.98 37.8V44.57\"/><path class=\"t apag\" d=\"M40.22 41.18H46.98M19.92 27.65V47.95M40.22 37.8V41.18M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M40.22 47.95H46.98M9.77 47.95H13.15M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 37.8V41.18M46.98 41.18V47.95\"/><path class=\"t apag\" d=\"M40.22 44.57H46.98M19.92 27.65V47.95M40.22 44.57V47.95M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 49.64L50.37 49.64L50.37 47.95L52.06 47.95L52.06 46.26L53.75 46.26L53.75 44.57L55.44 44.57L55.44 42.88L57.13 42.88L57.13 41.18L58.83 41.18\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M40.22 44.57H46.98M40.22 44.57H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M40.22 51.33H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M46.98 37.8V44.57M46.98 44.57V51.33\"/><path class=\"t apag\" d=\"M19.92 27.65V47.95M40.22 44.57V51.33\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.07}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M40.22 47.95H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 44.57V47.95M46.98 37.8V44.57\"/><path class=\"t apag\" d=\"M40.22 41.18H46.98M19.92 27.65V47.95M40.22 37.8V41.18M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M40.22 47.95H46.98M9.77 47.95H13.15M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M40.22 47.95V51.33M46.98 37.8V41.18M46.98 41.18V47.95\"/><path class=\"t apag\" d=\"M40.22 44.57H46.98M19.92 27.65V47.95M40.22 44.57V47.95M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M41.91 49.64L50.37 49.64L50.37 47.95L52.06 47.95L52.06 46.26L53.75 46.26L53.75 44.57L55.44 44.57L55.44 42.88L57.13 42.88L57.13 41.18L58.83 41.18\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M40.22 44.57H46.98M40.22 44.57H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M40.22 51.33H46.98M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M46.98 37.8V44.57M46.98 44.57V51.33\"/><path class=\"t apag\" d=\"M40.22 51.33H46.98M19.92 27.65V47.95M40.22 44.57V51.33\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M46.98 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.08}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 27.65H40.22M40.22 37.8H46.98M16.53 47.95H19.92M23.3 47.95H30.07M33.45 47.95H36.83M9.77 47.95H13.15M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M40.22 51.33H46.98M9.77 47.95V51.33M13.15 27.65V47.95M16.53 47.95V51.33M19.92 47.95V51.33M23.3 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 47.95V51.33M40.22 27.65V37.8M46.98 37.8V51.33\"/><path class=\"t apag\" d=\"M40.22 41.18H46.98M19.92 27.65V47.95M40.22 37.8V41.18M46.98 41.18V44.57\"/><path class=\"f\" d=\"M23.3 32.72H26.68V36.11H23.3ZM36.83 32.72H40.22V36.11H36.83Z\"/><path class=\"t\" d=\"M46.98 51.33L50.37 51.33L50.37 49.64L52.06 49.64L52.06 47.95L53.75 47.95L53.75 46.26L55.44 46.26L55.44 44.57L57.13 44.57L57.13 42.88L58.83 42.88\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(5.32 0)\"><path class=\"t\" d=\"M13.15 24.27H40.22M9.77 27.65H13.15M40.22 31.03H43.6M43.6 31.03H46.98M43.6 41.18H46.98M43.6 41.18H46.98M9.77 44.57H13.15M16.53 44.57H19.92M23.3 44.57H30.07M33.45 44.57H36.83M9.77 47.95H13.15M40.22 51.33H46.98M9.77 51.33H16.53M19.92 51.33H23.3M30.07 51.33H33.45M36.83 51.33H40.22M9.77 27.65V44.57M9.77 47.95V51.33M13.15 24.27V27.65M13.15 44.57V47.95M16.53 44.57V51.33M19.92 47.95V51.33M19.92 44.57V47.95M23.3 44.57V51.33M30.07 47.95V51.33M30.07 44.57V47.95M33.45 44.57V51.33M36.83 44.57V47.95M36.83 47.95V51.33M40.22 24.27V27.65M40.22 27.65V31.03M46.98 31.03V41.18M46.98 41.18V44.57M46.98 44.57V51.33\"/><path class=\"t apag\" d=\"M40.22 34.42H43.6M43.6 37.8H46.98M40.22 41.18H43.6M19.92 24.27V44.57M40.22 27.65V31.03M40.22 31.03V37.8M40.22 37.8V41.18M40.22 31.03V34.42M43.6 34.42V37.8\"/><path class=\"f\" d=\"M21.61 31.03H24.99V36.11H21.61ZM35.14 31.03H38.53V36.11H35.14Z\"/><path class=\"t\" d=\"M45.29 44.57L48.68 44.57L48.68 42.88L50.37 42.88L50.37 41.18L52.06 41.18L52.06 39.49L53.75 39.49L53.75 37.8L55.44 37.8L55.44 36.11L57.13 36.11\"/></g>", "dur": 0.07}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M6.38 31.03H9.77M36.83 31.03H40.22M40.22 34.42H43.6M43.6 37.8H46.98M6.38 41.18H9.77M40.22 41.18H46.98M36.83 44.57H40.22M13.15 44.57H16.53M19.92 44.57H26.68M30.07 44.57H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M6.38 34.42V41.18M6.38 31.03V34.42M9.77 24.27V31.03M9.77 41.18V51.33M13.15 44.57V51.33M16.53 44.57V51.33M19.92 44.57V51.33M26.68 44.57V51.33M30.07 44.57V51.33M33.45 44.57V51.33M36.83 24.27V31.03M36.83 44.57V51.33M40.22 41.18V44.57M40.22 31.03V34.42M43.6 34.42V37.8M46.98 37.8V41.18\"/><path class=\"t apag\" d=\"M13.15 31.03H16.53M9.77 34.42H16.53M9.77 41.18H16.53M13.15 41.18H16.53M9.77 31.03V34.42M13.15 24.27V31.03M13.15 41.18V44.57M16.53 34.42V41.18M16.53 31.03V34.42M16.53 34.42V41.18\"/><path class=\"f\" d=\"M16.53 29.34H19.92V32.72H16.53ZM33.45 29.34H36.83V32.72H33.45Z\"/><path class=\"t\" d=\"M38.53 42.88L46.98 42.88M40.22 34.42L43.6 34.42L43.6 36.11L45.29 36.11L45.29 37.8L46.98 37.8M46.98 39.49L48.68 39.49L48.68 41.18L50.37 41.18\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M3.0 37.8H9.77M36.83 37.8H43.6M40.22 44.57H43.6M36.83 44.57H40.22M13.15 47.95H16.53M19.92 47.95H26.68M30.07 47.95H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 31.03V37.8M9.77 27.65V31.03M9.77 37.8V51.33M9.77 24.27V27.65M13.15 47.95V51.33M16.53 47.95V51.33M19.92 47.95V51.33M26.68 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 24.27V37.8M36.83 44.57V51.33M43.6 37.8V44.57\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M13.15 32.72H16.53V36.11H13.15ZM30.07 32.72H33.45V36.11H30.07Z\"/><path class=\"t\" d=\"\"/></g>", "dur": 0.18}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M3.0 37.8H9.77M36.83 37.8H40.22M36.83 44.57H40.22M13.15 47.95H16.53M19.92 47.95H26.68M30.07 47.95H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 31.03V37.8M9.77 27.65V31.03M9.77 37.8V51.33M9.77 24.27V27.65M13.15 47.95V51.33M16.53 47.95V51.33M19.92 47.95V51.33M26.68 47.95V51.33M30.07 47.95V51.33M33.45 47.95V51.33M36.83 24.27V37.8M36.83 44.57V51.33M40.22 37.8V44.57\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M13.15 32.72H16.53V36.11H13.15ZM30.07 32.72H33.45V36.11H30.07Z\"/><path class=\"t\" d=\"\"/></g>", "dur": 0.09}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M36.83 31.03H43.6M3.0 41.18H9.77M36.83 41.18H43.6M13.15 44.57H16.53M19.92 44.57H26.68M30.07 44.57H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 34.42V41.18M3.0 31.03V34.42M9.77 24.27V31.03M9.77 41.18V51.33M13.15 44.57V51.33M16.53 44.57V51.33M19.92 44.57V51.33M26.68 44.57V51.33M30.07 44.57V51.33M33.45 44.57V51.33M36.83 24.27V31.03M36.83 41.18V51.33M43.6 31.03V41.18\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M13.15 27.65H16.53V31.03H13.15ZM30.07 27.65H33.45V31.03H30.07Z\"/><path class=\"t\" d=\"\"/></g>", "dur": 0.07}, {"svg": "<g transform=\"translate(8.7 0)\"><path class=\"t\" d=\"M9.77 24.27H36.83M3.0 31.03H9.77M36.83 31.03H43.6M3.0 37.8H9.77M36.83 37.8H43.6M13.15 44.57H16.53M19.92 44.57H26.68M30.07 44.57H33.45M9.77 51.33H13.15M16.53 51.33H19.92M26.68 51.33H30.07M33.45 51.33H36.83M3.0 31.03V37.8M9.77 24.27V31.03M9.77 37.8V51.33M13.15 44.57V51.33M16.53 44.57V51.33M19.92 44.57V51.33M26.68 44.57V51.33M30.07 44.57V51.33M33.45 44.57V51.33M36.83 24.27V31.03M36.83 37.8V51.33M43.6 31.03V37.8\"/><path class=\"t apag\" d=\"\"/><path class=\"f\" d=\"M13.15 27.65H16.53V31.03H13.15ZM30.07 27.65H33.45V31.03H30.07Z\"/><path class=\"t\" d=\"\"/></g>", "dur": 0.12}];
+
+/** O mesmo que `percurso`, encadeando caminhos em fatias do tempo: [[d, (transform), de%, até%], ...]. */
+function percursoFaixas(nome, faixas) {
+  const NS = 'http://www.w3.org/2000/svg';
+  let k = '';
+  for (const faixa of faixas) {
+    const [d, tr, de, ate] = faixa.length === 4 ? faixa : [faixa[0], null, faixa[1], faixa[2]];
+    const g = medidor.appendChild(document.createElementNS(NS, 'g'));
+    if (tr) g.setAttribute('transform', tr);
+    const p = g.appendChild(document.createElementNS(NS, 'path'));
+    p.setAttribute('d', d);
+    const m = g.transform.baseVal.consolidate()?.matrix;
+    const L = p.getTotalLength(), N = 48;
+    for (let i = 0; i <= N; i++) {
+      let q = p.getPointAtLength((L * i) / N);
+      if (m) q = q.matrixTransform(m);
+      k += `${f(de + ((ate - de) * i) / N)}%{transform:translate(${f(q.x)}px,${f(q.y)}px)}`;
+    }
+  }
+  css += `@keyframes ${nome}{${k}}`;
+}
+
+/**
+ * Um quadro emoldurado que um lápis desenha traço a traço, em velocidade
+ * constante, andando reto de um traço ao próximo. `extra` recebe os tempos de
+ * cada traço e devolve o que acende junto (os olhos, as estrelas).
+ */
+function quadro(id, Q, extra, TOTAL = 3.6, ESPERA = 0.35) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const medidos = Q.tracos.map(([d]) => { const p = medidor.appendChild(document.createElementNS(NS, 'path')); p.setAttribute('d', d); const L = p.getTotalLength(); return { d, L, a: p.getPointAtLength(0), b: p.getPointAtLength(L) }; });
+  const { x, y, w, h } = Q.moldura, B = 2.4;   // B: largura da moldura
+  const entrada = { x: x + w + B, y: y - B };
+  let ant = entrada, soma = 0;
+  const partes = medidos.map((m) => { const voo = Math.hypot(m.a.x - ant.x, m.a.y - ant.y) * 0.4; soma += voo + m.L; const r = { voo, de: ant, m }; ant = m.b; return r; });
+  const saida = Math.hypot(entrada.x - ant.x, entrada.y - ant.y) * 0.4; soma += saida;
+  const escala = (TOTAL - ESPERA) / soma, pct = (t) => (t / TOTAL) * 100;
+  let t = 0;
+  const faixas = [], tempos = [];
+  for (const { voo, de, m } of partes) {
+    faixas.push([`M${f(de.x)} ${f(de.y)}L${f(m.a.x)} ${f(m.a.y)}`, f(pct(t)), f(pct(t + voo * escala))]); t += voo * escala;
+    tempos.push([t, m.L * escala]);
+    faixas.push([m.d, f(pct(t)), f(pct(t + m.L * escala))]); t += m.L * escala;
+  }
+  faixas.push([`M${f(ant.x)} ${f(ant.y)}L${f(entrada.x)} ${f(entrada.y)}`, f(pct(t)), f(pct(t + saida * escala))]);
+  percursoFaixas(`${id}p`, faixas);
+  // a moldura: a borda de fora, o filete do meio, a borda da tela e as emendas dos cantos
+  const X0 = x - B, Y0 = y - B, X1 = x + w + B, Y1 = y + h + B, m = B * 0.45;
+  const moldura = `<rect class="t" x="${f(X0)}" y="${f(Y0)}" width="${f(w + 2 * B)}" height="${f(h + 2 * B)}"/>
+      <rect class="t apag" x="${f(X0 + m)}" y="${f(Y0 + m)}" width="${f(w + 2 * (B - m))}" height="${f(h + 2 * (B - m))}"/>
+      <rect class="t" x="${x}" y="${y}" width="${w}" height="${h}"/>
+      <path class="t apag" d="M${f(X0)} ${f(Y0)}L${x} ${y}M${f(X1)} ${f(Y0)}L${x + w} ${y}M${f(X0)} ${f(Y1)}L${x} ${y + h}M${f(X1)} ${f(Y1)}L${x + w} ${y + h}"/>`;
+  return `<svg class="ic quadro ${id}" viewBox="0 0 64 64" aria-hidden="true" style="--total:${TOTAL}s">
+      ${moldura}
+      ${Q.tracos.map(([d, k], i) => `<path class="t tr${k ? ' p-' + k : ''}" pathLength="1" style="--ini:${f(tempos[i][0])}s;--dur:${f(tempos[i][1])}s" d="${d}"/>`).join('')}
+      ${extra(tempos)}
+      <g class="lapis" style="--lapis:${id}p;transform:translate(${f(entrada.x)}px,${f(entrada.y)}px)"><g transform="rotate(35)">
+        <path class="f" d="M0 0L-.55-1.6H.55Z"/>
+        <path class="t" d="M-.55-1.6V-8.6H.55V-1.6M-.55-7.6H.55" style="fill:#000"/>
+      </g></g>
+    </svg>`;
+}
+
+const NOITE = {"tracos": [["M5 23.4C9 19.8 15.5 18.2 22 20C26 16.5 34 17.5 35 23.5C35.8 28 31 30.5 28 28.4C25.6 26.6 27 23.4 29.6 23.8C31.2 24.1 31.4 26 30 26.3", ""], ["M33.6 33.6C36 37 42 37.4 45 34.6C47.6 32 46.6 27.6 43.2 27.2C40.6 27 39.6 30 41.4 31.2C42.6 32 43.8 30.8 43.1 29.9", ""], ["M46.6 30.2C50 29.2 54 28.4 60 26.8", "a"], ["M46.4 36.2C50 35.4 54.5 33.8 60 31.8", "a"], ["M54.94 14.12A2.7 2.7 0 1 1 52.0 17.53A2.25 2.25 0 1 0 54.94 14.12", ""], ["M58.9 16.8A4.3 4.3 0 1 1 50.3 16.8A4.3 4.3 0 1 1 58.9 16.8", "a"], ["M11.8 11.7A1.5 1.5 0 1 1 8.8 11.7A1.5 1.5 0 1 1 11.8 11.7", "a"], ["M17.5 11.1A0.9 0.9 0 1 1 15.7 11.1A0.9 0.9 0 1 1 17.5 11.1", "a"], ["M24.4 11.7A1.1 1.1 0 1 1 22.2 11.7A1.1 1.1 0 1 1 24.4 11.7", "a"], ["M28.1 12.9A1 1 0 1 1 26.1 12.9A1 1 0 1 1 28.1 12.9", "a"], ["M39.9 13.7A1.7 1.7 0 1 1 36.5 13.7A1.7 1.7 0 1 1 39.9 13.7", "a"], ["M18.9 17.2A1.7 1.7 0 1 1 15.5 17.2A1.7 1.7 0 1 1 18.9 17.2", "a"], ["M46.4 20A1.9 1.9 0 1 1 42.6 20A1.9 1.9 0 1 1 46.4 20", "a"], ["M23.4 24.4A1.2 1.2 0 1 1 21.0 24.4A1.2 1.2 0 1 1 23.4 24.4", "a"], ["M7.3 30.1A0.8 0.8 0 1 1 5.7 30.1A0.8 0.8 0 1 1 7.3 30.1", "a"], ["M12.9 30.8A1.5 1.5 0 1 1 9.9 30.8A1.5 1.5 0 1 1 12.9 30.8", "a"], ["M25.8 33.1A2.2 2.2 0 1 1 21.4 33.1A2.2 2.2 0 1 1 25.8 33.1", "a"], ["M4 41.6C6.2 41 9 41.4 11.8 42.2", "a"], ["M26.3 42.8C29 42.2 32.5 41.4 36 40.2C39.6 39 42 37.6 44.7 36.2C47.4 34.8 49.6 33.6 51.8 33.1C54.2 32.5 57 32.2 60 32.7", ""], ["M28.4 51.2L30 49.8H32L33.2 51.2", ""], ["M32 47.8L33.6 46.2H38L39.4 47.8", ""], ["M35.2 46.4L35.65 38.2L36.1 46.4", ""], ["M40 50.2L41.5 48.9H43.5L44.6 50.2", ""], ["M46 49.3L47.4 48.2H49.4L50.4 49.3", ""], ["M52.2 50.6L53.4 49.6H55.4L56.4 50.6", ""], ["M10.6 54.17C11.2 51 11.9 48.6 12.2 46.5C12.7 42 12.8 37.5 13 33.1C13.2 30 13.3 27.5 13.4 25.2C13.6 21.6 13.9 18.4 14.2 15.7C14.4 14.6 14.7 13.6 15 12.9C15.4 14 15.6 15.2 15.8 16.4C16.2 20.6 16.5 25 17 29.1C17.5 31.6 18.1 33.6 18.9 35.4C19.4 36.8 20 38.2 20.5 39.4C21.7 42 23 44.2 24 46.5C25 49 25.8 51.6 26.4 54.17", "f"], ["M13.3 34C14.4 36.4 15 39.4 15.2 42.6M16.8 30.6C17.6 34.4 18.2 38 18.4 41.8", "a"]], "estrelas": [[10.3, 11.7], [16.6, 11.1], [23.3, 11.7], [27.1, 12.9], [38.2, 13.7], [17.2, 17.2], [44.5, 20], [22.2, 24.4], [6.5, 30.1], [11.4, 30.8], [23.6, 33.1]], "moldura": {"x": 4, "y": 9.83, "w": 56, "h": 44.34}};
+const MONA = {"tracos": [["M40.2 12.4C41 11.5 41.4 10.2 42 10.2C42.8 10.2 43.3 11.2 44 11.2C44.9 11.2 45.6 9.6 46.6 9.6C47.6 9.6 48.6 11.2 49.7 11.2C50.4 11.2 50.9 10.7 52 10.6", "a"], ["M40.6 16.1C44 15.9 48 16 52 15.8", "a"], ["M41 21.2C44.5 21 48 20.8 52 20.4", "a"], ["M43.3 27.6C45.5 27 48.5 26.8 52 26.6", "a"], ["M12 12.2C13.2 11.6 14 10.9 14.8 10.9C15.8 10.9 16.2 11.6 16.9 11.4C17.8 11.1 18.2 10.6 18.9 10.7C19.8 10.8 20.3 11.8 21 11.7C21.6 11.6 22.1 11.2 22.8 11.2", "a"], ["M12 19.4C15.5 19.1 19 19.2 22.2 18.9", "a"], ["M12 25.5C13.5 25.2 14.6 24.9 15.8 25C17 25.1 17.8 25.6 18.9 25.5C19.9 25.4 20.8 25.7 21.5 26", "a"], ["M21 30.6C21.4 26 22 21 22.2 17C22.4 12.5 23.4 9.4 25.2 7.2C26.6 5.4 28.3 4.2 30.2 4.1C32.5 4 34.6 5 36.2 6.6C38.4 8.7 39.8 11.6 40.3 15C40.8 18.5 40.7 22 41.3 25C41.8 27.5 43 29.4 44.6 31", "f"], ["M25.4 9.2C26.8 7.6 28.2 6.9 29.8 6.8C31.6 6.8 33.4 7.5 35 9.1", ""], ["M25.7 9.9C25.1 12 24.9 14.5 25 16.4C25.1 18.5 25.6 20.1 26.6 21.1C27.4 22 28.5 22.45 29.8 22.45C31.2 22.45 32.4 21.7 33.4 20.4C34.3 19.1 34.7 17.2 34.75 15.3C34.8 13.2 34.7 11.6 34.5 10.3", ""], ["M25.95 13.66C26.6 13.05 28.2 12.95 29 13.7", ""], ["M31.18 13.66C31.9 12.95 33.4 12.95 34.2 13.55", ""], ["M29.15 12.6C29.3 14 29.6 15.6 30 16.9C30.3 17.6 30.3 18.1 29.8 18.3C29.4 18.45 28.9 18.4 28.5 18.1", ""], ["M27.15 18.7C27.3 18.9 27.6 19.15 28 19.3C28.8 19.55 29.8 19.5 30.4 19.3C30.9 19.15 31.3 19 31.65 18.8", ""], ["M24.6 18.5C24.2 22 24.1 26 23 30.5", ""], ["M34.75 15.3C35.2 18 35.4 21 35.7 23.5C36 26.2 36.8 28.8 38.2 31.3", ""], ["M27.9 22.4C27.7 24.5 27.5 26.6 26.8 28.4", ""], ["M32.2 22C32.3 24.4 32.5 26.6 33 28.5", ""], ["M23.6 31.4C24.6 33.6 26.8 35.3 29.4 35.6C31.8 35.8 33.9 34.6 35.8 32.3", ""], ["M20.6 32.6C18.3 34 16.5 36.2 15.2 39C13.8 42 12.9 44.5 12.6 46.8C12.4 49.5 13.2 51.8 15.2 53.2C17 54.2 19.4 53.5 21 52.4", "f"], ["M13.4 46.6C15.6 46.4 18.4 47.2 21.1 48.7", ""], ["M44.6 31C47.2 32.5 49.4 35.5 50.6 39.5C51.6 43 52.1 47 51.9 50.5C51.8 52.3 51 53.6 49.6 54.3C47 55.6 43 56 38.5 56.2C36.5 56.3 34.8 56.5 33.4 56.8", "f"], ["M41.8 32C38.2 36.2 35 40.5 32.2 45.2C31 47.2 30 49 29.4 50.4", ""], ["M45.6 33.4C42.2 37.6 39.2 42.4 36.8 47.4C36 49.2 35.4 50.8 35 52.4", ""], ["M32.2 53.2C35.5 52.8 39.5 52.7 43.2 53C45 53.2 46.6 53.6 47.6 54.2", ""], ["M21.1 48.7C23.4 48.6 26 49.3 28.4 50.3C30.4 51.1 32.2 52.1 33.4 53.1C34.2 53.8 34.5 54.6 34.4 55.5C34.3 56.6 34.1 57.6 33.9 58.6", ""], ["M21 52.4C23.6 53.4 26.4 55 29.2 56.8C30.8 57.8 32.2 58.6 33.9 58.8", ""], ["M18.7 55C18.6 57.4 19.6 59.4 21.6 60.4C23 61 24.6 61 26 60.4", ""]], "iris": [[27.6, 13.55], [32.5, 13.5]], "olhosAte": 12, "moldura": {"x": 12, "y": 3.6, "w": 40, "h": 58}};
+
+/* ── os ícones ────────────────────────────────────────────── */
+const ICONES = {
+  se1: () => `<svg class="ic se1" viewBox="0 0 64 64" aria-hidden="true">
+    <g class="sut">${[8,16,24,32,40,48,56].map(v => `<path class="t" d="M${v} 2V62M2 ${v}H62"/>`).join('')}</g>
+    <rect class="t d mod" style="fill:#000" pathLength="1" x="8" y="10" width="18" height="12"/>
+    <rect class="t d mod" style="fill:#000" pathLength="1" x="38" y="10" width="18" height="12"/>
+    <rect class="t d mod" style="fill:#000" pathLength="1" x="23" y="40" width="18" height="12"/>
+    <path class="t apag" d="M11 14H18M11 17H15M41 14H50M41 17H46M26 44H34M26 47H31"/>
+    <path class="t d con" pathLength="1" d="M17 22V31H47V22M32 31V40"/>
+    <path class="t d cota apag" pathLength="1" d="M8 5H56M8 3V7M56 3V7"/>
+    <text class="cotaTx apag" x="32" y="4" font-size="3.2" text-anchor="middle" style="paint-order:stroke;stroke:#000;stroke-width:2px">48</text>
+    ${percurso('se1a', 'M17 22V31H32V40')}${percurso('se1b', 'M47 22V31H32V40')}<circle class="f pac a" r="1.4"/>
+    <circle class="f pac b" r="1.4"/>
+    <rect class="f led" x="37" y="49" width="2" height="1.4"/>
+  </svg>`,
+
+  se2: () => {
+    const r1 = 12, r2 = 7.5, r3 = 5.25, m = 1;
+    const c1 = [27, 37];
+    const ang2 = -0.72, d12 = r1 + r2;
+    const c2 = [f(c1[0] + d12 * Math.cos(ang2)), f(c1[1] + d12 * Math.sin(ang2))];
+    const ang3 = 0.55, d23 = r2 + r3;
+    const c3 = [f(c2[0] + d23 * Math.cos(ang3)), f(c2[1] + d23 * Math.sin(ang3))];
+    // dentes proporcionais ao raio: passo igual
+    const n1 = 16, n2 = 10, n3 = 7;
+    const deg = (a) => (a * 180) / Math.PI;
+    // fase para engrenar: meio dente deslocado na linha dos centros
+    const ph2 = deg(ang2) * (1 + n1 / n2) + 180 / n2;
+    // θ2 = α + 180 + (n1/n2)(α − θ1) − 180/n2: o dente de um cai no vão do outro na linha dos centros
+    const ph3 = deg(ang3) + 180 + (n2 / n3) * (deg(ang3) - ph2) - 180 / n3;
+    css += `@keyframes gira1{to{transform:rotate(360deg)}}`;
+    css += `.se2 .g2{transform:rotate(${f(ph2)}deg)}@keyframes gira2{from{transform:rotate(${f(ph2)}deg)}to{transform:rotate(${f(ph2 - 360 * n1 / n2)}deg)}}`;
+    css += `.se2 .g3{transform:rotate(${f(ph3)}deg)}@keyframes gira3{from{transform:rotate(${f(ph3)}deg)}to{transform:rotate(${f(ph3 + 360 * n1 / n3)}deg)}}`;
+    const raio = (cx, cy, r, n) => Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2;
+      return `M${f(cx + r * 0.42 * Math.cos(a))} ${f(cy + r * 0.42 * Math.sin(a))}L${f(cx + (r - 3.4) * Math.cos(a))} ${f(cy + (r - 3.4) * Math.sin(a))}`;
+    }).join('');
+    return `<svg class="ic se2" viewBox="0 0 64 64" aria-hidden="true">
+      <g class="g1" style="transform-origin:${c1[0]}px ${c1[1]}px">
+        <path class="t" d="${engrenagem(c1[0], c1[1], n1, r1)}"/>
+        <circle class="t apag" cx="${c1[0]}" cy="${c1[1]}" r="${r1 - 3.4}"/>
+        <path class="t apag" d="${raio(c1[0], c1[1], r1, 5)}"/>
+        <circle class="t" cx="${c1[0]}" cy="${c1[1]}" r="${f(r1 * 0.42)}"/>
+        <rect class="f" x="${c1[0] - 0.8}" y="${c1[1] - 3.2}" width="1.6" height="1.6"/>
+      </g>
+      <g class="g2" style="transform-origin:${c2[0]}px ${c2[1]}px">
+        <path class="t" d="${engrenagem(c2[0], c2[1], n2, r2)}"/>
+        <circle class="t" cx="${c2[0]}" cy="${c2[1]}" r="2.4"/>
+        <path class="t apag" d="M${c2[0] - 4.2} ${c2[1]}H${c2[0] - 2.4}M${c2[0] + 2.4} ${c2[1]}H${c2[0] + 4.2}"/>
+      </g>
+      <g class="g3" style="transform-origin:${c3[0]}px ${c3[1]}px">
+        <path class="t" d="${engrenagem(c3[0], c3[1], n3, r3)}"/>
+        <circle class="f" cx="${c3[0]}" cy="${c3[1]}" r="1.2"/>
+      </g>
+      <path class="t sut" d="M4 58H60M8 56V60M56 56V60"/>
+    </svg>`;
+  },
+
+  se3: () => `<svg class="ic se3" viewBox="0 0 64 64" aria-hidden="true">
+    <path class="t ch-a" d="M15 12C10 12 11 18 11 24S10 30 7 32C10 34 11 36 11 40S10 52 15 52"/>
+    <path class="t ch-f" d="M49 12C54 12 53 18 53 24S54 30 57 32C54 34 53 36 53 40S54 52 49 52"/>
+    <path class="t d ln" pathLength="1" d="M19 20H39"/>
+    <path class="t d ln" pathLength="1" d="M23 28H45"/>
+    <path class="t d ln apag" pathLength="1" d="M23 36H37"/>
+    <path class="t d ln" pathLength="1" d="M19 44H35"/>
+    <rect class="f cur" x="19" y="17" width="1.2" height="6"/>
+    <path class="t d ok" pathLength="1" d="M39 44L42 47L48 40"/>
+  </svg>`,
+
+  ds1: () => `<svg class="ic ds1" viewBox="0 0 64 64" aria-hidden="true">
+    <path class="t sut" d="M4 58H60M4 6V58"/>
+    <path class="t apag d alca ini" pathLength="1" d="M10 46L20 12"/>
+    <path class="t apag d alca fim" pathLength="1" d="M54 18L44 56"/>
+    <path class="t d curva" pathLength="1" d="M10 46 C 20 12, 44 56, 54 18"/>${percurso('ds1p', 'M10 46 C 20 12, 44 56, 54 18')}
+    <rect class="t ponto ini" x="8" y="44" width="4" height="4" style="fill:#000"/>
+    <rect class="f ponto fim" x="52" y="16" width="4" height="4"/>
+    <circle class="f ponto ci" cx="20" cy="12" r="1.6"/>
+    <circle class="f ponto cf" cx="44" cy="56" r="1.6"/>
+    <g class="pena"><g transform="rotate(-35)">
+      <path class="t" d="M0 0L-3.6 -8L0 -13L3.6 -8Z" style="fill:#000"/>
+      <path class="t" d="M0 0V-6.5"/>
+      <circle class="f" cx="0" cy="-7.4" r="1"/>
+      <path class="t" d="M-3 -15H3M-2.4 -13V-15M2.4 -13V-15"/>
+    </g></g>
+  </svg>`,
+
+  ds2: () => {
+    const { divs, espiral } = aurea();
+    return `<svg class="ic ds2" viewBox="0 0 64 64" aria-hidden="true">
+      <rect class="t apag" x="3" y="14" width="58" height="${f(58 / ((1 + Math.sqrt(5)) / 2))}"/>
+      ${divs.map((d, k) => `<path class="t d div sut" style="--k:${k};opacity:.38" pathLength="1" d="${d}"/>`).join('')}
+      <path class="t d espiral" pathLength="1" d="${espiral}"/>
+      <circle class="f bola" r="1.5"/>${percurso('ds2b', espiral)}
+      <path class="t sut" d="M3 54V58M61 54V58M3 56H61"/>
+      <text class="apag" x="32" y="62" font-size="3" text-anchor="middle">1 : 1,618</text>
+    </svg>`;
+  },
+
+  ds3: () => `<svg class="ic ds3" viewBox="0 0 64 64" aria-hidden="true">
+    <g class="obj" style="transform-origin:14px 14px">
+      <path class="t apag" d="M14 14H44V44H14Z" stroke-dasharray="2 2"/>
+      <circle class="t" cx="26" cy="30" r="9"/>
+      <path class="t" d="M30 20H42V36H30Z" style="fill:#000"/>
+      <path class="t" d="M30 20H42V36H30Z"/>
+      ${[[14,14],[29,14],[44,14],[14,29],[44,29],[14,44],[29,44]].map(([x,y]) => `<rect class="t" x="${x-1.5}" y="${y-1.5}" width="3" height="3" style="fill:#000"/>`).join('')}
+      <rect class="t pega" x="42.5" y="42.5" width="3" height="3" style="fill:#000"/>
+    </g>
+    <g class="seta" style="transform:translate(8px,8px)">
+      <path class="t" d="M45 45L45 55L47.6 52.6L49.6 57L51.2 56.2L49.2 51.8L52.6 51.6Z" style="fill:#000"/>
+    </g>
+  </svg>`,
+
+  ds4: () => quadro('ds4', MONA, (tempos) => {
+    const olhos = tempos[11][0] + tempos[11][1];   // depois do olho direito
+    return MONA.iris.map(([cx, cy]) => `<circle class="f surge" style="--ini:${f(olhos)}s;transform-origin:${cx}px ${cy}px" cx="${cx}" cy="${cy}" r=".38"/>`).join('');
+  }),
+  ds5: () => quadro('ds5', NOITE, (tempos) =>
+    // o miolo de cada estrela acende quando o anel dela termina, e depois pisca
+    NOITE.estrelas.map(([cx, cy], k) => {
+      const [ini, dur] = tempos[6 + k];
+      return `<circle class="f surge brilho" style="--ini:${f(ini + dur)}s;--i:${k};transform-origin:${cx}px ${cy}px" cx="${cx}" cy="${cy}" r=".4"/>`;
+    }).join('')),
+  fs1: () => {
+    const placa = (y, cls, rot) => `<g class="pl ${cls}">
+      <path class="t" d="M32 ${y - 9}L53 ${y}L32 ${y + 9}L11 ${y}Z" style="fill:#000"/>
+      <path class="t apag" d="M11 ${y}V${y + 2.4}L32 ${y + 11.4}L53 ${y + 2.4}V${y}M32 ${y + 9}V${y + 11.4}"/>
+      ${rot}
+      <text class="rot apag" x="56" y="${y + 1.2}" font-size="3.4">${cls === 'c1' ? 'UI' : cls === 'c2' ? 'API' : 'DB'}</text>
+    </g>`;
+    return `<svg class="ic fs1" viewBox="0 0 64 64" aria-hidden="true">
+      <path class="t eixo" d="M32 14V52" stroke-dasharray="1.5 2"/>
+      ${placa(44, 'c3', `<path class="t apag" d="M24 44.5a8 2.8 0 0 0 16 0M24 42.5a8 2.8 0 0 0 16 0"/>`)}
+      ${placa(33, 'c2', `<path class="t apag" d="M25 33H39M29 30.5L25 33L29 35.5M35 30.5L39 33L35 35.5"/>`)}
+      ${placa(22, 'c1', `<path class="t apag" d="M26 19.5L38 25.5M24 22L30 25M34 19L38 21"/>`)}
+      <rect class="f gota" x="31" y="19" width="2" height="2"/>
+    </svg>`;
+  },
+
+  fs2: () => `<svg class="ic fs2" viewBox="0 0 64 64" aria-hidden="true">
+    <path class="t" d="M4 20H27V44H4Z"/>
+    <path class="t" d="M4 25H27"/>
+    <circle class="f" cx="6.8" cy="22.5" r=".7"/><circle class="f" cx="9" cy="22.5" r=".7"/><circle class="f" cx="11.2" cy="22.5" r=".7"/>
+    <rect class="f esq" style="--k:0" x="7" y="28" width="12" height="2"/>
+    <rect class="f esq" style="--k:1" x="7" y="32" width="17" height="1.4"/>
+    <rect class="f esq" style="--k:2" x="7" y="35" width="14" height="1.4"/>
+    <rect class="t esq" style="--k:3" x="7" y="38.5" width="6" height="3"/>
+    <path class="t" d="M40 14H60V50H40Z"/>
+    <path class="t" d="M40 26H60M40 38H60"/>
+    ${[0,1,2].map(i => `<rect class="f led" style="--k:${i}" x="55" y="${19 + i * 12}" width="2" height="2"/><path class="t apag" d="M43 ${20 + i * 12}H50"/>`).join('')}
+    <path class="t apag" d="M27 27C31 18 36 18 40 24" stroke-dasharray="1.5 1.5"/>
+    <path class="t apag" d="M40 40C36 46 31 46 27 37" stroke-dasharray="1.5 1.5"/>
+    ${percurso('ida', 'M27 27C31 18 36 18 40 24', 0, 28, true)}${percurso('volta', 'M40 40C36 46 31 46 27 37', 45, 72, true)}<circle class="f ida" r="1.5"/>
+    <circle class="f volta" r="1.5"/>
+    <path class="t sut" d="M44 54H56M50 50V54"/>
+  </svg>`,
+
+  fs3: () => `<svg class="ic fs3" viewBox="0 0 64 64" aria-hidden="true">
+    <path class="t" d="M5 10H59V54H5Z"/>
+    <path class="t" d="M5 16H59"/>
+    <circle class="f apag" cx="8.5" cy="13" r=".8"/><circle class="f apag" cx="11.5" cy="13" r=".8"/>
+    <path class="t" d="M10 24L13 26.5L10 29"/>
+    <g class="cmd"><text x="16" y="28.2" font-size="5">deploy</text></g>
+    <rect class="f car" x="35" y="23.6" width="2.4" height="5"/>
+    <path class="t sut" d="M12 38H52"/>
+    <path class="t barra" d="M12 38H52" style="stroke-width:2.5"/>
+    <text class="pct apag" x="12" y="46" font-size="3.4">build · 100%</text>
+    <path class="t d ok" pathLength="1" d="M44 46L47 49L53 42"/>
+  </svg>`,
+
+  ia: () => {
+    // contorno de cada um dos 36 quadros, extraído dos pixels do GIF, com a duração original de cada um
+    const total = CLAWD.reduce((t, q) => t + q.dur, 0);
+    let t = 0;
+    CLAWD.forEach((q, k) => {
+      const a = f((t / total) * 100), b = f(((t + q.dur) / total) * 100);
+      t += q.dur;
+      css += `@keyframes clawd${k}{0%{opacity:0}${a}%{opacity:1}${b}%{opacity:0}100%{opacity:0}}`;
+      css += `[data-vivo] .clawd .c${k}{animation:clawd${k} ${f(total)}s step-end infinite}`;
+    });
+    return `<svg class="ic clawd" viewBox="0 0 64 64" aria-hidden="true">
+      ${CLAWD.map((q, k) => `<g class="q c${k}">${q.svg}</g>`).join('')}
+    </svg>`;
+  },
+};
+
+/* ── conteúdo ──────────────────────────────────────────────────── */
+const AREAS = [
+  { key: 'se', titulo: 'Engenheiro de Software', desc: 'Sistemas pensados para crescer: arquitetura clara, testes e código que outra pessoa consegue ler e manter.',
+    opcoes: [['se1', 'Planta', 'os módulos se desenham na grade, as ligações saem e os pacotes correm até a base'],
+             ['se2', 'Engrenagens', 'três engrenagens com o mesmo passo, girando na razão certa dos dentes'],
+             ['se3', 'Chaves', 'as chaves se abrem, as linhas são digitadas e o bloco fecha com um visto']] },
+  { key: 'ds', titulo: 'Designer Criativo', desc: 'Da direção visual ao último pixel. Este site é a amostra: cada tela foi desenhada antes de virar código.',
+    opcoes: [['ds1', 'Caneta Bézier', 'a curva se traça com a pena correndo nela; âncoras e alças aparecem depois'],
+             ['ds2', 'Espiral áurea', 'o retângulo se divide em quadrados e a espiral passa por eles'],
+             ['ds3', 'Seleção', 'o cursor pega a alça e escala e gira a composição'],
+             ['ds4', 'Mona Lisa', 'a moldura com a paisagem; um lápis desenha a Mona Lisa traço a traço'],
+             ['ds5', 'Noite Estrelada', 'um lápis desenha o céu, a lua, a vila e o cipreste; depois as estrelas piscam']] },
+  { key: 'fs', titulo: 'Desenvolvedor Fullstack', desc: 'Do banco de dados à interface, sem passar a bola: API, dados, front-end e deploy na mesma mão.',
+    opcoes: [['fs1', 'Camadas', 'a pilha UI, API e DB se abre em vista explodida e um dado desce e sobe'],
+             ['fs2', 'Requisição', 'a janela pergunta, o servidor pisca, a resposta volta e a tela se preenche'],
+             ['fs3', 'Terminal', 'o comando é digitado, o build enche a barra e fecha com um visto']] },
+  { key: 'ia', titulo: 'Engenheiro de IA', desc: 'Modelos trabalhando dentro de produtos: agentes, ferramentas e o fluxo em volta deles, do protótipo ao uso de verdade.',
+    opcoes: [['ia', 'Claude', 'o GIF do Claude Code, os 36 quadros e os tempos originais, em contorno']] },
+];
+const escolha = { se: 'se1', ds: 'ds5', fs: 'fs2', ia: 'ia' };
+const svg = {};
+for (const [id, fn] of Object.entries(ICONES)) svg[id] = fn();
+document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+
+/**
+ * Enquadra todos os ícones no mesmo tamanho: mede o que aparece em repouso e
+ * ajusta o viewBox para o lado maior ocupar a mesma fração da caixa. O traço é
+ * compensado por --k, para a espessura na tela não mudar com o zoom.
+ */
+const OCUPA = 50 / 64;
+const banco = document.body.appendChild(document.createElement('div'));
+banco.style.cssText = 'position:absolute;left:-9999px;top:0;width:200px;height:200px';
+for (const id of Object.keys(svg)) {
+  banco.innerHTML = svg[id];
+  const el = banco.firstElementChild;
+  el.style.width = el.style.height = '200px';
+  const raiz = el.getScreenCTM().inverse();
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of el.querySelectorAll('path, rect, circle, polygon, text')) {
+    // o chão e a grade (.sut) são cenário: não entram na medida do desenho
+    if (n.closest('defs, clipPath, .sut')) continue;
+    let some = false;
+    for (let a = n; a && a !== el; a = a.parentElement) if (getComputedStyle(a).opacity === '0' || getComputedStyle(a).display === 'none') some = true;
+    if (some) continue;
+    const b = n.getBBox(), m = raiz.multiply(n.getScreenCTM());
+    for (const [px, py] of [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]) {
+      const q = new DOMPoint(px, py).matrixTransform(m);
+      x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y);
+    }
+  }
+  const lado = Math.max(x1 - x0, y1 - y0) / OCUPA, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  // um atributo style só: se a tag já tem um, o --k entra nele
+  svg[id] = svg[id].trim().replace(/^<svg([^>]*)>/, (_, at) => {
+    at = at.replace(/viewBox="[^"]*"/, `viewBox="${f(cx - lado / 2)} ${f(cy - lado / 2)} ${f(lado)} ${f(lado)}"`);
+    at = /style="/.test(at) ? at.replace('style="', `style="--k:${f(lado / 64)};`) : `${at} style="--k:${f(lado / 64)}"`;
+    return `<svg${at}>`;
+  });
+}
+banco.remove();
+
+/* liga a animação enquanto o ponteiro ou o foco estiver no gatilho */
+function vivo(gatilho, alvo = gatilho) {
+  const liga = () => alvo.setAttribute('data-vivo', '');
+  const desliga = () => { if (!gatilho.matches(':hover, :focus-within') && !alvo.closest('[data-fixo]')) alvo.removeAttribute('data-vivo'); };
+  gatilho.addEventListener('pointerenter', liga);
+  gatilho.addEventListener('focusin', liga);
+  gatilho.addEventListener('pointerleave', desliga);
+  gatilho.addEventListener('focusout', () => setTimeout(desliga));
+}
+
+/* ── catálogo ──────────────────────────────────────────────────── */
+const cat = document.getElementById('catalogo');
+for (const a of AREAS) {
+  const linha = document.createElement('div');
+  linha.className = 'ocup';
+  linha.innerHTML = `<h3>${a.titulo}</h3>` + a.opcoes.map(([id, nome, txt], i) =>
+    `<button type="button" class="cel" data-area="${a.key}" data-id="${id}" aria-pressed="${escolha[a.key] === id}"${a.opcoes.length === 1 ? ' style="grid-column:span 5"' : ''}>
+       <em>${'ABCDE'[i]}</em>${svg[id]}<b>${nome}</b><small>${txt}</small></button>`).join('');
+  cat.append(linha);
+}
+cat.querySelectorAll('.cel').forEach((c) => {
+  vivo(c);
+  c.addEventListener('click', () => {
+    escolha[c.dataset.area] = c.dataset.id;
+    cat.querySelectorAll(`.cel[data-area="${c.dataset.area}"]`).forEach((o) => o.setAttribute('aria-pressed', o === c));
+    montar();
+  });
+});
+
+/* ── Esteira e Índice ─────────────────────────────────────────── */
+const est = document.getElementById('esteira');
+const ind = document.getElementById('indice');
+function montar() {
+  est.querySelectorAll('.card').forEach((n) => n.remove());
+  ind.innerHTML = '';
+  AREAS.forEach((a, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<button type="button" aria-expanded="false" aria-controls="e-${a.key}">
+        ${svg[escolha[a.key]]}<span class="no" aria-hidden="true"></span><span class="num">${num}</span><span class="titulo">${a.titulo}</span>
+      </button>
+      <div class="desc" id="e-${a.key}"><div><p>${a.desc}<span class="rasc">rascunho</span></p></div></div>`;
+    est.append(card);
+
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button" aria-expanded="false" aria-controls="i-${a.key}">
+        <span class="num">${num}</span>${svg[escolha[a.key]]}<span class="titulo">${a.titulo}</span><span class="risco"></span><span class="mais" aria-hidden="true"></span>
+      </button>
+      <div class="desc" id="i-${a.key}"><div><p>${a.desc}<span class="rasc">rascunho</span></p></div></div>`;
+    ind.append(li);
+  });
+  ligarAbre([...est.querySelectorAll('.card')], true);
+  ligarAbre([...ind.querySelectorAll('li')], false);
+}
+
+/** Abre no hover (só com mouse) e fixa no clique; na Esteira, acende o fio até o card. */
+function ligarAbre(itens, esteira) {
+  const temMouse = matchMedia('(hover: hover)').matches;
+  const atualizar = () => {
+    let ate = -1;
+    itens.forEach((it, i) => {
+      const btn = it.querySelector('button');
+      const aberto = it.hasAttribute('data-fixo') || (temMouse && it.matches(':hover')) || btn.matches(':focus-visible');
+      it.toggleAttribute('data-aberto', aberto);
+      btn.setAttribute('aria-expanded', it.hasAttribute('data-fixo') || aberto);
+      if (aberto) { ate = Math.max(ate, i); btn.setAttribute('data-vivo', ''); } else btn.removeAttribute('data-vivo');
+    });
+    if (esteira) {
+      itens.forEach((it, i) => it.toggleAttribute('data-aceso', i <= ate));
+      est.style.setProperty('--ate', ate < 0 ? 0 : ate / (itens.length - 1));
+      est.toggleAttribute('data-algum', ate >= 0);
+    }
+  };
+  itens.forEach((it) => {
+    const btn = it.querySelector('button');
+    it.addEventListener('pointerenter', atualizar);
+    it.addEventListener('pointerleave', atualizar);
+    btn.addEventListener('focus', () => setTimeout(atualizar));
+    btn.addEventListener('blur', () => setTimeout(atualizar));
+    btn.addEventListener('click', () => { it.toggleAttribute('data-fixo'); atualizar(); });
+  });
+}
+montar();
+
+</script>
+</body>
+</html>

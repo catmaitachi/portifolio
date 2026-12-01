@@ -1,0 +1,68 @@
+/**
+ * O chão da Identidade (ver `Rodape.tsx`): uma tela depois do Contato. Enquanto ele
+ * entra o buraco negro sai; quando assenta, a câmera baixa os olhos sozinha. O canvas
+ * é transparente acima do horizonte.
+ */
+.rodape {
+  position: relative;
+  height: 100svh;
+}
+
+/* entra só quando a cena montou, compilou e desenhou um quadro oculto: o motor sobe a opacidade */
+.cena {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-saida);
+}
+
+/**
+ * Na faixa 0 da qualidade a cena não sobe (e, se já estava, para sozinha ao sumir): a página acaba
+ * no Contato, e no lugar da tela inteira do chão fica uma linha dizendo por quê (pedido do Lucas,
+ * 25/11/2026). O Contato volta a ser uma tela inteira com o formulário no meio (`Tela.module.css`),
+ * e o rodapé se sobrepõe ao respiro de baixo dele (`--secao-pt`, que ele também recebe por ser
+ * `* + *` na tela), com a linha no pé, acima da faixa que a máscara do HUD apaga.
+ */
+:global(:root:has(canvas[data-qualidade='0'])) .rodape {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: var(--secao-pt);
+  margin-top: calc(-1 * var(--secao-pt));
+  padding-bottom: calc(var(--hud-topo) + var(--hud-topo-respiro));
+  pointer-events: none;
+}
+
+:global(:root:has(canvas[data-qualidade='0'])) .cena {
+  display: none;
+}
+
+.pesado {
+  display: none;
+  margin: 0;
+  padding-inline: var(--hud-borda);
+  color: var(--tx-rotulo);
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-rotulo);
+  text-align: center;
+  text-transform: uppercase;
+  hyphens: manual;
+}
+
+:global(:root:has(canvas[data-qualidade='0'])) .pesado {
+  display: block;
+}
+
+/* PENDENTE: os créditos saíram da tela a pedido do Lucas e voltam antes de publicar (os CC-BY exigem) */
+.creditos {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cena {
+    transition: none;
+  }
+}

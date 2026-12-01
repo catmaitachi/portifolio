@@ -7,7 +7,7 @@
 | `src/engine/` | Motor de cena em canvas 2D. Uma camada por elemento visual. | nada do projeto |
 | `src/content/` | Dicionários JSON, tipos e registro de imagens. | nada |
 | `src/i18n/` | Idioma corrente, detecção e persistência. | `content` |
-| `src/scene/` | Ponte React ↔ motor e a cena de cada seção. | `engine`, `content` |
+| `src/scene/` | Ponte React ↔ motor e a cena de cada seção, e o rodapé 3D da Identidade (`Rodape`, que é o único a importar `src/banner/`, por `import()` em `rodapeCena.ts`). | `engine`, `banner`, `content` |
 | `src/navigation/` | As telas (`Tela`), o cabeçalho (`SectionNav`), o endereço e o título da aba. | `content`, `i18n`, `sections/types` |
 | `src/hud/` | Anéis, mira, menu de opções (idioma, qualidade, versão), ícones dos canais, o medidor da supernova e a barra de progressão da rolagem (`Progresso`). | `i18n`, `content`, `scene/qualidade` (o canal da régua) |
 | `src/sections/` | Uma pasta por seção, mais o `SectionProps` e as peças que mais de uma usa (`EstadoRemoto`, `PerfilExterno`) e o botão de passo (`.passo`, em `section.module.css`). | `content`, `i18n`, componentes, `scene/qualidade` (só Projetos, para saber se a máquina aguenta um site ao vivo) |
@@ -45,7 +45,19 @@ para `/signature/` (no dev, só a forma com barra a acha; sem ela cai no SPA).
 `one-line`, `simplified` e `intro` ligam com o atributo sozinho ou com `"true"`, e `"false"` os desliga.
 O texto curto já está em cada cópia, escondido: ligar `simplified` é CSS, sem montar o glitch de novo.
 
-O tamanho é o `font-size` do elemento (padrão 4rem). A assinatura é um link para `https://luuspz.dev`:
+O tamanho é o `font-size` do elemento (padrão 4rem). `--luuspz-signature-estado: paused`, escrita no
+elemento ou num ancestral, congela o glitch: o CSS de fora não alcança o shadow DOM, mas as variáveis
+o atravessam. Pelo mesmo caminho, `--luuspz-signature-tinta` troca a cor do texto, e vale mais
+que o `dark-mode`.
+
+**O Início do site usa a assinatura no lugar do título**, `inert` (sem o link) e com `intro`, e um script clássico no
+`index.html` (`./signature/signature.js`, relativo pelo `base: './'`); o tipo do JSX está em
+`src/luuspz-signature.d.ts`. A ligação está em `entradas.md`. **No site o glitch é preto**
+(`primary-color` e `secondary-color` em `#000`) e o texto é `--tx-forte`, e não o branco puro (24/11/2026,
+a pedido do Lucas: o puro saltava do resto da página): a exceção de cor abaixo vale para a assinatura
+solta, e não para dentro da paleta monocromática.
+
+A assinatura é um link para `https://luuspz.dev`:
 o `<a>` leva o nome no `aria-label`, e as quatro cópias são `aria-hidden`, então o leitor de tela lê
 "Lucas Spiazzi" uma vez. Três coisas na implementação não são detalhe:
 

@@ -270,7 +270,8 @@ regra antiga terminava em 0,00 e a nova termina perto de 1.
 - **momentos pesados conhecidos ficam fora da conta**: o salto entre telas, a carga e a explosão da
   supernova (`bus.well`, `bus.shock`), o zoom da abertura, os 0,3s depois de cada troca e engasgos
   acima de 250ms (coleta de lixo, a aba que volta). Ao voltar de uma aba oculta, o relógio do quadro
-  recomeça.
+  recomeça. **E o 3D do rodapé trabalhando** (`qualidade.suspender`, ligado pelo `Rodape`): ele disputa
+  a mesma GPU e derrubaria o céu sem melhorar nada; o nível fica onde está até ele parar.
 
 **A densidade sobe devagar e estrela a estrela.** O `Starfield` segue `env.densidade` a no máximo
 0,06 por segundo (desce mais depressa, 0,4), e uma estrela opcional de ordem `r = i/N` (o índice, que é
@@ -282,7 +283,7 @@ afina o que já está desenhado, e as camadas trabalham em px de layout e não p
 `2`) e `canvas.dataset.q` (o valor, para conferir no DevTools).
 O CSS pergunta por `:root:has(canvas[data-qualidade='0'])` (faixa 0: qualidade abaixo de 0,35 ou
 em economia), sem JavaScript e sem o motor conhecer a
-página: na faixa 0 param o brilho do nome no Início, o da barra de Música e o do fio da rolagem
+página: na faixa 0 param o glitch da assinatura no Início (pela variável `--luuspz-signature-estado`), o brilho da barra de Música e o do fio da rolagem
 (`Progresso`), que andam `background-position` e repintam a cada quadro. A película de Filmes anda em rAF a 60fps enquanto está em cena; o pêndulo do crachá da Carreira
 só roda enquanto balança.
 

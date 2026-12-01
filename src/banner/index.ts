@@ -20,7 +20,7 @@ import {
   type WebGLRenderTarget,
 } from 'three';
 import type { Arte } from './arte';
-import { enquadrar } from './camera';
+import { PARALLAX, arfagem, curvaOlhar, enquadrar, fovDoOlhar, posicaoDoOlhar, retrato, subidaDoCeu, type Enquadramento } from './camera';
 import { CREPUSCULO, type Hora } from './hora';
 import { criarTraco } from './traco';
 import { NIVEIS, iniciarRegua, julgarJanela, type Nivel } from './regua';
@@ -35,10 +35,30 @@ export interface OpcoesBanner {
   arte?: Arte;
   /** chamado uma vez por modelo carregado, com o crédito dele */
   aoCreditar?(credito: Credito): void;
+  /** céu transparente: sem cor de fundo, e quem está atrás do canvas aparece acima do horizonte */
+  transparente?: boolean;
+  /** nasce pausada: monta e compila, e só anda depois de `pausar(false)` */
+  pausado?: boolean;
+  /** abortado durante a montagem: destrói tudo e rejeita antes de compilar e desenhar */
+  sinal?: AbortSignal;
+  /** para onde a câmera olha ao nascer: 0 o céu, 1 (padrão) o enquadramento (ver `olharPara`) */
+  olhar?: number;
+  /** a cada mudança do olhar, quanto o céu de quem está atrás deve subir (`subidaDoCeu`) */
+  aoOlhar?(subida: number): void;
+  /** em pé, o quanto a imagem desce (fração da altura), pelo deslocamento da lente: a perspectiva não muda */
+  desce?: number;
 }
 
 export interface Banner {
   destruir(): void;
+  /** para a cena por fora (a tela que saiu de vista), somando à aba oculta e ao canvas fora da tela */
+  pausar(sim: boolean): void;
+  /**
+   * O olhar que desce do céu ao horizonte: `progresso` de 0 a 1 vem da rolagem, e o motor põe a
+   * curva (`curvaOlhar`), o zoom (`fovDoOlhar`) e uma inércia curta, para a câmera não andar colada
+   * ao dedo. Com movimento reduzido, ou `imediato`, é seco.
+   */
+  olharPara(progresso: number, imediato?: boolean): void;
 }
 
 interface Info {
@@ -51,9 +71,11 @@ interface Info {
 }
 
 const CHAVE = 'banner.qualidade';
-/** parallax: só translação, em metros, e o tempo da suavização exponencial */
-const PARALLAX_X = 0.12;
-const PARALLAX_Y = 0.06;
+/** parallax: só translação (ver `PARALLAX`, em `camera.ts`), e o tempo da suavização exponencial */
+const PARALLAX_X = PARALLAX.x;
+const PARALLAX_Y = PARALLAX.y;
+/** a inércia do olhar, em segundos: a câmera persegue a rolagem, sem andar colada a ela */
+const TAU_OLHAR = 0.3;
 const TAU = 0.25;
 /** um `dt` maior que isto é um engasgo ou uma volta: a animação não dá o salto */
 const DT_MAX = 0.1;
@@ -162,12 +184,14 @@ export async function criarBanner(
   const salvo = lerNivel();
 
   // sem WebGL isto lança, e a promessa rejeita: fica o gradiente da página
-  const renderer = new WebGLRenderer({ canvas, antialias: (salvo ?? 'medio') !== 'baixo', alpha: false });
+  const transparente = opcoes.transparente ?? false;
+  const renderer = new WebGLRenderer({ canvas, antialias: (salvo ?? 'medio') !== 'baixo', alpha: transparente });
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.setClearColor(hora.ceu[hora.ceu.length - 1].cor);
+  if (transparente) renderer.setClearColor(0x000000, 0);
+  else renderer.setClearColor(hora.ceu[hora.ceu.length - 1].cor);
   // os passes do traço são desenhos à parte: a conta de draw calls é zerada por quadro, e não por desenho
   renderer.info.autoReset = false;
-  const traco = criarTraco(renderer, opcoes.arte ?? 'nenhum', NIVEIS[salvo ?? 'medio']);
+  const traco = criarTraco(renderer, opcoes.arte ?? 'nenhum', NIVEIS[salvo ?? 'medio'], transparente);
 
   const cena = new Scene();
   const camera = new PerspectiveCamera(40, 1, 0.5, 1400);
@@ -181,6 +205,7 @@ export async function criarBanner(
     renderer,
     hora,
     arte: opcoes.arte ?? 'nenhum',
+    transparente,
     ajustes: NIVEIS[salvo ?? 'medio'],
     reduzido,
     debug,
@@ -204,6 +229,24 @@ export async function criarBanner(
   let py = 0;
   let alvoPx = 0;
   let alvoPy = 0;
+  let quadroBase: Enquadramento = enquadrar(1);
+  let olhar = curvaOlhar(opcoes.olhar ?? 1);
+  let olharAlvo = olhar;
+
+  /** a orientação é a do enquadramento mais a arfagem, e o campo de visão o do zoom; o parallax só translada */
+  function orientar(): void {
+    // o travelling: no céu a câmera está mais atrás e mais alta (ver `posicaoDoOlhar`)
+    [baseX, baseY, baseZ] = posicaoDoOlhar(quadroBase, olhar);
+    const alvo = quadroBase.alvo;
+    camera.fov = fovDoOlhar(quadroBase.fov, olhar);
+    camera.updateProjectionMatrix();
+    camera.position.set(baseX, baseY, baseZ);
+    camera.lookAt(alvo[0], alvo[1], alvo[2]);
+    camera.rotateX(arfagem(quadroBase.fov, olhar));
+    opcoes.aoOlhar?.(subidaDoCeu(quadroBase.fov, olhar));
+    for (const c of componentes) c.olhar?.(olhar);
+    camera.position.set(baseX + px * PARALLAX_X, baseY + py * PARALLAX_Y, baseZ);
+  }
 
   const info: Info = { calls: 0, triangulos: 0, nivel: regua.nivel, fps: 0, quadros: 0 };
 
@@ -221,11 +264,13 @@ export async function criarBanner(
     [baseX, baseY, baseZ] = q.posicao;
     camera.fov = q.fov;
     camera.aspect = largura / altura;
+    const desce = (opcoes.desce ?? 0) * retrato(largura / altura) * altura;
+    if (desce) camera.setViewOffset(largura, altura, 0, -desce, largura, altura);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
-    // a orientação se decide aqui e não muda mais: o parallax só translada
-    camera.position.set(baseX, baseY, baseZ);
-    camera.lookAt(q.alvo[0], q.alvo[1], q.alvo[2]);
-    camera.position.set(baseX + px * PARALLAX_X, baseY + py * PARALLAX_Y, baseZ);
+    // a orientação se decide aqui (e no gesto do olhar): o parallax só translada
+    quadroBase = q;
+    orientar();
     for (const c of componentes) c.redimensionar?.(largura, altura);
   }
 
@@ -273,6 +318,12 @@ export async function criarBanner(
     py += (alvoPy - py) * k;
     camera.position.set(baseX + px * PARALLAX_X, baseY + py * PARALLAX_Y, baseZ);
 
+    if (olhar !== olharAlvo) {
+      olhar += (olharAlvo - olhar) * (1 - Math.exp(-dt / TAU_OLHAR));
+      if (Math.abs(olharAlvo - olhar) < 1e-4) olhar = olharAlvo;
+      orientar();
+    }
+
     for (const c of componentes) c.atualizar?.(t, dt);
     desenhar();
 
@@ -289,8 +340,11 @@ export async function criarBanner(
     }
   }
 
+  /** a condição única de andar e de desenhar: o laço e o redesenho do resize a consultam */
+  const visivel = () => vivo && !perdido && pronto && naTela && !document.hidden && !pausadoPorFora;
+
   function ligar(): void {
-    if (!vivo || perdido || reduzido || rodando || document.hidden || !naTela) return;
+    if (reduzido || rodando || !visivel()) return;
     rodando = true;
     ultimo = 0;
     renderer.setAnimationLoop(quadro);
@@ -301,20 +355,34 @@ export async function criarBanner(
     rodando = false;
     info.fps = 0;
     renderer.setAnimationLoop(null);
+    // parada, a inércia não anda: quem sai rápido deixaria o céu do site preso na subida do meio do gesto
+    // (não ao destruir: o `Rodape` já devolveu o céu, e o aviso o subiria de novo)
+    if (vivo && olhar !== olharAlvo) {
+      olhar = olharAlvo;
+      orientar();
+    }
     painel?.atualizar();
   }
 
   // ── pausa: aba oculta ou canvas fora da tela ──
   let naTela = true;
-  const aoMudarVisibilidade = () => (document.hidden ? desligar() : ligar());
+  let pausadoPorFora = opcoes.pausado ?? false;
+  /** de volta à vista: o tamanho pode ter mudado enquanto estava parada, e parada ela não redesenha */
+  function retomar(): void {
+    if (!visivel()) return;
+    redimensionar();
+    desenhar();
+    ligar();
+  }
+  const aoMudarVisibilidade = () => (document.hidden ? desligar() : retomar());
   const observadorTela = new IntersectionObserver((entradas) => {
     naTela = entradas[entradas.length - 1].isIntersecting;
-    if (naTela) ligar();
+    if (naTela) retomar();
     else desligar();
   });
 
   const observadorTamanho = new ResizeObserver(() => {
-    if (!vivo || perdido || !pronto) return;
+    if (!visivel()) return;
     redimensionar();
     // parado, o quadro só é refeito aqui; rodando, sem isto o canvas piscaria até o próximo quadro
     desenhar();
@@ -385,7 +453,11 @@ export async function criarBanner(
   }
 
   let pronto = false;
+  const abortado = () => {
+    if (opcoes.sinal?.aborted) throw new DOMException('banner: a montagem foi cancelada', 'AbortError');
+  };
   try {
+    abortado();
     // a sondagem corre enquanto os componentes montam; parado, não há régua para alimentar
     const sondagem = reduzido ? Promise.resolve(false) : sondarPreso30();
     // espera todos, mesmo com um já rejeitado: destruir com um componente ainda montando deixaria
@@ -393,9 +465,12 @@ export async function criarBanner(
     const montagens = await Promise.allSettled(componentes.map((c) => c.montar(cena, ctx)));
     const falha = montagens.find((m) => m.status === 'rejected');
     if (falha) throw falha.reason;
-    regua = iniciarRegua(salvo, performance.now() / 1000, await sondagem);
+    const preso30 = await sondagem;
+    abortado();
+    regua = iniciarRegua(salvo, performance.now() / 1000, preso30);
     redimensionar();
     await renderer.compileAsync(cena, camera);
+    abortado();
     // um quadro inteiro com o canvas ainda oculto: sobe texturas e geometrias para a GPU
     desenhar();
   } catch (e) {
@@ -417,7 +492,22 @@ export async function criarBanner(
     ligar();
   });
 
-  return { destruir };
+  function pausar(sim: boolean): void {
+    pausadoPorFora = sim;
+    if (sim) desligar();
+    else retomar();
+  }
+
+  function olharPara(progresso: number, imediato = false): void {
+    olharAlvo = curvaOlhar(progresso);
+    if (!(imediato || reduzido || !rodando) || olhar === olharAlvo) return;
+    olhar = olharAlvo;
+    orientar();
+    // parada (movimento reduzido, pausa), redesenha este quadro
+    if (!rodando && visivel()) desenhar();
+  }
+
+  return { destruir, pausar, olharPara };
 }
 
 function criarPainel(canvas: HTMLCanvasElement, info: Info) {

@@ -15,6 +15,10 @@ export interface DestinoCamera {
   saltar(): void;
   /** o quanto o buraco negro está presente, de 0 a 1 (ver `camera.buraco`) */
   buraco(presenca: number): void;
+  /** quanto o céu sobe na tela, em fração da altura (ver `camera.ceu`) */
+  ceu(subida: number): void;
+  /** a presença das figuras (as constelações), de 0 a 1 (ver `camera.horizonte`) */
+  figuras(presenca: number): void;
 }
 
 /**
@@ -29,6 +33,8 @@ const PROFUNDIDADE = 0.6;
 let destino: DestinoCamera | null = null;
 let ultima = 0;
 let presenca = 1;
+let horizonte = 1;
+let subida = 0;
 
 export const camera = {
   /** a rolagem da tela ativa, de 0 (topo) a 1 (fim) */
@@ -47,7 +53,26 @@ export const camera = {
    */
   buraco(v: number): void {
     presenca = v;
-    destino?.buraco(v);
+    destino?.buraco(presenca * horizonte);
+  },
+  /**
+   * O chão chegando: o rodapé da Identidade tira o buraco negro de cena antes de a
+   * câmera baixar os olhos (ver `Rodape`). Multiplica a presença: 1 não muda nada.
+   */
+  horizonte(f: number): void {
+    horizonte = f;
+    destino?.buraco(presenca * horizonte);
+    // as figuras saem junto: a Fênix do Contato não aparece em cima do deserto (Lucas, 25/11/2026)
+    destino?.figuras(horizonte);
+  },
+  /**
+   * O céu acompanhando o olhar do rodapé 3D: quando a câmera de lá baixa os olhos, as
+   * estrelas daqui sobem o mesmo ângulo (`subidaDoCeu`), e o mundo gira junto, em vez de
+   * só o chão subir. Escrito pelo `Rodape` a cada quadro em que o olhar muda.
+   */
+  ceu(v: number): void {
+    subida = v;
+    destino?.ceu(v);
   },
 };
 
@@ -55,7 +80,9 @@ export const camera = {
 export function ligarCamera(d: DestinoCamera): () => void {
   destino = d;
   d.avancar(ultima);
-  d.buraco(presenca);
+  d.buraco(presenca * horizonte);
+  d.ceu(subida);
+  d.figuras(horizonte);
   return () => {
     if (destino === d) destino = null;
   };

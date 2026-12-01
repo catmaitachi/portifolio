@@ -7,6 +7,8 @@ interface SectionNavProps {
   tela: TelaKey;
   /** a seção que ocupa a tela em vigor: é ela que a lista marca */
   parte: SectionKey;
+  /** a próxima tela, quando a em vigor chegou ao fim: o nome dela brilha */
+  chamar?: TelaKey;
   irPara: (tela: TelaKey) => void;
   /** uma subseção: a tela e a seção dentro dela */
   irParaParte: (tela: TelaKey, parte: SectionKey) => void;
@@ -30,7 +32,7 @@ interface SectionNavProps {
  * **No toque não há hover**, e ali tocar no nome da tela em que se está abre e
  * fecha a lista; tocar em outra tela vai até ela.
  */
-export function SectionNav({ tela, parte: atual, irPara, irParaParte }: SectionNavProps) {
+export function SectionNav({ tela, parte: atual, chamar, irPara, irParaParte }: SectionNavProps) {
   const t = useT();
   const [aberta, setAberta] = useState<TelaKey | null>(null);
   const iAberta = aberta ? TELAS.findIndex((x) => x.key === aberta) : -1;
@@ -63,6 +65,7 @@ export function SectionNav({ tela, parte: atual, irPara, irParaParte }: SectionN
                 type="button"
                 className={styles.item}
                 aria-current={ativa ? 'page' : undefined}
+                data-chama={item.key === chamar || undefined}
                 aria-controls={temLista ? `subsecoes-${item.key}` : undefined}
                 aria-expanded={temLista ? visivel : undefined}
                 onFocus={() => setAberta(temLista ? item.key : null)}
@@ -87,6 +90,7 @@ export function SectionNav({ tela, parte: atual, irPara, irParaParte }: SectionN
                       <button
                         type="button"
                         className={styles.subsecao}
+                        data-parte={parte}
                         aria-current={ativa && atual === parte ? 'true' : undefined}
                         tabIndex={visivel ? 0 : -1}
                         onClick={() => {

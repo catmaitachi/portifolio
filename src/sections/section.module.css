@@ -71,9 +71,8 @@
   width: 100%;
   /**
    * Entra da profundidade quando a seção vira a ativa: pequeno, fora de foco e
-   * apagado, e assenta. É a mesma chegada das letras do nome, com menos
-   * distância, porque um bloco inteiro vindo de muito longe leria como zoom da
-   * página e não como algo chegando nela (direção Travelling, ver
+   * apagado, e assenta. Com pouca distância, porque um bloco inteiro vindo de
+   * muito longe leria como zoom da página e não como algo chegando nela (direção Travelling, ver
    * `direcao-visual.md`). Numa pilha, a seção fica ativa quando aparece na
    * rolagem, então a câmera avança e o bloco chega ao mesmo tempo.
    */

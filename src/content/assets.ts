@@ -3,6 +3,9 @@ import instagram from '~/assets/icons/instagram.svg';
 import letterboxd from '~/assets/icons/letterboxd.svg';
 import linkedin from '~/assets/icons/linkedin.svg';
 import tiktok from '~/assets/icons/tiktok.svg';
+import reddit from '~/assets/icons/reddit.svg';
+import pinterest from '~/assets/icons/pinterest.svg';
+import dribbble from '~/assets/icons/dribbble.svg';
 import spotify from '~/assets/icons/spotify.svg';
 import steam from '~/assets/icons/steam.svg';
 import clinplay from '~/assets/logos/clinplay.svg';
@@ -41,6 +44,9 @@ export const ICONES: Record<string, string> = {
   linkedin,
   instagram,
   tiktok,
+  reddit,
+  pinterest,
+  dribbble,
   spotify,
   steam,
   letterboxd,

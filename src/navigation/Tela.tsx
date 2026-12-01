@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { SectionKey, Tela as TelaConfig } from '~/content';
 import type { SectionProps } from '~/sections/types';
 import styles from './Tela.module.css';
@@ -8,11 +8,14 @@ interface TelaProps {
   ativa: boolean;
   /** a seção que ocupa a tela agora, avisada só quando muda */
   aoMudarParte: (parte: SectionKey) => void;
-  montar: Record<SectionKey, ComponentType<SectionProps>>;
+  /** `null`: a parte é o `rodape`, montado no lugar dela */
+  montar: Record<SectionKey, ComponentType<SectionProps> | null>;
   /** o contêiner que rola, para o `App` levar a tela até uma seção pelo endereço */
   registrar: (el: HTMLDivElement | null) => void;
   /** o progresso da rolagem da tela ativa, de 0 a 1: é o que move a câmera do céu */
-  aoRolar: (progresso: number) => void;
+  aoRolar: (progresso: number, noFim: boolean) => void;
+  /** o que vem depois das seções, fora delas (o chão da Identidade, `Rodape`) */
+  rodape?: ReactNode;
 }
 
 /**
@@ -43,6 +46,13 @@ const linhaAtual = (rolado: number, altura: number) =>
   Math.min(LINHA_ATUAL, VISTA + (2 * rolado) / altura);
 
 /**
+ * O teto do `--chao`, em px: o quanto o rodapé já subiu na tela só interessa à
+ * máscara de baixo enquanto é menor que a faixa do HUD (bem abaixo disto). Preso,
+ * ele para de mudar, e a máscara não é refeita a cada quadro de rolagem.
+ */
+const CHAO_MAX = 400;
+
+/**
  * Uma tela: uma área que rola por dentro e junta seções.
  *
  * Todas as telas ficam montadas, empilhadas no mesmo lugar. Só a ativa aparece e
@@ -69,6 +79,7 @@ export function Tela({
   montar,
   registrar,
   aoRolar,
+  rodape,
 }: TelaProps) {
   const ref = useRef<HTMLDivElement>(null);
   /* quais seções estão à vista, e qual ocupa a tela */
@@ -83,6 +94,7 @@ export function Tela({
     if (!el) return;
     let raf = 0;
     let atual: SectionKey | null = null;
+    let chao = -1;
 
     /**
      * Mede as seções contra a janela da tela.
@@ -98,21 +110,38 @@ export function Tela({
       const minimo = caixa.height * VISTA;
       const novas = new Set<SectionKey>();
       let doMeio: SectionKey = config.partes[0];
-      Array.from(el.children).forEach((filho, i) => {
+      // um filho por parte: o rodapé, quando há, é a última (o Descanso)
+      Array.from(el.children).slice(0, config.partes.length).forEach((filho, i) => {
         const r = filho.getBoundingClientRect();
         const visivel = Math.min(r.bottom, caixa.bottom) - Math.max(r.top, caixa.top);
         const parte = config.partes[i];
         if (visivel >= Math.min(minimo, r.height * 0.9)) novas.add(parte);
         if (r.top <= meio && r.bottom > meio) doMeio = parte;
+        // a linha já passou do fim da última parte: ela continua sendo a atual (senão caía na
+        // primeira, e o Início voltava)
+        if (i === config.partes.length - 1 && r.bottom <= meio) doMeio = parte;
       });
       /**
        * No fim da rolagem a seção atual é a última, esteja ela onde estiver. Uma
        * última seção mais curta que a tela pode nunca chegar à linha: sem isto,
        * ir ao Contato pelo cabeçalho ou pelo endereço deixava a página no fim,
        * com o Sobre ainda cruzando a linha, e o endereço voltava para ele.
+       *
+       * Só vale para uma última parte que ocupe boa parte da tela: na faixa 0 da qualidade o
+       * Descanso é uma linha de aviso no pé do Contato, e a atual continua sendo o Contato.
        */
-      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
+      const ultima = el.children[config.partes.length - 1]?.getBoundingClientRect();
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2 && ultima && ultima.height >= caixa.height * 0.4) {
         doMeio = config.partes[config.partes.length - 1];
+      }
+      // a máscara de baixo cede ao rodapé conforme ele cobre a faixa do HUD (ver o CSS)
+      const rodape = el.querySelector(':scope > footer');
+      const agora = rodape
+        ? Math.round(Math.min(CHAO_MAX, Math.max(0, caixa.bottom - rodape.getBoundingClientRect().top)))
+        : 0;
+      if (agora !== chao) {
+        chao = agora;
+        el.style.setProperty('--chao', `${agora}px`);
       }
       setVistas((antes) =>
         antes.size === novas.size && [...novas].every((p) => antes.has(p)) ? antes : novas,
@@ -152,9 +181,13 @@ export function Tela({
   useEffect(() => {
     const el = ref.current;
     if (!ativa || !el) return;
+    // a viagem acaba onde o rodapé começa: dentro dele quem mexe o céu é o olhar que desce, e o
+    // empurrão da profundidade somado à subida partia o céu em faixas indo em sentidos opostos
     const avisar = () => {
-      const curso = el.scrollHeight - el.clientHeight;
-      aoRolar(curso > 0 ? el.scrollTop / curso : 0);
+      const rodape = el.querySelector<HTMLElement>(':scope > footer');
+      const curso = (rodape ? rodape.offsetTop : el.scrollHeight) - el.clientHeight;
+      // o fim é o da rolagem de verdade, com o rodapé inteiro na tela (o cabeçalho acende a próxima)
+      aoRolar(curso > 0 ? Math.min(1, el.scrollTop / curso) : 0, el.scrollTop + el.clientHeight >= el.scrollHeight - 2);
     };
     avisar();
     el.addEventListener('scroll', avisar, { passive: true });
@@ -193,6 +226,8 @@ export function Tela({
     >
       {config.partes.map((parte, i) => {
         const Secao = montar[parte];
+        // o rodapé (o Descanso) é uma parte como as outras para o cabeçalho e o endereço, mas é `<footer>`
+        if (!Secao) return <Fragment key={parte}>{rodape}</Fragment>;
         return (
           <Secao key={parte} ativo={ativa && vistas.has(parte)} indice={String(i + base).padStart(2, '0')} />
         );
