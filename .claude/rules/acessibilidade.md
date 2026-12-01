@@ -81,5 +81,5 @@ paths:
   fica abaixo do WCAG AA (ver `pendencias.md`); quem pede contraste ao sistema recebe a mesma página
   com tudo legível.
 - **Os créditos dos modelos 3D são um `role="switch"`** no menu de opções (`aria-checked`, nomeado pelo
-  rótulo à vista), e ligado a lista de links (pacote e licença) é o caminho do teclado. O traço que
+  rótulo à vista), e ligado a lista de links (uma linha por pacote, o texto inteiro no nome do link) é o caminho do teclado. O traço que
   acende e o rótulo junto do ponteiro são desenho (`aria-hidden`), só para o mouse.

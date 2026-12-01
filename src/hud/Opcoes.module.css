@@ -352,6 +352,8 @@
 /* os créditos dos modelos 3D: o switch na linha do rótulo e, ligado, a lista embaixo */
 .creditos {
   display: grid;
+  /* a coluna é a do painel: sem o `minmax(0, …)` a grade cresce até o texto, e nada corta */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   justify-content: stretch;
 }
@@ -410,7 +412,8 @@
 
 .listaCreditos {
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -419,26 +422,52 @@
   line-height: 1.6;
 }
 
-.listaCreditos li {
+/* uma linha por pacote, e a linha inteira é o link; o que não cabe some na borda direita */
+.credito {
+  display: block;
+  overflow: hidden;
+  padding: 3px 0;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
   transition: color var(--dur-hover) var(--ease-saida);
 }
 
-.listaCreditos li[data-acesa] {
+li[data-sobra] .credito {
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+
+.corre {
+  display: inline-block;
+}
+
+.listaCreditos li[data-acesa] .credito,
+.credito:hover,
+.credito:focus-visible {
   color: var(--tx-forte);
 }
 
-.listaCreditos a {
-  color: inherit;
-  text-decoration: none;
+/* apontada ou focada, a linha anda até o fim do texto e volta, como um carrossel, com uma pausa em cada ponta */
+li[data-sobra]:is(:hover, :focus-within) .credito {
+  mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
 }
 
-.listaCreditos a:hover,
-.listaCreditos a:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+li[data-sobra]:is(:hover, :focus-within) .corre {
+  animation: correCredito var(--dur-corre, 3s) var(--ease-saida) 0.3s infinite alternate;
 }
 
-.listaCreditos a:focus-visible {
+@keyframes correCredito {
+  0%,
+  12% {
+    transform: none;
+  }
+  88%,
+  100% {
+    transform: translateX(calc(-1 * var(--sobra)));
+  }
+}
+
+.credito:focus-visible {
   outline: 1px solid currentColor;
   outline-offset: 2px;
 }
@@ -450,5 +479,10 @@
   .idioma {
     transition-duration: 0.01ms;
     transition-delay: 0s;
+  }
+
+  /* parada, a linha não corre: o texto inteiro fica no `title` e na lista do leitor de tela */
+  li[data-sobra]:is(:hover, :focus-within) .corre {
+    animation: none;
   }
 }

@@ -358,8 +358,11 @@ O crédito de cada modelo é lido de `asset.extras.credito` pelo `ctx.creditar`,
 
 **No site, os créditos ficam no menu de opções** (01/12/2026, pedido do Lucas): um switch, "Créditos
 dos modelos 3D", que ligado mostra a lista, uma linha por **pacote** (a `url` é a identidade: `juntar`,
-em `creditos.ts`, puro e testado), no formato TASL: título com link, autor, a licença pelo nome com
-link para o texto dela (`licenca`) e "modificado". São cinco linhas hoje. O canal entre o menu e o
+em `creditos.ts`, puro e testado), no formato TASL: título, autor, a licença pelo nome (`licenca`) e
+"modificado". **Cada item é uma linha só, e a linha inteira é o link do pacote** (pedido do Lucas: a
+lista era desigual, com itens de duas e três linhas); o que não cabe some num esmaecido na borda, e no
+hover ou no foco a linha anda até o fim do texto e volta, como um carrossel (`medirSobra` mede o quanto
+passa ao apontar, 40px por segundo, parada com movimento reduzido). São cinco linhas hoje. O canal entre o menu e o
 `Rodape` é `src/scene/creditos.ts`. Antes houve um botão no pé do Descanso, primeiro no centro e depois
 à direita, e o Lucas o recusou: ele e a lista cobriam a cena.
 

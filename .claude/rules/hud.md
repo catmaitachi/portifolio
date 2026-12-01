@@ -87,7 +87,7 @@ presença é dos ícones, que se apagam fora do Início e voltam sem esperar a a
 
 **Os créditos são um switch** (`Creditos`, 01/12/2026, pedido do Lucas: o botão no pé do Descanso
 cobria a cena). Ele só aparece depois de a cena do rodapé carregar, e ligado mostra a lista embaixo,
-um pacote por linha (ver `banner.md`). O estado mora em `scene/creditos.ts`, um canal como o da
+um pacote por linha, cada uma uma linha só e inteira link, que anda como carrossel no hover (ver `banner.md`). O estado mora em `scene/creditos.ts`, um canal como o da
 qualidade, que o `Rodape` também lê.
 
 | Slot | Padrão | Referências |

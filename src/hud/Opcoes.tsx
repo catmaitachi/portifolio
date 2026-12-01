@@ -107,6 +107,21 @@ export function Opcoes() {
 }
 
 /**
+ * O quanto o texto de uma linha de crédito passa da largura dela: é o caminho do carrossel do hover.
+ * Medido ao apontar (e não a cada render), e escrito direto no estilo da linha.
+ */
+function medirSobra(li: HTMLElement): void {
+  const linha = li.firstElementChild as HTMLElement | null;
+  const texto = linha?.firstElementChild as HTMLElement | null;
+  if (!linha || !texto) return;
+  const sobra = Math.max(0, Math.ceil(texto.scrollWidth - linha.clientWidth));
+  li.style.setProperty('--sobra', `${sobra}px`);
+  // a velocidade é a mesma em qualquer linha: 40px por segundo, mais as pausas das pontas
+  li.style.setProperty('--dur-corre', `${(2.4 + sobra / 40).toFixed(2)}s`);
+  li.toggleAttribute('data-sobra', sobra > 0);
+}
+
+/**
  * Os créditos dos modelos 3D do rodapé: um switch e, ligado, a lista (um pacote por linha). Ligado,
  * apontar um modelo no Descanso o acende e mostra o crédito junto do ponteiro, e apontar uma linha
  * acende o pacote inteiro. Só existe depois de a cena carregar: antes dela não há o que creditar.
@@ -135,31 +150,29 @@ function Creditos() {
         <ul className={styles.listaCreditos} onPointerLeave={() => creditos.realcar(null)}>
           {lista.map((c) => {
             const link = linkSeguro(c.url);
-            const lic = licenca(c.licenca);
+            const texto = `“${c.titulo}” ${t.por} ${c.autor}, ${licenca(c.licenca).nome}, ${t.modificado}`;
+            const conteudo = <span className={styles.corre}>{texto}</span>;
             return (
               <li
                 key={c.url}
                 data-acesa={linha === c.url || apontada === c.url || undefined}
-                onPointerEnter={() => creditos.realcar(c.url)}
-                onFocus={() => creditos.realcar(c.url)}
+                onPointerEnter={(e) => {
+                  medirSobra(e.currentTarget);
+                  creditos.realcar(c.url);
+                }}
+                onFocus={(e) => {
+                  medirSobra(e.currentTarget);
+                  creditos.realcar(c.url);
+                }}
                 onBlur={() => creditos.realcar(null)}
               >
                 {link ? (
-                  <a href={link} target="_blank" rel="noopener noreferrer">
-                    “{c.titulo}”
+                  <a className={styles.credito} href={link} target="_blank" rel="noopener noreferrer" title={texto}>
+                    {conteudo}
                   </a>
                 ) : (
-                  `“${c.titulo}”`
+                  <span className={styles.credito}>{conteudo}</span>
                 )}
-                {` ${t.por} ${c.autor}, `}
-                {lic.url ? (
-                  <a href={lic.url} target="_blank" rel="noopener noreferrer">
-                    {lic.nome}
-                  </a>
-                ) : (
-                  lic.nome
-                )}
-                {`, ${t.modificado}`}
               </li>
             );
           })}
