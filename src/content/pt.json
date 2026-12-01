@@ -331,7 +331,8 @@
   },
 
   "opcoes": {
-    "abrir": "Opções: idioma, qualidade e versão",
+    "abrir": "Opções: idioma, qualidade, créditos e versão",
+    "creditos": { "rotulo": "Créditos dos modelos 3D", "por": "por", "modificado": "modificado" },
     "idioma": "Idioma",
     "qualidade": "Qualidade",
     "regua": "Qualidade da cena, de mais desempenho a mais qualidade",
@@ -348,10 +349,7 @@
     "versao": "Versão"
   },
 
-  "rodape": {
-    "pesado": "A próxima seção exige mais processamento.",
-    "creditos": { "botao": "Créditos", "por": "por", "modificado": "modificado" }
-  },
+  "rodape": { "pesado": "A próxima seção exige mais processamento." },
   "a11y": {
     "rodape": "Um carro parado no acostamento de uma estrada no deserto, à noite, com um posto de gasolina aceso ao fundo",
     "secoes": "Seções",

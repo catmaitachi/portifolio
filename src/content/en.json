@@ -331,7 +331,8 @@
   },
 
   "opcoes": {
-    "abrir": "Options: language, quality and version",
+    "abrir": "Options: language, quality, credits and version",
+    "creditos": { "rotulo": "3D model credits", "por": "by", "modificado": "modified" },
     "idioma": "Language",
     "qualidade": "Quality",
     "regua": "Scene quality, from more performance to more detail",
@@ -348,10 +349,7 @@
     "versao": "Version"
   },
 
-  "rodape": {
-    "pesado": "The next section needs more processing power.",
-    "creditos": { "botao": "Credits", "por": "by", "modificado": "modified" }
-  },
+  "rodape": { "pesado": "The next section needs more processing power." },
   "a11y": {
     "rodape": "A car parked on the shoulder of a desert road at night, with a lit gas station behind it",
     "secoes": "Sections",

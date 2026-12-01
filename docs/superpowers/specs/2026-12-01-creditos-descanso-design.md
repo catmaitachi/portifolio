@@ -120,3 +120,7 @@ sob o ponteiro, com uma aura sutil, e levam ao pacote de onde vieram.
 - No navegador: com a lista fechada, `renderer.info` e o FPS iguais a antes; aberta, apontar cada tipo
   de modelo acende só ele e a linha certa; apontar cada linha acende o pacote; clicar abre a aba
   certa; Tab percorre botão e links; faixa 0, movimento reduzido e o modo celular mostram só a lista.
+
+## Revisão de 01/12/2026 (Lucas)
+
+A casca foi recusada, e o botão no pé do Descanso também (cobria a cena). No lugar: **o traço do modelo acende** (máscara na `CAMADA_REALCE` comparada com a profundidade da cena no passe final, o carro de fora) e **os créditos são um switch no menu de opções** ("Créditos dos modelos 3D"), com a lista embaixo e o crédito do modelo apontado num rótulo junto do ponteiro. Ver `banner.md`.

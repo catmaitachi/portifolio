@@ -1,13 +1,13 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Arte } from '~/banner/arte';
 // só tipos: somem no build, e o motor continua chegando por `import()` (ver `rodapeCena.ts`)
 import type { Banner } from '~/banner/index';
 // puro e sem three: entra no pacote do site sem trazer o motor
-import { juntar, licenca, linkSeguro } from '~/banner/creditos';
-import type { Credito } from '~/banner/tipos';
+import { licenca } from '~/banner/creditos';
 import { useReducedMotion } from '~/hooks/useReducedMotion';
 import { useT } from '~/i18n/useLanguage';
 import { camera } from './camera';
+import { creditos, useCreditos } from './creditos';
 import { fasesRodape } from './fasesRodape';
 import { qualidade } from './qualidade';
 import styles from './Rodape.module.css';
@@ -21,9 +21,8 @@ export const ARTE: Arte = 'luz';
 /** a régua do céu na faixa 0 esconde o rodapé (CSS), e aí ele não pesa em nada */
 const faixaZero = () => document.querySelector<HTMLCanvasElement>('canvas[data-qualidade]')?.dataset.qualidade === '0';
 
-/** a aura só com mouse e movimento; sem eles, a lista sozinha */
-const comAura = (reduzido: boolean) =>
-  !reduzido && matchMedia('(hover: hover)').matches;
+/** o realce dos créditos só com mouse e movimento; sem eles, fica a lista do menu de opções */
+const comRealce = (reduzido: boolean) => !reduzido && matchMedia('(hover: hover)').matches;
 
 /**
  * O chão da Identidade: a cena do `/banner/` à noite, depois do Contato.
@@ -47,13 +46,12 @@ export function Rodape({ ativa }: { ativa: boolean }) {
   const reduzido = useReducedMotion();
   const rodape = useRef<HTMLElement>(null);
   const tela = useRef<HTMLCanvasElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
-  const idLista = useId();
-  /** um crédito por pacote, na ordem em que os modelos chegam */
-  const [lista, setLista] = useState<readonly Credito[]>([]);
-  const [aberta, setAberta] = useState(false);
-  /** o pacote aceso: pelo modelo apontado na cena ou pela linha apontada na lista */
-  const [acesa, setAcesa] = useState<string | null>(null);
+  /** o switch do menu de opções, a lista e o pacote apontado (ver `creditos.ts`) */
+  const { ligado, lista, linha, apontada } = useCreditos();
+  const rotulo = useRef<HTMLParagraphElement>(null);
+  // shortcut: lido uma vez; um mouse ligado depois só vale ao recarregar
+  const [mouse] = useState(() => matchMedia('(hover: hover)').matches);
+  const realce = mouse && !reduzido;
   const banner = useRef<Banner | null>(null);
   const aVista = useRef(false);
   /** o último quanto o céu subiu e o quanto o buraco negro e as figuras ficam (`camera.ceu`, `camera.horizonte`): só valem com a Identidade na tela */
@@ -66,8 +64,6 @@ export function Rodape({ ativa }: { ativa: boolean }) {
   });
 
   useEffect(() => {
-    // trocar de tela fecha os créditos: de volta, eles não podem reabrir sozinhos
-    if (!ativa) setAberta(false);
     banner.current?.pausar(!ativa);
     qualidade.suspender(!!banner.current && ativa && aVista.current && !faixaZero());
     // nas outras telas o céu e as figuras são os de sempre; de volta, voltam para onde a rolagem os deixou
@@ -119,8 +115,8 @@ export function Rodape({ ativa }: { ativa: boolean }) {
           pausado: !ativaRef.current,
           olhar,
           sinal: controle.signal,
-          aoCreditar: (c) => setLista((l) => juntar(l, c)),
-          aoApontar: setAcesa,
+          aoCreditar: creditos.creditar,
+          aoApontar: creditos.apontar,
           aoAbrir: (url) => window.open(url, '_blank', 'noopener,noreferrer'),
           aoOlhar: (v) => {
             subida.current = v;
@@ -130,7 +126,7 @@ export function Rodape({ ativa }: { ativa: boolean }) {
         if (controle.signal.aborted) return b.destruir();
         banner.current = b;
         // a lista pode ter aberto antes de a cena chegar
-        if (abertoRef.current && comAura(reduzido)) b.creditos(true);
+        if (abertoRef.current && comRealce(reduzido)) b.creditos(true);
         // a tela e a rolagem podem ter mudado enquanto ela compilava
         b.pausar(!ativaRef.current);
         b.olharPara(olhar, true);
@@ -151,7 +147,6 @@ export function Rodape({ ativa }: { ativa: boolean }) {
     const naTela = new IntersectionObserver(
       (entradas) => {
         aVista.current = entradas[entradas.length - 1].isIntersecting;
-        if (!aVista.current) setAberta(false);
         regua();
       },
       { root: raiz },
@@ -173,79 +168,51 @@ export function Rodape({ ativa }: { ativa: boolean }) {
     };
   }, [reduzido]);
 
-  // a aura só com mouse e movimento; sem eles, a lista sozinha. Fora de cena, fecha
-  const aberto = aberta && ativa;
+  // o switch do menu liga o modo, mas só com a Identidade na tela: fora dela, nada roda
+  const aberto = ligado && ativa;
   useLayoutEffect(() => {
     abertoRef.current = aberto;
   });
   useEffect(() => {
     const b = banner.current;
-    if (!aberto) {
+    if (!aberto || !comRealce(reduzido)) {
       b?.creditos(false);
-      setAcesa(null);
+      creditos.apontar(null);
       return;
     }
-    if (comAura(reduzido)) b?.creditos(true);
-    const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setAberta(false);
-      botao.current?.focus();
+    b?.creditos(true);
+    // o rótulo segue o ponteiro, escrito direto no estilo (um estado por movimento renderizaria o rodapé).
+    // Perto da borda direita ele vai para o outro lado do ponteiro, para não ser cortado
+    const el = rodape.current;
+    const aoMover = (e: PointerEvent) => {
+      const caixa = el?.getBoundingClientRect();
+      const r = rotulo.current;
+      if (!caixa || !r) return;
+      const x = e.clientX - caixa.left;
+      r.style.translate = `${x}px ${e.clientY - caixa.top}px`;
+      r.toggleAttribute('data-esquerda', x > caixa.width - r.offsetWidth - 40);
     };
-    window.addEventListener('keydown', aoTeclar);
-    return () => window.removeEventListener('keydown', aoTeclar);
+    el?.addEventListener('pointermove', aoMover, { passive: true });
+    return () => el?.removeEventListener('pointermove', aoMover);
   }, [aberto, reduzido]);
 
-  const realcar = (url: string | null) => {
-    setAcesa(url);
-    banner.current?.realcar(url);
-  };
+  // a linha apontada no menu acende o pacote inteiro
+  useEffect(() => {
+    banner.current?.realcar(aberto ? linha : null);
+  }, [aberto, linha]);
+
+  const credito = lista.find((c) => c.url === apontada);
 
   return (
     <footer ref={rodape} className={styles.rodape}>
       <canvas ref={tela} className={styles.cena} role="img" aria-label={t.a11y.rodape} />
       {/* só na faixa 0 da qualidade, quando a cena não sobe (ver o CSS) */}
       <p className={styles.pesado}>{t.rodape.pesado}</p>
-      {lista.length > 0 && (
-        <div className={styles.creditos}>
-          <ul id={idLista} className={styles.lista} hidden={!aberto} onPointerLeave={() => realcar(null)}>
-            {lista.map((c) => {
-              const link = linkSeguro(c.url);
-              const lic = licenca(c.licenca);
-              return (
-                <li
-                  key={c.url}
-                  data-acesa={acesa === c.url || undefined}
-                  onPointerEnter={() => realcar(c.url)}
-                  onFocus={() => realcar(c.url)}
-                  onBlur={() => realcar(null)}
-                >
-                  {link ? (
-                    <a href={link} target="_blank" rel="noopener noreferrer">“{c.titulo}”</a>
-                  ) : (
-                    `“${c.titulo}”`
-                  )}
-                  {` ${t.rodape.creditos.por} ${c.autor}, `}
-                  {lic.url ? (
-                    <a href={lic.url} target="_blank" rel="noopener noreferrer">{lic.nome}</a>
-                  ) : (
-                    lic.nome
-                  )}
-                  {`, ${t.rodape.creditos.modificado}`}
-                </li>
-              );
-            })}
-          </ul>
-          <button
-            ref={botao}
-            type="button"
-            className={styles.botao}
-            aria-expanded={aberto}
-            aria-controls={idLista}
-            onClick={() => setAberta((a) => !a)}
-          >
-            {t.rodape.creditos.botao}
-          </button>
-        </div>
+      {/* o crédito do modelo apontado, junto do ponteiro: desenho (a lista do menu é o caminho do teclado) */}
+      {aberto && realce && (
+        <p ref={rotulo} className={styles.rotulo} hidden={!credito} aria-hidden="true">
+          {credito && `“${credito.titulo}” · ${credito.autor} · ${licenca(credito.licenca).nome}`}
+        </p>
       )}
     </footer>
   );

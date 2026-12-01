@@ -403,6 +403,8 @@ export interface Dictionary {
   opcoes: {
     /** o nome acessível do gatilho */
     abrir: string;
+    /** o switch dos créditos dos modelos 3D do rodapé, e a linha de cada pacote (`“título” por autor, licença, modificado`) */
+    creditos: { rotulo: string; por: string; modificado: string };
     idioma: string;
     qualidade: string;
     /** o nome acessível da régua */
@@ -424,7 +426,7 @@ export interface Dictionary {
     versao: string;
   };
   /** o rodapé 3D da Identidade: o aviso que fica no lugar dele na faixa 0 da qualidade (ver `Rodape`) */
-  rodape: { pesado: string; creditos: { botao: string; por: string; modificado: string } };
+  rodape: { pesado: string };
   a11y: {
     /** a cena 3D do rodapé da Identidade, que é desenho (`role="img"`) */
     rodape: string;

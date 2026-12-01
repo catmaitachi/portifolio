@@ -269,5 +269,5 @@ Quatro coisas mudaram por causa dele:
   (Lucas, 25/11/2026).
 
 O que acontece dentro dele (o buraco negro que sai, o olhar que desce e os créditos com a aura) está em
-`banner.md`. **O botão de créditos fica no pé**, acima da faixa que a máscara do HUD apaga; a lista fecha
-com `Esc` (o foco volta ao botão), quando o Descanso sai de vista e quando a tela troca.
+`banner.md`; os créditos ficam num switch do menu de opções (`hud.md`), e o modo deles só roda com a
+Identidade na tela.

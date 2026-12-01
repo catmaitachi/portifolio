@@ -82,8 +82,13 @@ presença é dos ícones, que se apagam fora do Início e voltam sem esperar a a
 ### Menu de opções
 
 `hud/Opcoes` fica no canto superior direito, onde morava o seletor de idioma, e reúne o **idioma**, a
-**qualidade** da cena e a **versão**, que saiu do canto de baixo. Escolhido numa rodada da skill
-`inspiration` (28/09/2026), com a mistura por slot feita pelo Lucas:
+**qualidade** da cena, os **créditos dos modelos 3D** e a **versão**, que saiu do canto de baixo. Escolhido numa rodada da skill
+`inspiration` (28/09/2026), com a mistura por slot feita pelo Lucas.
+
+**Os créditos são um switch** (`Creditos`, 01/12/2026, pedido do Lucas: o botão no pé do Descanso
+cobria a cena). Ele só aparece depois de a cena do rodapé carregar, e ligado mostra a lista embaixo,
+um pacote por linha (ver `banner.md`). O estado mora em `scene/creditos.ts`, um canal como o da
+qualidade, que o `Rodape` também lê.
 
 | Slot | Padrão | Referências |
 |---|---|---|

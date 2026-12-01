@@ -25,7 +25,7 @@ import {
 } from 'three';
 import type { Arte } from './arte';
 import { PARALLAX, arfagem, curvaOlhar, enquadrar, fovDoOlhar, posicaoDoOlhar, retrato, subidaDoCeu, type Enquadramento } from './camera';
-import { criarAura, type Aura } from './aura';
+import { criarRealce, type Realce } from './realce';
 import { linkSeguro } from './creditos';
 import { CREPUSCULO, type Hora } from './hora';
 import { criarTraco } from './traco';
@@ -69,7 +69,7 @@ export interface Banner {
    * ao dedo. Com movimento reduzido, ou `imediato`, é seco.
    */
   olharPara(progresso: number, imediato?: boolean): void;
-  /** liga o modo dos créditos (ponteiro, raycast e aura); desligado, nada disso existe */
+  /** liga o modo dos créditos (ponteiro, raycast e destaque); desligado, nada disso existe */
   creditos(abertos: boolean): void;
   /** a linha apontada na lista: acende todas as cópias do pacote, ou nada com `null` */
   realcar(url: string | null): void;
@@ -292,6 +292,7 @@ export async function criarBanner(
 
   function desenhar(): void {
     renderer.info.reset();
+    traco.realce(!!destaque?.ativo());
     traco.desenhar(cena, camera);
     info.calls = renderer.info.render.calls;
     info.triangulos = renderer.info.render.triangles;
@@ -453,7 +454,7 @@ export async function criarBanner(
   }
 
   // os créditos só existem com a lista aberta; declarados aqui porque `destruir` os lê
-  let aura: Aura | null = null;
+  let destaque: Realce | null = null;
   let raio: Raycaster | null = null;
   let modo: AbortController | null = null;
   const ponto = new Vector2();
@@ -466,7 +467,7 @@ export async function criarBanner(
     if (!vivo) return;
     vivo = false;
     creditos(false);
-    aura?.descartar();
+    destaque?.descartar();
     desligar();
     observadorTela.disconnect();
     observadorTamanho.disconnect();
@@ -549,8 +550,8 @@ export async function criarBanner(
     if (mesmo || (!novo && !apontado)) return;
     apontado = novo;
     canvas.style.cursor = novo ? 'pointer' : '';
-    if (novo) aura!.copia(novo.alvo, novo.instancia);
-    else aura!.esconder();
+    if (novo) destaque!.copia(novo.alvo, novo.instancia);
+    else destaque!.esconder();
     opcoes.aoApontar?.(novo?.url ?? null);
     if (!rodando && visivel()) desenhar();
   }
@@ -579,12 +580,12 @@ export async function criarBanner(
       apontar = false;
       fora = true;
       mostrar(null);
-      aura?.esconder();
+      destaque?.esconder();
       if (!rodando && visivel()) desenhar();
       return;
     }
     if (modo || !vivo) return;
-    aura ??= criarAura(cena);
+    destaque ??= criarRealce(cena);
     raio ??= new Raycaster();
     modo = new AbortController();
     const { signal } = modo;
@@ -616,14 +617,14 @@ export async function criarBanner(
   }
 
   function realcar(url: string | null): void {
-    if (!aura || !modo) return;
-    if (!url) aura.esconder();
+    if (!destaque || !modo) return;
+    if (!url) destaque.esconder();
     else {
       const alvos: Object3D[] = [];
       cena.traverse((o) => {
         if ((o.userData.credito as Credito | undefined)?.url === url) alvos.push(o);
       });
-      aura.pacote(alvos);
+      destaque.pacote(alvos);
     }
     if (!rodando && visivel()) desenhar();
   }

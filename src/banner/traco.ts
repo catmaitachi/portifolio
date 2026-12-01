@@ -7,6 +7,7 @@
  * O esqueleto (alvo em sRGB/RGBA8, quadro e câmera ortográfica) é o do filtro retrô (`1824661`).
  */
 import {
+  Color,
   DepthTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -26,13 +27,15 @@ import {
 import type { Arte } from './arte';
 import { PALCO } from './camera';
 import type { Ajustes } from './regua';
-import { CAMADA_SOBRE } from './tipos';
+import { CAMADA_REALCE, CAMADA_SOBRE } from './tipos';
 
 export interface Traco {
   desenhar(cena: Scene, camera: PerspectiveCamera): void;
   /** depois de o renderer mudar de tamanho ou de densidade */
   redimensionar(): void;
   aplicarNivel(a: Ajustes): void;
+  /** o modelo apontado nos créditos: liga a máscara (`CAMADA_REALCE`) e as linhas dele acendem */
+  realce(sim: boolean): void;
   descartar(): void;
 }
 
@@ -67,6 +70,7 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       desenhar: (cena, camera) => renderer.render(cena, camera),
       redimensionar() {},
       aplicarNivel() {},
+      realce() {},
       descartar() {},
     };
   }
@@ -115,6 +119,11 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       }`,
   });
 
+  // 1b. a máscara do realce (os créditos): a profundidade do modelo apontado, empacotada na cor. Só é
+  // desenhada com algo aceso; o tamanho é o da cena
+  const mascara = new WebGLRenderTarget(1, 1, { depthBuffer: true });
+  let comRealce = false;
+
   // 2. a composição, na tela: preto, traço e hachura brancos, exceções em cor e o halo por cima
   const passeFinal = new ShaderMaterial({
     ...semMistura,
@@ -130,6 +139,8 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       uAmostras: { value: ajustes.amostras },
       uAncora: { value: new Vector2() },
       uTransparente: { value: transparente },
+      tRealce: { value: mascara.texture },
+      uRealce: { value: false },
     },
     vertexShader: VERTICE,
     fragmentShader: /* glsl */ `
@@ -145,6 +156,8 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       uniform int uAmostras;
       uniform vec2 uAncora;
       uniform bool uTransparente;
+      uniform sampler2D tRealce;
+      uniform bool uRealce;
       varying vec2 vUv;
 
       float clara(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -221,6 +234,18 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
         return traco;
       }
 
+      /**
+       * O modelo apontado nos créditos está à vista neste ponto: a profundidade da máscara bate com a da
+       * cena (o que está atrás de outra coisa, ou no vão entre as folhas, não bate)
+       */
+      float marca(vec2 uv) {
+        vec4 m = texture2D(tRealce, uv);
+        if (m.r + m.g + m.b + m.a == 0.0) return 0.0;
+        float zm = -perspectiveDepthToViewZ(unpackRGBAToDepth(m), uNear, uFar);
+        float zc = dist(uv);
+        return 1.0 - smoothstep(0.01, 0.03, abs(zm - zc) / zc);
+      }
+
       void main() {
         vec4 cena = textureLod(tCena, vUv, 0.0);
         float l = clara(cena.rgb);
@@ -256,6 +281,21 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
           traco = linha(vUv);
         }
 
+        // o realce dos créditos: a linha engrossa (o maior traço em volta) e clareia
+        // o carro não acende: invertido (branco com linhas pretas), engrossar as linhas dele pontilhava a
+        // lataria. Ele já é a peça clara da cena, e o rótulo do ponteiro diz o crédito
+        float realce = uRealce && ehCarro == 0.0 ? marca(vUv) : 0.0;
+        if (realce > 0.0) {
+          // a profundidade interpolada: lida seca a um pixel inteiro, a borda do carro saía pontilhada
+          gSuave = true;
+          vec2 rx = vec2(uTexel.x * uLinha, 0.0);
+          vec2 ry = vec2(0.0, uTexel.y * uLinha);
+          float grossa = max(max(linha(vUv + rx), linha(vUv - rx)), max(linha(vUv + ry), linha(vUv - ry)));
+          // só as linhas fortes (a silhueta) engrossam: o miolo fino amplificado vira ruído
+          float novo = min(1.0, max(traco, smoothstep(0.5, 0.9, grossa)) * 1.35);
+          traco = mix(traco, novo, realce);
+        }
+
         // a luz vira linha, pouca: uma família onde a luz é clara, a cruzada só no mais forte
         float hachura = 0.0;
         if (uHachura > 0) {
@@ -265,6 +305,7 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
           if (uHachura == 2) hachura = max(hachura, (1.0 - smoothstep(0.03, 0.06, l)) * linhas(vec2(1.0, 1.0), 14.0) * 0.18);
         }
 
+        hachura *= 1.0 + 0.6 * realce;
         vec3 bw = vec3(max(traco, hachura));
         // o alfa 0,5 é o carro, que sai em branco cheio com as linhas em preto (o desenho no papel)
         bw = mix(bw, 1.0 - bw, 1.0 - smoothstep(0.12, 0.3, abs(cena.a - 0.5)));
@@ -280,6 +321,7 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
   const tela = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const tamanho = new Vector2();
   const ancora = new Vector3();
+  const fundo = new Color();
 
   function passe(material: ShaderMaterial, destino: WebGLRenderTarget | null): void {
     quadro.material = material;
@@ -299,6 +341,17 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       ancora.set(...PALCO.carro.posicao).project(camera);
       u.uAncora.value.set((ancora.x * 0.5 + 0.5) * tamanho.x, (ancora.y * 0.5 + 0.5) * tamanho.y);
       passe(passeHalo, halo);
+      u.uRealce.value = comRealce;
+      if (comRealce) {
+        renderer.getClearColor(fundo);
+        const alfa = renderer.getClearAlpha();
+        renderer.setClearColor(0x000000, 0);
+        renderer.setRenderTarget(mascara);
+        camera.layers.set(CAMADA_REALCE);
+        renderer.render(cena, camera);
+        camera.layers.set(0);
+        renderer.setClearColor(fundo, alfa);
+      }
       passe(passeFinal, null);
       // a camada por cima (a fumaça): na tela, somada ao filtro pronto
       camera.layers.set(CAMADA_SOBRE);
@@ -313,6 +366,7 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       renderer.getDrawingBufferSize(tamanho);
       alvo.setSize(tamanho.x, tamanho.y);
       halo.setSize(Math.ceil(tamanho.x / 8), Math.ceil(tamanho.y / 8));
+      mascara.setSize(tamanho.x, tamanho.y);
       passeHalo.uniforms.uTexel.value.set(1 / halo.width, 1 / halo.height);
       passeFinal.uniforms.uTexel.value.set(1 / tamanho.x, 1 / tamanho.y);
       // a linha de 1 px de CSS: 2 px de desenho numa tela densa
@@ -324,10 +378,15 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       passeFinal.uniforms.uAmostras.value = a.amostras;
     },
 
+    realce(sim) {
+      comRealce = sim;
+    },
+
     descartar() {
       alvo.depthTexture?.dispose();
       alvo.dispose();
       halo.dispose();
+      mascara.dispose();
       quadro.geometry.dispose();
       passeHalo.dispose();
       passeFinal.dispose();

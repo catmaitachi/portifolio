@@ -349,6 +349,100 @@
   color: var(--tx-titulo);
 }
 
+/* os créditos dos modelos 3D: o switch na linha do rótulo e, ligado, a lista embaixo */
+.creditos {
+  display: grid;
+  gap: 10px;
+  justify-content: stretch;
+}
+
+.creditos .cabeca {
+  align-items: center;
+}
+
+/* um trilho de 1px com o ponto que anda: apagado desligado, aceso ligado */
+.switch {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--linha-forte);
+  border-radius: 7px;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color var(--dur-hover) var(--ease-saida);
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tx-apagado);
+  transition:
+    translate var(--dur-hover) var(--ease-saida),
+    background-color var(--dur-hover) var(--ease-saida);
+}
+
+.switch:hover {
+  border-color: var(--linha-acesa);
+}
+
+.switch[aria-checked='true'] {
+  border-color: var(--linha-cheia);
+}
+
+.switch[aria-checked='true']::after {
+  background: var(--tx-titulo);
+  translate: 12px 0;
+}
+
+.switch:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+
+.listaCreditos {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--tx-apoio);
+  font-size: var(--fs-micro);
+  line-height: 1.6;
+}
+
+.listaCreditos li {
+  transition: color var(--dur-hover) var(--ease-saida);
+}
+
+.listaCreditos li[data-acesa] {
+  color: var(--tx-forte);
+}
+
+.listaCreditos a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.listaCreditos a:hover,
+.listaCreditos a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.listaCreditos a:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .painel,
   .linha,

@@ -10,6 +10,9 @@ import type { Ajustes } from './regua';
  */
 export const CAMADA_SOBRE = 1;
 
+/** O modelo apontado nos créditos: desenhado só numa máscara, que o filtro de traço lê para acender as linhas dele. */
+export const CAMADA_REALCE = 2;
+
 /** o crédito de um modelo, como o pipeline grava em `asset.extras.credito` */
 export interface Credito {
   titulo: string;

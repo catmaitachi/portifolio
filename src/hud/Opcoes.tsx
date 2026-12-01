@@ -2,11 +2,13 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEve
 import { format, LANGS } from '~/content';
 import { useReducedMotion } from '~/hooks/useReducedMotion';
 import { useLanguage } from '~/i18n/useLanguage';
+import { licenca, linkSeguro } from '~/banner/creditos';
+import { creditos, useCreditos } from '~/scene/creditos';
 import { qualidade, type MedidaQualidade } from '~/scene/qualidade';
 import styles from './Opcoes.module.css';
 
 /**
- * O menu do canto superior direito: idioma, qualidade da cena e versão.
+ * O menu do canto superior direito: idioma, qualidade da cena, os créditos dos modelos 3D e versão.
  *
  * Tomou o lugar do seletor de idioma e da versão, que ficava no canto de baixo.
  * Escolhido numa rodada da skill `inspiration` (ver `hud.md`): o gatilho são três
@@ -93,11 +95,76 @@ export function Opcoes() {
 
         <Regua ativa={aberto} />
 
-        <div className={styles.linha} style={{ '--i': 2 } as React.CSSProperties}>
+        <Creditos />
+
+        <div className={styles.linha} style={{ '--i': 3 } as React.CSSProperties}>
           <span className={styles.rotulo}>{t.opcoes.versao}</span>
           <span className={styles.versao}>{__VERSAO__}</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Os créditos dos modelos 3D do rodapé: um switch e, ligado, a lista (um pacote por linha). Ligado,
+ * apontar um modelo no Descanso o acende e mostra o crédito junto do ponteiro, e apontar uma linha
+ * acende o pacote inteiro. Só existe depois de a cena carregar: antes dela não há o que creditar.
+ */
+function Creditos() {
+  const t = useLanguage().t.opcoes.creditos;
+  const { ligado, lista, linha, apontada } = useCreditos();
+  const idRotulo = useId();
+  if (!lista.length) return null;
+  return (
+    <div className={`${styles.linha} ${styles.creditos}`} style={{ '--i': 2 } as React.CSSProperties}>
+      <div className={styles.cabeca}>
+        <span id={idRotulo} className={styles.rotulo}>
+          {t.rotulo}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={ligado}
+          aria-labelledby={idRotulo}
+          className={styles.switch}
+          onClick={() => creditos.ligar(!ligado)}
+        />
+      </div>
+      {ligado && (
+        <ul className={styles.listaCreditos} onPointerLeave={() => creditos.realcar(null)}>
+          {lista.map((c) => {
+            const link = linkSeguro(c.url);
+            const lic = licenca(c.licenca);
+            return (
+              <li
+                key={c.url}
+                data-acesa={linha === c.url || apontada === c.url || undefined}
+                onPointerEnter={() => creditos.realcar(c.url)}
+                onFocus={() => creditos.realcar(c.url)}
+                onBlur={() => creditos.realcar(null)}
+              >
+                {link ? (
+                  <a href={link} target="_blank" rel="noopener noreferrer">
+                    “{c.titulo}”
+                  </a>
+                ) : (
+                  `“${c.titulo}”`
+                )}
+                {` ${t.por} ${c.autor}, `}
+                {lic.url ? (
+                  <a href={lic.url} target="_blank" rel="noopener noreferrer">
+                    {lic.nome}
+                  </a>
+                ) : (
+                  lic.nome
+                )}
+                {`, ${t.modificado}`}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
