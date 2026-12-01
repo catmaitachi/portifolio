@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Arte } from '~/banner/arte';
 // só tipos: somem no build, e o motor continua chegando por `import()` (ver `rodapeCena.ts`)
 import type { Banner } from '~/banner/index';
+// puro e sem three: entra no pacote do site sem trazer o motor
+import { juntar, licenca, linkSeguro } from '~/banner/creditos';
 import type { Credito } from '~/banner/tipos';
 import { useReducedMotion } from '~/hooks/useReducedMotion';
 import { useT } from '~/i18n/useLanguage';
@@ -18,22 +20,6 @@ export const ARTE: Arte = 'luz';
 
 /** a régua do céu na faixa 0 esconde o rodapé (CSS), e aí ele não pesa em nada */
 const faixaZero = () => document.querySelector<HTMLCanvasElement>('canvas[data-qualidade]')?.dataset.qualidade === '0';
-
-/** uma linha por pacote: título com link, autor, licença e o aviso de que foi modificado */
-function creditar(rodape: HTMLElement | null, c: Credito): void {
-  if (!rodape || rodape.querySelector(`[data-url="${CSS.escape(c.url)}"]`)) return;
-  const linha = document.createElement('p');
-  linha.dataset.url = c.url;
-  const link = document.createElement('a');
-  link.textContent = `“${c.titulo}”`;
-  // o endereço vem do .glb: só entra como link se for https
-  if (c.url.startsWith('https://')) {
-    link.href = c.url;
-    link.rel = 'noopener';
-  }
-  linha.append(link, ` por ${c.autor}, ${c.licenca}, modificado`);
-  rodape.append(linha);
-}
 
 /**
  * O chão da Identidade: a cena do `/banner/` à noite, depois do Contato.
@@ -57,7 +43,13 @@ export function Rodape({ ativa }: { ativa: boolean }) {
   const reduzido = useReducedMotion();
   const rodape = useRef<HTMLElement>(null);
   const tela = useRef<HTMLCanvasElement>(null);
-  const creditos = useRef<HTMLDivElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  const idLista = useId();
+  /** um crédito por pacote, na ordem em que os modelos chegam */
+  const [lista, setLista] = useState<readonly Credito[]>([]);
+  const [aberta, setAberta] = useState(false);
+  /** o pacote aceso: pelo modelo apontado na cena ou pela linha apontada na lista */
+  const [acesa, setAcesa] = useState<string | null>(null);
   const banner = useRef<Banner | null>(null);
   const aVista = useRef(false);
   /** o último quanto o céu subiu e o quanto o buraco negro e as figuras ficam (`camera.ceu`, `camera.horizonte`): só valem com a Identidade na tela */
@@ -120,7 +112,9 @@ export function Rodape({ ativa }: { ativa: boolean }) {
           pausado: !ativaRef.current,
           olhar,
           sinal: controle.signal,
-          aoCreditar: (c) => creditar(creditos.current, c),
+          aoCreditar: (c) => setLista((l) => juntar(l, c)),
+          aoApontar: setAcesa,
+          aoAbrir: (url) => window.open(url, '_blank', 'noopener,noreferrer'),
           aoOlhar: (v) => {
             subida.current = v;
             if (ativaRef.current) camera.ceu(v);
@@ -148,6 +142,7 @@ export function Rodape({ ativa }: { ativa: boolean }) {
     const naTela = new IntersectionObserver(
       (entradas) => {
         aVista.current = entradas[entradas.length - 1].isIntersecting;
+        if (!aVista.current) setAberta(false);
         regua();
       },
       { root: raiz },
@@ -169,13 +164,77 @@ export function Rodape({ ativa }: { ativa: boolean }) {
     };
   }, [reduzido]);
 
+  // a aura só com mouse e movimento; sem eles, a lista sozinha. Fora de cena, fecha
+  const aberto = aberta && ativa;
+  useEffect(() => {
+    const b = banner.current;
+    if (!aberto) {
+      b?.creditos(false);
+      setAcesa(null);
+      return;
+    }
+    if (!reduzido && matchMedia('(hover: hover)').matches) b?.creditos(true);
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setAberta(false);
+      botao.current?.focus();
+    };
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+  }, [aberto, reduzido]);
+
+  const realcar = (url: string | null) => {
+    setAcesa(url);
+    banner.current?.realcar(url);
+  };
+
   return (
     <footer ref={rodape} className={styles.rodape}>
       <canvas ref={tela} className={styles.cena} role="img" aria-label={t.a11y.rodape} />
       {/* só na faixa 0 da qualidade, quando a cena não sobe (ver o CSS) */}
       <p className={styles.pesado}>{t.rodape.pesado}</p>
-      {/* PENDENTE: os créditos saíram da tela a pedido do Lucas e voltam antes de publicar (ver o CSS) */}
-      <div ref={creditos} className={styles.creditos} />
+      {lista.length > 0 && (
+        <div className={styles.creditos}>
+          <ul id={idLista} className={styles.lista} hidden={!aberto} onPointerLeave={() => realcar(null)}>
+            {lista.map((c) => {
+              const link = linkSeguro(c.url);
+              const lic = licenca(c.licenca);
+              return (
+                <li
+                  key={c.url}
+                  data-acesa={acesa === c.url || undefined}
+                  onPointerEnter={() => realcar(c.url)}
+                  onFocus={() => realcar(c.url)}
+                  onBlur={() => realcar(null)}
+                >
+                  {link ? (
+                    <a href={link} target="_blank" rel="noopener noreferrer">“{c.titulo}”</a>
+                  ) : (
+                    `“${c.titulo}”`
+                  )}
+                  {` ${t.rodape.creditos.por} ${c.autor}, `}
+                  {lic.url ? (
+                    <a href={lic.url} target="_blank" rel="noopener noreferrer">{lic.nome}</a>
+                  ) : (
+                    lic.nome
+                  )}
+                  {`, ${t.rodape.creditos.modificado}`}
+                </li>
+              );
+            })}
+          </ul>
+          <button
+            ref={botao}
+            type="button"
+            className={styles.botao}
+            aria-expanded={aberto}
+            aria-controls={idLista}
+            onClick={() => setAberta((a) => !a)}
+          >
+            {t.rodape.creditos.botao}
+          </button>
+        </div>
+      )}
     </footer>
   );
 }

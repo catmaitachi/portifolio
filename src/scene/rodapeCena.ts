@@ -25,6 +25,8 @@ export interface OpcoesCena {
   sinal: AbortSignal;
   aoCreditar(c: Credito): void;
   aoOlhar(subida: number): void;
+  aoApontar(url: string | null): void;
+  aoAbrir(url: string): void;
 }
 
 /** em pé, a cena desce esta fração da altura (no `/banner/` não: lá os 40% de cima são do texto) */
@@ -45,6 +47,8 @@ export function montarCena(canvas: HTMLCanvasElement, o: OpcoesCena): Promise<Ba
     sinal: o.sinal,
     aoCreditar: o.aoCreditar,
     aoOlhar: o.aoOlhar,
+    aoApontar: o.aoApontar,
+    aoAbrir: o.aoAbrir,
     // no celular o carro ficava a 62% da altura e o asfalto tomava o terço de baixo (Lucas, 25/11/2026)
     desce: DESCE_RETRATO,
     debug: import.meta.env.DEV && consulta.has('debug'),

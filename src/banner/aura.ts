@@ -9,6 +9,7 @@ import {
   InstancedMesh,
   Mesh,
   ShaderMaterial,
+  type Material,
   type Object3D,
   type Scene,
 } from 'three';
@@ -23,9 +24,16 @@ export interface Aura {
   descartar(): void;
 }
 
-/** o quanto a casca infla (m) e a força da borda: fracas de propósito, a regra é mexer para baixo */
-const INFLA = 0.04;
-const FORCA = 0.35;
+/**
+ * o quanto a casca infla, por metro de distância à câmera (o halo fica com a mesma espessura na tela,
+ * perto ou longe: com um valor fixo a pedra lá no fundo ficava com menos de um pixel), e a força da
+ * borda. Fracas de propósito: a regra é mexer para baixo
+ */
+const INFLA = 0.006;
+const FORCA = 0.2;
+
+/** a casca é do corpo do modelo: o facho e os brilhos (transparentes) não ganham aura */
+const opaca = (o: Object3D) => (o as Mesh).isMesh && !((o as Mesh).material as Material).transparent;
 
 export function criarAura(cena: Scene): Aura {
   const material = new ShaderMaterial({
@@ -43,7 +51,7 @@ export function criarAura(cena: Scene): Aura {
         #endif
         vec4 mundo = modelMatrix * p;
         vN = normalize(mat3(modelMatrix) * n);
-        mundo.xyz += vN * uInfla;
+        mundo.xyz += vN * uInfla * distance(cameraPosition, mundo.xyz);
         vV = normalize(cameraPosition - mundo.xyz);
         gl_Position = projectionMatrix * viewMatrix * mundo;
       }`,
@@ -52,7 +60,7 @@ export function criarAura(cena: Scene): Aura {
       varying vec3 vN;
       varying vec3 vV;
       void main() {
-        float borda = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
+        float borda = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0);
         gl_FragColor = vec4(vec3(1.0), uForca * borda);
       }`,
     transparent: true,
@@ -85,14 +93,14 @@ export function criarAura(cena: Scene): Aura {
     if (!lista) {
       lista = [];
       alvo.traverseVisible((o) => {
-        if ((o as Mesh).isMesh) lista!.push(nova(new Mesh((o as Mesh).geometry, material)));
+        if (opaca(o)) lista!.push(nova(new Mesh((o as Mesh).geometry, material)));
       });
       deGrupo.set(alvo, lista);
     }
     // o grupo pode ter andado (o tremor do motor): a matriz é a de agora
     const malhas: Mesh[] = [];
     alvo.traverseVisible((o) => {
-      if ((o as Mesh).isMesh) malhas.push(o as Mesh);
+      if (opaca(o)) malhas.push(o as Mesh);
     });
     malhas.forEach((m, i) => lista![i]?.matrix.copy(m.matrixWorld));
     return lista;

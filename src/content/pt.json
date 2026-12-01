@@ -348,7 +348,10 @@
     "versao": "Versão"
   },
 
-  "rodape": { "pesado": "A próxima seção exige mais processamento." },
+  "rodape": {
+    "pesado": "A próxima seção exige mais processamento.",
+    "creditos": { "botao": "Créditos", "por": "por", "modificado": "modificado" }
+  },
   "a11y": {
     "rodape": "Um carro parado no acostamento de uma estrada no deserto, à noite, com um posto de gasolina aceso ao fundo",
     "secoes": "Seções",

@@ -348,7 +348,10 @@
     "versao": "Version"
   },
 
-  "rodape": { "pesado": "The next section needs more processing power." },
+  "rodape": {
+    "pesado": "The next section needs more processing power.",
+    "creditos": { "botao": "Credits", "por": "by", "modificado": "modified" }
+  },
   "a11y": {
     "rodape": "A car parked on the shoulder of a desert road at night, with a lit gas station behind it",
     "secoes": "Sections",

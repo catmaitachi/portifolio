@@ -424,7 +424,7 @@ export interface Dictionary {
     versao: string;
   };
   /** o rodapé 3D da Identidade: o aviso que fica no lugar dele na faixa 0 da qualidade (ver `Rodape`) */
-  rodape: { pesado: string };
+  rodape: { pesado: string; creditos: { botao: string; por: string; modificado: string } };
   a11y: {
     /** a cena 3D do rodapé da Identidade, que é desenho (`role="img"`) */
     rodape: string;

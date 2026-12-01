@@ -56,8 +56,101 @@
   display: block;
 }
 
-/* PENDENTE: os créditos saíram da tela a pedido do Lucas e voltam antes de publicar (os CC-BY exigem) */
+/*
+ * Os créditos: o botão no pé, acima da faixa que a máscara do HUD apaga, e a lista por cima dele.
+ * O contêiner não pega o ponteiro, para o canvas continuar recebendo o apontar dos modelos.
+ */
 .creditos {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 0 var(--hud-borda) calc(var(--hud-topo) + var(--hud-topo-respiro));
+  pointer-events: none;
+}
+
+.creditos > * {
+  pointer-events: auto;
+}
+
+.botao {
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: var(--tx-rotulo);
+  font: inherit;
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-rotulo);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color var(--dur-hover) var(--ease-saida);
+}
+
+.botao:hover,
+.botao[aria-expanded='true'] {
+  color: var(--tx-hover);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(84ch, 100%);
+  margin: 0;
+  /* a lista passa por cima do carro branco: sem o preto atrás, ela some nele */
+  padding: 14px 20px;
+  border: 1px solid var(--linha);
+  border-radius: 2px;
+  background: #000;
+  list-style: none;
+  color: var(--tx-apoio);
+  font-size: var(--fs-meta);
+  line-height: 1.6;
+  text-align: center;
+  hyphens: manual;
+}
+
+@supports (corner-shape: bevel) {
+  .lista {
+    corner-shape: bevel;
+    border-radius: 10px 2px;
+  }
+}
+
+.lista[hidden] {
+  display: none;
+}
+
+.lista li {
+  transition: color var(--dur-hover) var(--ease-saida);
+}
+
+.lista li[data-acesa] {
+  color: var(--tx-forte);
+}
+
+.lista a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.lista a:hover,
+.lista a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.botao:focus-visible,
+.lista a:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* na faixa 0 a cena não sobe, e sem cena não há modelo para creditar */
+:global(:root:has(canvas[data-qualidade='0'])) .creditos {
   display: none;
 }
 
