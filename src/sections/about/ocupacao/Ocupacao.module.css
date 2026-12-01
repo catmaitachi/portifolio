@@ -161,6 +161,10 @@
   transition: color var(--dur-hover) var(--ease-saida);
 }
 
+.linha2 {
+  display: block;
+}
+
 .card[data-aberto] .titulo {
   color: var(--tx-titulo);
 }

@@ -31,9 +31,8 @@ paths:
   dicionário: a plataforma, o papel de Scrum Master e a stack. Reescrever com o que ele quiser contar (`experiencia.lista`, nos dois dicionários). O link do
   subtítulo aponta para `https://clinplay.com`, o endereço que estava no antigo cartão de projeto:
   conferir.
-- **As quatro descrições da ocupação estão vazias** (`sobre.ocupacao.areas`, nos dois dicionários), e a
-  Esteira mostra o reservado. Cada uma precisa de uma prova da área (um projeto ou uma experiência
-  real), escrita pelo Lucas e passada pelo `/humanizer`. As do ensaio eram rascunho.
+- **As descrições da ocupação em inglês são tradução do Claude** (1/12/2026), sem revisão do Lucas; as
+  em português são dele.
 - **Os níveis dos atributos do Perfil são de brincadeira** (`sobre.ficha.atributos[].nivel`: 75, 67,
   83 e 50): conferir se as proporções estão como o Lucas quer. **As traduções em inglês** dos
   traços, da frase da abertura, do propósito e dos valores foram escritas pelo Claude, e

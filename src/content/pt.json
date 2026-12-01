@@ -30,10 +30,10 @@
     "ocupacao": {
       "titulo": "Ocupação",
       "areas": [
-        { "key": "software", "titulo": "Engenheiro de Software", "descricao": "" },
-        { "key": "design", "titulo": "Designer Criativo", "descricao": "" },
-        { "key": "fullstack", "titulo": "Desenvolvedor Fullstack", "descricao": "" },
-        { "key": "ia", "titulo": "Builder AI-Native", "descricao": "" }
+        { "key": "software", "titulo": "Engenheiro de Software", "descricao": "Boas práticas em primeiro lugar, do código à arquitetura" },
+        { "key": "design", "titulo": "Designer Criativo", "descricao": "Uma pitada do meu repertório cultural em cada decisão" },
+        { "key": "fullstack", "titulo": "Desenvolvedor Fullstack", "descricao": "Curiosidade para transitar entre front, back e DevOps" },
+        { "key": "ia", "titulo": "Builder AI-Native", "descricao": "Estrategista em fluxos de trabalho com agentes de IA" }
       ]
     },
     "nomeCompleto": "Lucas Moraes Rocha Spiazzi",

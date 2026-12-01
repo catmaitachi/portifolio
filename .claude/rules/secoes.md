@@ -90,8 +90,10 @@ crachás lado a lado (quatro peças paralelas não dizem "ponta a ponta") e um �
   `scripts/ocupacao/clawd.py`, e o GIF de entrada fica fora do git.
 - **No celular** os cards empilham e cada um leva o trecho de fio até o próximo, em pé à esquerda: um
   card aberto muda de altura, e um fio só sairia do lugar.
-- **Descrição vazia mostra o reservado**: cada área precisa de uma prova (um projeto ou uma
-  experiência) e não pode ser inventada (ver `pendencias.md`).
+- **Todo título tem duas linhas**, quebrando depois da primeira palavra (`duasLinhas`): só o
+  Fullstack quebrava, e destoava (Lucas, 1/12/2026). O espaço continua no texto para o leitor de tela.
+- **As descrições são uma frase curta, sem ponto**, escritas pelo Lucas (1/12/2026). Descrição vazia
+  ainda mostra o reservado.
 
 - Retrato (`PortraitCard`): inclina seguindo o ponteiro com brilho especular (`hooks/useInclinacao`,
   ver `direcao-visual.md`). Ele escreve **direto no `style`** num rAF coalescido: um `setState` por

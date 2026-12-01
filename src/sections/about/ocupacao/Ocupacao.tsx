@@ -30,6 +30,18 @@ const RITMOS: Record<AreaOcupacao['key'], Ritmo> = {
   ia: { inicio: 0, ciclo: CLAWD.total },
 };
 
+/** Todo título em duas linhas, quebrando na primeira palavra; o espaço fica para o leitor de tela. */
+function duasLinhas(titulo: string) {
+  const i = titulo.indexOf(' ');
+  if (i < 0) return titulo;
+  return (
+    <>
+      {titulo.slice(0, i)}{' '}
+      <span className={styles.linha2}>{titulo.slice(i + 1)}</span>
+    </>
+  );
+}
+
 /** Quanto, no máximo, o ícone continua depois que o card fecha (segundos). */
 const LIMITE_SAIDA = 4;
 
@@ -157,7 +169,7 @@ function Card({ area, numero, aberto, aceso, fioSegue, reservado, aoApontar, aoF
         <span className={styles.num} aria-hidden="true">
           {numero}
         </span>
-        <span className={styles.titulo}>{area.titulo}</span>
+        <span className={styles.titulo}>{duasLinhas(area.titulo)}</span>
       </button>
       <div id={id} className={styles.desc} inert={!aberto || undefined}>
         <div>
