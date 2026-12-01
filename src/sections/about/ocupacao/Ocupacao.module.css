@@ -181,10 +181,13 @@
   overflow: hidden;
 }
 
+/* centrada como o título: é uma frase curta, e não texto corrido (sai do justificado de todo `<p>`) */
 .texto {
   margin: 0;
   padding: 0 16px 18px;
   color: var(--tx-corpo);
+  text-align: center;
+  hyphens: manual;
   font-size: var(--fs-pequeno);
   line-height: 1.75;
   opacity: 0;

@@ -51,7 +51,7 @@ visível e passou a ter: texto inglês partido por regras do português.
 Onde falta suporte (o Firefox ainda não tem `hyphenate-limit-chars`) o parágrafo continua
 justificado e hifenizado, só com quebras menos bem escolhidas.
 
-Oito exceções: o `<p>` que já se excluía da seleção de texto, pela mesma razão, a frase do
+Nove exceções: o `<p>` que já se excluía da seleção de texto, pela mesma razão, a frase do
 Contato, que tem um campo no meio, três rótulos que são `<p>` por semântica e as duas frases grandes do Sobre. Nenhum deles é texto corrido:
 
 | Onde | O quê |
@@ -62,6 +62,7 @@ Contato, que tem um campo no meio, três rótulos que são `<p>` por semântica 
 | `FilmsSection → .legenda` | `text-align: center` + `hyphens: manual` — a legenda da película é um título, e não texto corrido |
 | `Rodape → .pesado` | `text-align: center` + `hyphens: manual` — o aviso da faixa 0 é um rótulo de uma linha |
 | `Rodape → .rotulo` | `text-align: left` + `hyphens: manual` — o crédito junto do ponteiro é um rótulo de uma linha |
+| `Ocupacao → .texto` | `text-align: center` + `hyphens: manual` — a descrição de cada competência é uma frase curta, centrada como o título (no celular, à esquerda, sob ele) |
 | `poster.module.css → .oi` | `text-align: left` + `hyphens: manual` — a frase da abertura do Sobre é título |
 | `poster.module.css → .citacao` | `text-align: center` + `hyphens: manual` — o Propósito é uma frase grande, e não texto corrido |
 
