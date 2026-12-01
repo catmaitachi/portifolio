@@ -195,8 +195,7 @@
 }
 
 .nv b,
-.rot b,
-.defeitos b {
+.rot b {
   color: var(--tx-rotulo);
   font-size: var(--fs-meta);
   font-weight: 400;
@@ -501,58 +500,6 @@
   stroke-linejoin: round;
 }
 
-/* os defeitos: quatro colunas, as mesmas dos atributos, para a linha não deixar buraco */
-.defeitos {
-  display: grid;
-  gap: 16px;
-  margin-top: 26px;
-  padding-top: 22px;
-  border-top: 1px dashed var(--linha);
-}
-
-.defeitos ul {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.defeitos li {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px dashed var(--linha-forte);
-  border-radius: 2px;
-  color: var(--tx-corpo);
-  font-size: var(--fs-pequeno);
-  text-align: center;
-}
-
-.defeitos svg {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  color: var(--tx-apagado);
-}
-
-.defeitos svg path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.1;
-  stroke-linecap: round;
-}
-
-/* o defeito é fala do personagem: itálico de verdade (a face itálica é carregada) e aspas curvas */
-.defeitos q {
-  font-style: italic;
-  quotes: '\201C' '\201D';
-}
-
 /* ── Propósito ────────────────────────────────────────────────────── */
 .citacao {
   max-width: 22ch;
@@ -768,19 +715,11 @@
     display: none;
   }
 
-  .atrs,
-  .defeitos ul {
+  .atrs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cursos {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* num celular, meia largura não cabe 23 caracteres: cada defeito fica numa linha, na largura toda */
-@media (width <= 640px) {
-  .defeitos ul {
     grid-template-columns: minmax(0, 1fr);
   }
 }

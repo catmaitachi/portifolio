@@ -11,7 +11,7 @@ const MESES = Array.from({ length: 11 }, (_, k) => ((k + 1) / 12) * 100);
 /**
  * O Perfil como ficha de personagem, sem caixa em volta: o XP do ano (do último
  * aniversário ao próximo, calculado na hora), os quatro atributos de carreira
- * cheios de líquido até o nível, sem número à vista, e os defeitos no pé.
+ * cheios de líquido até o nível, sem número à vista.
  */
 export function Ficha() {
   const { t, lang } = useLanguage();
@@ -75,20 +75,6 @@ export function Ficha() {
           </li>
         ))}
       </ul>
-
-      <div className={s.defeitos}>
-        <b>{ficha.defeitosTitulo}</b>
-        <ul>
-          {ficha.defeitos.map((d) => (
-            <li key={d}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 5l14 14M19 5L5 19" />
-              </svg>
-              <q>{d}</q>
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   );
 }
