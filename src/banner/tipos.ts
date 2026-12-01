@@ -1,5 +1,5 @@
 /** O contrato entre o motor e os componentes. Nenhum componente importa outro. */
-import type { Scene, WebGLRenderer } from 'three';
+import type { Object3D, Scene, WebGLRenderer } from 'three';
 import type { Arte } from './arte';
 import type { Hora } from './hora';
 import type { Ajustes } from './regua';
@@ -29,8 +29,11 @@ export interface Contexto {
   ajustes: Ajustes;
   reduzido: boolean;
   debug: boolean;
-  /** quem carrega um modelo entrega os `asset.extras` dele: o crédito vai para o rodapé da página */
-  creditar(extras: unknown): void;
+  /**
+   * quem carrega um modelo entrega os `asset.extras` dele: o crédito vai para o rodapé da página e,
+   * com `alvo`, fica em `alvo.userData.credito` (é por ele que a cena acha o modelo apontado)
+   */
+  creditar(extras: unknown, alvo?: Object3D): void;
 }
 
 export interface Componente {

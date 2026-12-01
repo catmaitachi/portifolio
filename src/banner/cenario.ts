@@ -374,7 +374,6 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
       modelos.forEach((m, k) => {
         if (!m) return;
         const id = ids[k];
-        ctx.creditar((m.asset as { extras?: unknown }).extras);
         let malha: Mesh | undefined;
         m.scene.traverse((o) => {
           if ((o as Mesh).isMesh) malha ??= o as Mesh;
@@ -403,13 +402,15 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
           // a geometria vem quantizada (meshopt), com a escala no nó: a transformação do nó entra na cópia
           copias.setMatrixAt(i, molde.matrix.clone().multiply(malha!.matrixWorld));
         });
+        ctx.creditar((m.asset as { extras?: unknown }).extras, copias);
         objetos.push(copias);
         descartaveis.push(copias, malha.geometry, material);
         if (origem.map) descartaveis.push(origem.map);
       });
 
       // ── o posto: do pipeline, com a cor por vértice e o neon aceso ──
-      ctx.creditar((gltf.asset as { extras?: unknown }).extras);
+      // o crédito na cena do modelo, e não no grupo: o grupo também leva o brilho do neon
+      ctx.creditar((gltf.asset as { extras?: unknown }).extras, gltf.scene);
       const posto = new Group().add(gltf.scene);
       // três acabamentos, para o posto ficar à altura do carro: o concreto e a borracha foscos,
       // o esmalte da lataria e das bombas liso, e o que está aceso

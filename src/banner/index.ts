@@ -11,16 +11,22 @@ import {
   Mesh,
   PMREMGenerator,
   PerspectiveCamera,
+  Raycaster,
   Scene,
   ShaderMaterial,
   SphereGeometry,
   SRGBColorSpace,
+  Vector2,
   Vector3,
   WebGLRenderer,
+  type InstancedMesh,
+  type Object3D,
   type WebGLRenderTarget,
 } from 'three';
 import type { Arte } from './arte';
 import { PARALLAX, arfagem, curvaOlhar, enquadrar, fovDoOlhar, posicaoDoOlhar, retrato, subidaDoCeu, type Enquadramento } from './camera';
+import { criarAura, type Aura } from './aura';
+import { linkSeguro } from './creditos';
 import { CREPUSCULO, type Hora } from './hora';
 import { criarTraco } from './traco';
 import { NIVEIS, iniciarRegua, julgarJanela, type Nivel } from './regua';
@@ -47,6 +53,10 @@ export interface OpcoesBanner {
   aoOlhar?(subida: number): void;
   /** em pé, o quanto a imagem desce (fração da altura), pelo deslocamento da lente: a perspectiva não muda */
   desce?: number;
+  /** com os créditos abertos: o pacote (a `url`) do modelo sob o ponteiro, ou `null` */
+  aoApontar?(url: string | null): void;
+  /** com os créditos abertos: o clique num modelo, com o link (https) do pacote dele */
+  aoAbrir?(url: string): void;
 }
 
 export interface Banner {
@@ -59,6 +69,10 @@ export interface Banner {
    * ao dedo. Com movimento reduzido, ou `imediato`, é seco.
    */
   olharPara(progresso: number, imediato?: boolean): void;
+  /** liga o modo dos créditos (ponteiro, raycast e aura); desligado, nada disso existe */
+  creditos(abertos: boolean): void;
+  /** a linha apontada na lista: acende todas as cópias do pacote, ou nada com `null` */
+  realcar(url: string | null): void;
 }
 
 interface Info {
@@ -209,10 +223,12 @@ export async function criarBanner(
     ajustes: NIVEIS[salvo ?? 'medio'],
     reduzido,
     debug,
-    creditar(extras) {
+    creditar(extras, alvo) {
       const c = (extras as { credito?: Partial<Credito> } | undefined)?.credito;
-      if (c?.titulo && c.autor && c.url && c.licenca) opcoes.aoCreditar?.(c as Credito);
-      else console.warn('banner: modelo sem crédito em asset.extras');
+      if (c?.titulo && c.autor && c.url && c.licenca) {
+        opcoes.aoCreditar?.(c as Credito);
+        if (alvo) alvo.userData.credito = c;
+      } else console.warn('banner: modelo sem crédito em asset.extras');
     },
   };
 
@@ -325,6 +341,7 @@ export async function criarBanner(
     }
 
     for (const c of componentes) c.atualizar?.(t, dt);
+    if (apontar) mirar();
     desenhar();
 
     intervalos.push(passou);
@@ -438,6 +455,8 @@ export async function criarBanner(
   function destruir(): void {
     if (!vivo) return;
     vivo = false;
+    creditos(false);
+    aura?.descartar();
     desligar();
     observadorTela.disconnect();
     observadorTamanho.disconnect();
@@ -507,7 +526,102 @@ export async function criarBanner(
     if (!rodando && visivel()) desenhar();
   }
 
-  return { destruir, pausar, olharPara };
+  // ── os créditos: só existem com a lista aberta ──
+  let aura: Aura | null = null;
+  let raio: Raycaster | null = null;
+  let modo: AbortController | null = null;
+  const ponto = new Vector2();
+  /** há um movimento do ponteiro esperando o próximo quadro */
+  let apontar = false;
+  let fora = true;
+  let apontado: { alvo: Object3D; instancia?: number; url: string } | null = null;
+
+  /** o modelo creditado de um objeto: sobe pelos pais até achar o crédito */
+  function creditado(o: Object3D | null): Object3D | null {
+    for (; o; o = o.parent) if (o.userData.credito) return o;
+    return null;
+  }
+
+  function mostrar(novo: typeof apontado): void {
+    const mesmo = novo && apontado && novo.alvo === apontado.alvo && novo.instancia === apontado.instancia;
+    if (mesmo || (!novo && !apontado)) return;
+    apontado = novo;
+    canvas.style.cursor = novo ? 'pointer' : '';
+    if (novo) aura!.copia(novo.alvo, novo.instancia);
+    else aura!.esconder();
+    opcoes.aoApontar?.(novo?.url ?? null);
+    if (!rodando && visivel()) desenhar();
+  }
+
+  /** um teste por quadro, no máximo: vale o primeiro acerto visível e opaco */
+  function mirar(): void {
+    apontar = false;
+    if (!raio || fora) return mostrar(null);
+    raio.setFromCamera(ponto, camera);
+    for (const h of raio.intersectObjects(cena.children, true)) {
+      const m = h.object as Object3D & { isMesh?: boolean; material?: { transparent?: boolean } };
+      if (!m.isMesh || !m.visible || m.material?.transparent) continue;
+      const alvo = creditado(m);
+      if (!alvo) return mostrar(null);
+      const url = (alvo.userData.credito as Credito).url;
+      return mostrar({ alvo, instancia: (alvo as InstancedMesh).isInstancedMesh ? h.instanceId : undefined, url });
+    }
+    mostrar(null);
+  }
+
+  function creditos(abertos: boolean): void {
+    if (!abertos) {
+      if (!modo) return;
+      modo.abort();
+      modo = null;
+      apontar = false;
+      fora = true;
+      mostrar(null);
+      aura?.esconder();
+      if (!rodando && visivel()) desenhar();
+      return;
+    }
+    if (modo || !vivo) return;
+    aura ??= criarAura(cena);
+    raio ??= new Raycaster();
+    modo = new AbortController();
+    const { signal } = modo;
+    canvas.addEventListener(
+      'pointermove',
+      (e) => {
+        const r = canvas.getBoundingClientRect();
+        ponto.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
+        fora = false;
+        apontar = true;
+        // parada, ninguém roda o quadro: mira aqui
+        if (!rodando) mirar();
+      },
+      { passive: true, signal },
+    );
+    canvas.addEventListener('pointerleave', () => {
+      fora = true;
+      mirar();
+    }, { signal });
+    canvas.addEventListener('click', () => {
+      const url = apontado && linkSeguro(apontado.url);
+      if (url) opcoes.aoAbrir?.(url);
+    }, { signal });
+  }
+
+  function realcar(url: string | null): void {
+    if (!aura || !modo) return;
+    if (!url) aura.esconder();
+    else {
+      const alvos: Object3D[] = [];
+      cena.traverse((o) => {
+        if ((o.userData.credito as Credito | undefined)?.url === url) alvos.push(o);
+      });
+      aura.pacote(alvos);
+    }
+    if (!rodando && visivel()) desenhar();
+  }
+
+  return { destruir, pausar, olharPara, creditos, realcar };
 }
 
 function criarPainel(canvas: HTMLCanvasElement, info: Info) {

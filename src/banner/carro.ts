@@ -79,7 +79,7 @@ export function Carro(url: string): Componente {
       arte = ctx.arte !== 'nenhum';
       const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
       const extras = (gltf.asset as { extras?: { pintura?: string; detalhe?: string } }).extras;
-      ctx.creditar(extras);
+      ctx.creditar(extras, gltf.scene);
 
       const borda = hora.clarao.cor;
       const feitos = new Map<string, Material>();
