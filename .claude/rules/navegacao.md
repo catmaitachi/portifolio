@@ -268,4 +268,6 @@ Quatro coisas mudaram por causa dele:
   elástico do fim da rolagem no macOS e no iOS puxava o chão para cima e mostrava o céu sob o asfalto
   (Lucas, 25/11/2026).
 
-O que acontece dentro dele (o buraco negro que sai e o olhar que desce) está em `banner.md`.
+O que acontece dentro dele (o buraco negro que sai, o olhar que desce e os créditos com a aura) está em
+`banner.md`. **O botão de créditos fica no pé**, acima da faixa que a máscara do HUD apaga; a lista fecha
+com `Esc` (o foco volta ao botão), quando o Descanso sai de vista e quando a tela troca.

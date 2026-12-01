@@ -7,7 +7,7 @@
 | `src/engine/` | Motor de cena em canvas 2D. Uma camada por elemento visual. | nada do projeto |
 | `src/content/` | Dicionários JSON, tipos e registro de imagens. | nada |
 | `src/i18n/` | Idioma corrente, detecção e persistência. | `content` |
-| `src/scene/` | Ponte React ↔ motor e a cena de cada seção, e o rodapé 3D da Identidade (`Rodape`, que é o único a importar `src/banner/`, por `import()` em `rodapeCena.ts`). | `engine`, `banner`, `content` |
+| `src/scene/` | Ponte React ↔ motor e a cena de cada seção, e o rodapé 3D da Identidade (`Rodape`, que é o único a importar `src/banner/`: o motor por `import()` em `rodapeCena.ts`, e só `creditos.ts`, puro, direto). | `engine`, `banner`, `content` |
 | `src/navigation/` | As telas (`Tela`), o cabeçalho (`SectionNav`), o endereço e o título da aba. | `content`, `i18n`, `sections/types` |
 | `src/hud/` | Anéis, mira, menu de opções (idioma, qualidade, versão), ícones dos canais, o medidor da supernova e a barra de progressão da rolagem (`Progresso`). | `i18n`, `content`, `scene/qualidade` (o canal da régua) |
 | `src/sections/` | Uma pasta por seção, mais o `SectionProps` e as peças que mais de uma usa (`EstadoRemoto`, `PerfilExterno`) e o botão de passo (`.passo`, em `section.module.css`). | `content`, `i18n`, componentes, `scene/qualidade` (só Projetos, para saber se a máquina aguenta um site ao vivo) |

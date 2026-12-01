@@ -352,8 +352,32 @@ fica preta. Ele rodava a 60 fps em tela retina e custava 3 draw calls.
 
 ### Créditos e licenças
 
-O crédito de cada modelo aparece no rodapé (título com link, autor, licença, "modificado"), lido de
-`asset.extras.credito` pelo `ctx.creditar`.
+O crédito de cada modelo é lido de `asset.extras.credito` pelo `ctx.creditar`, que também o grava em
+`userData.credito` do modelo (a `InstancedMesh` de cada peça, e a `gltf.scene` do posto e do carro). No
+`/banner/` ele aparece no rodapé de texto (título com link, autor, licença, "modificado").
+
+**No site, os créditos ficam atrás de um botão** no pé do Descanso (01/12/2026, pedido do Lucas; spec e
+plano em `docs/superpowers/`, `2026-12-01-creditos-descanso*`). Ele abre uma lista, uma linha por
+**pacote** (a `url` é a identidade: `juntar`, em `creditos.ts`, puro e testado), no formato TASL: título
+com link, autor, a licença pelo nome com link para o texto dela (`licenca`) e "modificado". São cinco
+linhas hoje. A lista fica num painel preto com borda de 1px e canto chanfrado: sem o fundo ela sumia
+sobre o carro branco.
+
+**Com a lista aberta, o modelo apontado ganha uma aura** (`aura.ts`): uma casca do próprio modelo, do
+lado de dentro (`BackSide`), inflada pela normal e branca só na borda (fresnel), somada à imagem na
+`CAMADA_SOBRE`, como a fumaça. Ela infla **por metro de distância** (0,006), para ter a mesma espessura
+na tela perto ou longe (com um valor fixo a pedra do fundo ficava com menos de um pixel), e a força é
+0,2: a 0,35 o carro estourava, porque as cascas das peças se somam. Facho e brilhos (transparentes) não
+ganham casca.
+
+- **Só a cópia apontada acende** (o `instanceId` do raycast); apontar uma linha da lista acende o pacote
+  inteiro (`realcar`). O clique num modelo abre o pacote numa aba (`aoAbrir`, só `https`).
+- **O modo só existe com a lista aberta** (`Banner.creditos`): os listeners de ponteiro, o `Raycaster` e
+  as cascas nascem na primeira abertura, e o raycast roda uma vez por quadro, no laço, só depois de um
+  movimento. Vale o primeiro acerto visível e opaco: o chão na frente de uma pedra não acende nada, e os
+  cascos de contorno (invisíveis no traço) são pulados.
+- **Sem hover ou com movimento reduzido, só a lista**. Na faixa 0 a cena não sobe, e nem o botão.
+- O `Rodape` importa `creditos.ts` direto (é puro e sem three); o resto do motor continua por `import()`.
 
 **Os dois modelos de hoje são não comerciais**, escolhidos pelo Lucas, e são exceção à regra "só CC-BY"
 do plano:
@@ -377,9 +401,7 @@ Publicar com eles é decisão do Lucas (ver *Pendências*, abaixo).
 
 ### Pendências
 
-- **Os créditos estão escondidos** (17/11/2026, a pedido do Lucas): o rodapé continua sendo
-  preenchido, mas um `display: none` em `banner/index.html` o tira da tela. **Voltam antes de
-  publicar**: os CC-BY exigem o crédito.
+- **A dose da aura** (0,006 por metro e força 0,2) foi calibrada em quadro parado; o Lucas precisa olhar.
 - **As licenças.** O Elantra e o posto são não comerciais, e os arbustos são Sketchfab Standard (o `.glb`
   publicado fica baixável). Antes de publicar, o Lucas decide se o
   portfólio cabe nisso ou se os modelos são trocados por CC-BY.
@@ -457,7 +479,7 @@ céu 2D do site, que está atrás de tudo.
   pé, acima da faixa que a máscara do HUD apaga. No fim, a parte atual continua sendo o Contato (ver
   `navegacao.md`), e no cabeçalho o Descanso fica apagado (`--tx-marcador`) e sem clique. E o buraco
   negro e as figuras não saem com a rolagem (`presenca` fica em 1): sem a cena, não há chão para chegar.
-- **Os créditos** são preenchidos no rodapé e escondidos, como no `/banner/` (ver *Pendências*).
+- **Os créditos** ficam atrás de um botão no pé do Descanso (ver *Créditos e licenças*).
 - **A frase entrou e saiu** (25/11/2026): "Ainda há um longo caminho...", na letra da assinatura, no
   alto do céu (no celular perto do horizonte), pousando da profundidade com o olhar. O Lucas não gostou.
 - **A luz do posto no céu é difusa** (25/11/2026, pedido do Lucas): o brilho do neon nas âncoras

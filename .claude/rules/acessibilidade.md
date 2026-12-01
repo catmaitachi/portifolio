@@ -80,3 +80,6 @@ paths:
   os tokens de cor do `reset.css`. O desenho padrão é apagado de propósito, e boa parte dos rótulos
   fica abaixo do WCAG AA (ver `pendencias.md`); quem pede contraste ao sistema recebe a mesma página
   com tudo legível.
+- **Os créditos do Descanso são a lista**: o botão leva `aria-expanded` e `aria-controls`, a lista
+  fechada é `hidden`, e os links (pacote e licença) são o caminho do teclado. A aura nos modelos é
+  desenho, só para o mouse; `Esc` fecha e devolve o foco ao botão.
