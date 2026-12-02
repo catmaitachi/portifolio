@@ -4,11 +4,13 @@
  * céu, hora nem enquadramento. Não conhece React: recebe um canvas e devolve `destruir`.
  */
 import {
+  Box3,
   PerspectiveCamera,
   Raycaster,
   Scene,
   SRGBColorSpace,
   Vector2,
+  Vector4,
   WebGLRenderer,
   type ColorRepresentation,
   type InstancedMesh,
@@ -16,6 +18,7 @@ import {
 } from 'three';
 import type { Arte } from './arte';
 import { linkSeguro } from './creditos';
+import { retanguloDe, type Retangulo } from './projetar';
 import { criarRealce, type Realce } from './realce';
 import { NIVEIS, iniciarRegua, julgarJanela, type Nivel } from './regua';
 import type { Componente, Contexto, Credito, Rig } from './tipos';
@@ -54,6 +57,11 @@ export interface Motor {
   realcar(url: string | null): void;
   /** desenha agora se a cena está parada e à vista (quem mexe nela por fora chama) */
   redesenhar(): void;
+  /**
+   * O retângulo do objeto, em pixels de CSS relativos ao canvas, a cada mudança (depois do desenho e do
+   * resize), e uma vez na hora. Sem recorte; `null` com algum canto atrás da câmera. Devolve o cancelar.
+   */
+  acompanhar(objeto: Object3D, aoMudar: (r: Retangulo | null) => void): () => void;
   readonly camera: PerspectiveCamera;
 }
 
@@ -71,6 +79,9 @@ export interface Depuracao {
   info(): Info;
   /** a claridade média do quadro (0 a 1) */
   luz(): number;
+  acompanhar: Motor['acompanhar'];
+  /** a cena, para achar um objeto pelo console */
+  cena: Scene;
 }
 
 const CHAVE = 'motor3d.qualidade';
@@ -173,6 +184,64 @@ export async function criarMotor(
     traco.redimensionar();
     rig.redimensionar(largura, altura);
     for (const c of componentes) c.redimensionar?.(largura, altura);
+    medirAcompanhados();
+  }
+
+  // ── acompanhar: o retângulo de um objeto no canvas (o HTML encaixado na tela da TV) ──
+  interface Acompanhado {
+    objeto: Object3D;
+    aoMudar(r: Retangulo | null): void;
+    /** `undefined` antes da primeira medida */
+    ultimo: Retangulo | null | undefined;
+  }
+  const acompanhados = new Set<Acompanhado>();
+  const caixa = new Box3();
+  const canto = new Vector4();
+  const cantos: [number, number, number][] = Array.from({ length: 8 }, () => [0, 0, 0]);
+
+  /** os 8 cantos da caixa do objeto, no clip space da câmera */
+  function projetarCaixa(objeto: Object3D): Retangulo | null {
+    caixa.setFromObject(objeto);
+    if (caixa.isEmpty()) return null;
+    for (let i = 0; i < 8; i++) {
+      canto
+        .set(i & 1 ? caixa.max.x : caixa.min.x, i & 2 ? caixa.max.y : caixa.min.y, i & 4 ? caixa.max.z : caixa.min.z, 1)
+        .applyMatrix4(camera.matrixWorldInverse)
+        .applyMatrix4(camera.projectionMatrix);
+      const c = cantos[i];
+      c[0] = canto.x;
+      c[1] = canto.y;
+      c[2] = canto.w;
+    }
+    return retanguloDe(cantos, canvas.clientWidth, canvas.clientHeight);
+  }
+
+  function medir(a: Acompanhado): void {
+    const r = projetarCaixa(a.objeto);
+    const u = a.ultimo;
+    const mudou =
+      u === undefined ||
+      !u !== !r ||
+      (u && r && (Math.abs(u.x - r.x) > 0.5 || Math.abs(u.y - r.y) > 0.5 ||
+        Math.abs(u.largura - r.largura) > 0.5 || Math.abs(u.altura - r.altura) > 0.5));
+    if (!mudou) return;
+    a.ultimo = r;
+    a.aoMudar(r);
+  }
+
+  function medirAcompanhados(): void {
+    if (!acompanhados.size) return;
+    // depois de um resize sem desenho a matriz da câmera pode estar um passo atrás
+    camera.updateMatrixWorld();
+    for (const a of acompanhados) medir(a);
+  }
+
+  function acompanhar(objeto: Object3D, aoMudar: (r: Retangulo | null) => void): () => void {
+    const a: Acompanhado = { objeto, aoMudar, ultimo: undefined };
+    acompanhados.add(a);
+    camera.updateMatrixWorld();
+    medir(a);
+    return () => acompanhados.delete(a);
   }
 
   function desenhar(): void {
@@ -182,6 +251,7 @@ export async function criarMotor(
     info.calls = renderer.info.render.calls;
     info.triangulos = renderer.info.render.triangles;
     info.quadros++;
+    medirAcompanhados();
   }
 
   function aplicarNivel(): void {
@@ -308,6 +378,8 @@ export async function criarMotor(
         for (let i = 0; i < px.length; i += 4) soma += px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
         return soma / (l * a * 255);
       },
+      acompanhar: (objeto, aoMudar) => acompanhar(objeto, aoMudar),
+      cena,
     };
   }
 
@@ -331,6 +403,7 @@ export async function criarMotor(
     observadorTamanho.disconnect();
     document.removeEventListener('visibilitychange', aoMudarVisibilidade);
     canvas.removeEventListener('webglcontextlost', aoPerderContexto);
+    acompanhados.clear();
     rig.descartar();
     for (const c of componentes) c.descartar();
     traco.descartar();
@@ -478,7 +551,7 @@ export async function criarMotor(
     redesenhar();
   }
 
-  return { destruir, pausar, creditos, realcar, redesenhar, camera };
+  return { destruir, pausar, creditos, realcar, redesenhar, acompanhar, camera };
 }
 
 function criarPainel(canvas: HTMLCanvasElement, info: Info) {

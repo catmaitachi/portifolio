@@ -1329,6 +1329,18 @@ await secao('creditos', async (teste) => {
   teste('licenca: desconhecida sai como texto', () => assert.deepEqual(licenca('MIT'), { nome: 'MIT' }));
 });
 
+await secao('projetar', async (teste) => {
+  const { retanguloDe } = await carregar('src/motor3d/projetar.ts');
+  teste('caixa no centro', () =>
+    assert.deepEqual(retanguloDe([[-0.5, 0.5, 1], [0.5, -0.5, 1]], 800, 600), { x: 200, y: 150, largura: 400, altura: 300 }));
+  teste('w escala o ponto (clip space, e não NDC)', () =>
+    assert.deepEqual(retanguloDe([[-1, 1, 2], [1, -1, 2]], 800, 600), { x: 200, y: 150, largura: 400, altura: 300 }));
+  teste('passa da borda: vem cheio, sem recorte', () =>
+    assert.deepEqual(retanguloDe([[-1.5, 1, 1], [0.5, -1, 1]], 800, 600), { x: -200, y: 0, largura: 800, altura: 600 }));
+  teste('um canto atrás da câmera: null', () =>
+    assert.equal(retanguloDe([[0, 0, 1], [0.2, 0.2, -1]], 800, 600), null));
+});
+
 await secao('motor3d isolado', async (teste) => {
   const { readdirSync, readFileSync } = await import('node:fs');
   for (const f of readdirSync('src/motor3d').filter((f) => f.endsWith('.ts'))) {
