@@ -82,3 +82,14 @@ export function julgarJanela(e: EstadoRegua, janela: { t: number; intervalos: nu
   }
   return e.atrasadas ? { ...e, atrasadas: 0 } : e;
 }
+
+/** a chave do nível no `localStorage`, uma para todas as cenas: é a mesma máquina */
+export const CHAVE_NIVEL = 'motor3d.qualidade';
+/** a de antes do motor genérico, quando só havia o banner (o rodapé já estava publicado com ela) */
+const CHAVE_ANTIGA = 'banner.qualidade';
+
+/** o nível salvo, pela chave nova e, sem ela, pela antiga; `null` se não há nível válido */
+export function nivelSalvo(ler: (chave: string) => string | null): Nivel | null {
+  const v = ler(CHAVE_NIVEL) ?? ler(CHAVE_ANTIGA);
+  return v === 'alto' || v === 'medio' || v === 'baixo' ? v : null;
+}

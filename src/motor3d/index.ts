@@ -20,7 +20,7 @@ import type { Arte } from './arte';
 import { linkSeguro } from './creditos';
 import { retanguloDe, type Retangulo } from './projetar';
 import { criarRealce, type Realce } from './realce';
-import { NIVEIS, iniciarRegua, julgarJanela, type Nivel } from './regua';
+import { CHAVE_NIVEL, NIVEIS, iniciarRegua, julgarJanela, nivelSalvo, type Nivel } from './regua';
 import type { Componente, Contexto, Credito, Rig } from './tipos';
 import { criarTraco } from './traco';
 
@@ -84,14 +84,12 @@ export interface Depuracao {
   cena: Scene;
 }
 
-const CHAVE = 'motor3d.qualidade';
 /** um `dt` maior que isto é um engasgo ou uma volta: a animação não dá o salto */
 const DT_MAX = 0.1;
 
 function lerNivel(): Nivel | null {
   try {
-    const v = localStorage.getItem(CHAVE);
-    return v === 'alto' || v === 'medio' || v === 'baixo' ? v : null;
+    return nivelSalvo((k) => localStorage.getItem(k));
   } catch {
     return null;
   }
@@ -99,7 +97,7 @@ function lerNivel(): Nivel | null {
 
 function salvarNivel(n: Nivel): void {
   try {
-    localStorage.setItem(CHAVE, n);
+    localStorage.setItem(CHAVE_NIVEL, n);
   } catch {
     // navegação privada ou armazenamento cheio: a régua recomeça do meio na próxima visita
   }

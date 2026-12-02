@@ -156,8 +156,9 @@ A TV vai encaixar HTML na malha da tela. O núcleo dá o retângulo:
 
 ### Nomes e armazenamento
 
-- A chave da régua vira `motor3d.qualidade` (a mesma máquina, o mesmo nível para todas as cenas). Nada
-  está publicado, então ninguém perde o nível salvo.
+- A chave da régua vira `motor3d.qualidade` (a mesma máquina, o mesmo nível para todas as cenas). O
+  rodapé já está no `main` com `banner.qualidade`: sem a chave nova, a leitura cai na antiga (achado da
+  revisão final).
 - `console.warn` passam de `banner:` para `motor3d:` no que é do núcleo.
 
 ### Verificação

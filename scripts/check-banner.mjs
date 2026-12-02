@@ -1329,6 +1329,17 @@ await secao('creditos', async (teste) => {
   teste('licenca: desconhecida sai como texto', () => assert.deepEqual(licenca('MIT'), { nome: 'MIT' }));
 });
 
+await secao('nivel salvo', async (teste) => {
+  const { nivelSalvo } = await carregar('src/motor3d/regua.ts');
+  const de = (o) => (k) => o[k] ?? null;
+  teste('a chave nova vale', () => assert.equal(nivelSalvo(de({ 'motor3d.qualidade': 'alto', 'banner.qualidade': 'baixo' })), 'alto'));
+  teste('sem a nova, cai na antiga (quem já visitou o rodapé)', () => assert.equal(nivelSalvo(de({ 'banner.qualidade': 'baixo' })), 'baixo'));
+  teste('valor desconhecido ou nada: null', () => {
+    assert.equal(nivelSalvo(de({ 'motor3d.qualidade': 'ultra' })), null);
+    assert.equal(nivelSalvo(de({})), null);
+  });
+});
+
 await secao('projetar', async (teste) => {
   const { retanguloDe } = await carregar('src/motor3d/projetar.ts');
   teste('caixa no centro', () =>

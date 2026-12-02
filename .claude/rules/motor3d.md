@@ -72,7 +72,8 @@ chama `aoMudar` uma vez na hora e depois só quando algo muda mais de 0,5 px.
 - **O navegador preso a 30 quadros é detectado por uma sondagem na subida** (24 `rAF` sem desenhar), e
   não pela régua: 33 ms regulares também é o que uma cena pesada faz, e essa precisa descer.
 - O nível fica em `localStorage` (`motor3d.qualidade`), **um só para todas as cenas**: é a mesma máquina.
-  Antes era `banner.qualidade`; nada estava publicado, então ninguém perdeu o nível salvo.
+  Antes era `banner.qualidade`, e o rodapé já estava publicado com ela: sem a chave nova, `nivelSalvo`
+  (em `regua.ts`, puro e testado) lê a antiga, e quem já tinha caído para `baixo` não volta em `medio`.
 
 ### Entrada, pausa e falha
 
