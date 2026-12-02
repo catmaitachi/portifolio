@@ -1,5 +1,5 @@
 /** O contrato entre o motor e os componentes. Nenhum componente importa outro. */
-import type { Object3D, Scene, WebGLRenderer } from 'three';
+import type { Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { Arte } from './arte';
 import type { Ajustes } from './regua';
 
@@ -44,7 +44,24 @@ export interface Componente {
   /** em pixels de CSS */
   redimensionar?(largura: number, altura: number): void;
   aplicarNivel?(a: Ajustes): void;
-  /** o olhar da câmera mudou (0 o céu, 1 o enquadramento; ver `camera.ts`): para o que se move com ele */
-  olhar?(olhar: number): void;
+  descartar(): void;
+}
+
+/**
+ * A câmera de uma cena. O motor cria a `PerspectiveCamera` e a entrega no `ligar`; o rig decide onde ela
+ * fica e para onde olha. Um rig por motor, para a vida toda: aproximar e voltar é estado do rig.
+ */
+export interface Rig {
+  /**
+   * chamado uma vez, logo depois de a câmera nascer. `redesenhar` desenha se a cena está parada e à vista;
+   * `rodando` diz se o laço anda (parado, o que tem inércia vai direto ao alvo)
+   */
+  ligar(camera: PerspectiveCamera, motor: { redesenhar(): void; rodando(): boolean }): void;
+  /** em pixels de CSS; ajusta campo de visão, aspecto, deslocamento de lente e a pose */
+  redimensionar(largura: number, altura: number): void;
+  /** por quadro, antes dos componentes; nada de alocação aqui dentro */
+  atualizar?(dt: number): void;
+  /** o laço parou (a cena saiu de vista): o que tem inércia vai direto ao alvo */
+  parar?(): void;
   descartar(): void;
 }

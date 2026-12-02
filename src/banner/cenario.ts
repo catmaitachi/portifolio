@@ -109,7 +109,7 @@ const degrau = (a: number, b: number, x: number) => {
 };
 
 /** dentro do pátio do posto (e da frente dele) nada cresce */
-export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>, hora: Hora): Componente {
+export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>, hora: Hora): Componente & { olhar(olhar: number): void } {
   const objetos: Object3D[] = [];
   const descartaveis: { dispose(): void }[] = [];
   let cena: Scene | null = null;
