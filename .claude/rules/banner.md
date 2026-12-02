@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/banner/**"
+  - "src/motor3d/**"
   - "src/scene/Rodape*"
   - "src/scene/rodapeCena.ts"
   - "src/scene/fasesRodape.ts"
@@ -16,9 +17,10 @@ O hero da versão nova (branch `nova-direcao`): uma cena three.js em tela cheia.
 solo, parou o carro no acostamento de uma estrada no deserto, ao crepúsculo, ao lado de um posto aceso.
 Spec e plano em `docs/superpowers/` (`2026-11-12-banner-3d*`). Esta rodada não tem o personagem.
 
-`/banner/` é a quarta entrada do Vite, com o redirect sem barra no `vercel.json`. O motor não conhece
-React: `criarBanner(canvas, componentes, opções) → { destruir }`, para entrar depois numa ponte como o
-`SpaceCanvas`. `src/banner/` só importa `three` e os addons dele.
+`/banner/` é a quarta entrada do Vite, com o redirect sem barra no `vercel.json`. **A cena roda no motor
+genérico** (`src/motor3d/`, ver `motor3d.md`): `criarBanner(canvas, componentes, opções) → Banner` é uma
+fachada que monta nele a câmera do banner (`RigOlhar`), a luz da `Hora` (`Luz`) e os componentes. Nada
+disso conhece React. `src/banner/` só importa `three`, os addons dele e `~/motor3d`.
 
 ### A direção: Your Name, e não cartoon
 
@@ -28,9 +30,9 @@ quente e um traço fino.
 
 - **A paleta monocromática do site não vale aqui**, como não vale na assinatura: a versão nova tem
   direção própria.
-- **O motor gera um mapa de ambiente do céu da `Hora`** (`ambienteDaHora`, PMREM, uma vez na subida). É
-  o que os materiais refletem, e é por ele que um modelo pega a luz da cena em vez de parecer colado.
-- **Os modelos usam `materialAnime`** (`toon.ts`): `MeshStandardMaterial` com rugosidade e metal por
+- **A `Luz` gera um mapa de ambiente do céu da `Hora`** (`ambienteDaHora`, em `luz.ts`, PMREM, uma vez na
+  subida). É o que os materiais refletem, e é por ele que um modelo pega a luz da cena em vez de parecer colado.
+- **Os modelos usam `materialAnime`** (`~/motor3d/toon.ts`): `MeshStandardMaterial` com rugosidade e metal por
   fatia, mais uma borda quente por `onBeforeCompile`. O arquivo se chama `toon.ts` por história.
 - **O contorno é fino e só na pintura e no vidro.** Cada casco redesenha a malha inteira: com o contorno
   nas partes escuras também, a cena passava do orçamento de triângulos.
@@ -42,15 +44,14 @@ quente e um traço fino.
 
 | Arquivo | Papel |
 |---|---|
-| `index.ts` | o motor: laço, régua, pausa, câmera, parallax, entrada e o mapa de ambiente |
-| `tipos.ts` | `Componente`, `Contexto` e `Credito`: o contrato entre o motor e os componentes |
+| `index.ts` | `criarBanner`: a fachada sobre `criarMotor`, com `OpcoesBanner` e `Banner` de sempre e o `__banner` do `?debug` |
+| `rigOlhar.ts` | `RigOlhar`: o enquadramento, o deslocamento de lente, o parallax e o olhar que desce do céu |
+| `luz.ts` | `Luz(hora)`: o sol (ou o neon), o ambiente e o mapa de ambiente |
 | `hora.ts` | a `Hora` (cores do céu, luzes, neon, asfalto), `CREPUSCULO`, `NOITE`, `escolherHora` e `gradienteCss`. Puro |
-| `regua.ts` | os três níveis de qualidade e `julgarJanela`. Puro |
 | `camera.ts` | `PAISAGEM`, `RETRATO`, `enquadrar` e o `PALCO` (onde cada coisa fica). Puro |
 | `catalogo.ts` / `carros.ts` | os ids dos carros (puro) e a URL do `.glb` de cada um |
-| `toon.ts` / `brilho.ts` | os materiais e o contorno, e as marcas do traço (`excecao`, `preservaAlfa`, `CINZA_ARTE`); brilho, mancha e facho |
-| `arte.ts` / `traco.ts` | a variante do `?arte=` (puro) e o passe de traço e hachura |
-| `ceu.ts`, `cenario.ts`, `carro.ts` | os três componentes. **Nenhum importa outro** |
+| `brilho.ts` | brilho, mancha e facho |
+| `ceu.ts`, `cenario.ts`, `carro.ts` | os três componentes; a `Hora` chega na fábrica (`Cenario(url, pecas, hora)`), e não pelo `Contexto`. **Nenhum importa outro** |
 | `deserto.ts` / `pecas.ts` | onde cada peça do deserto entra (puro) e a URL do `.glb` de cada uma |
 | `pagina.ts` | a página: gradiente, `import()` dinâmico do resto, `?carro=`, `?hora=`, `?debug`, créditos |
 
@@ -145,6 +146,9 @@ e `carros.ts` não compila enquanto faltar a URL de um id. Conferir as âncoras 
 
 ### Câmera e palco
 
+O enquadramento, o deslocamento de lente, o parallax e o olhar moram no `RigOlhar` (`rigOlhar.ts`), a
+câmera do banner no motor genérico; os números continuam em `camera.ts`.
+
 - **Dois enquadramentos**, `PAISAGEM` (≥ 16/9) e `RETRATO` (≤ 9/16), interpolados pelo log da proporção.
 - **O carro fica no centro da tela, visto de lado e um pouco por trás** (o lado do motorista). O alvo
   fica um palmo atrás do meio do carro, porque a traseira está mais perto e aparece maior.
@@ -196,18 +200,7 @@ Tudo é animado no shader, sem alocação por quadro, e para com movimento reduz
 
 ### A régua e o orçamento
 
-| Nível | `dprMax` | `escala` | `estrelas` | `contorno` | `amostras` | `fps` |
-|---|---|---|---|---|---|---|
-| `alto` | 2 | 1 | 1 | sim | 4 | 60 |
-| `medio` | 1,5 | 1 | 0,5 | sim | 2 | 60 |
-| `baixo` | 1 | 0,85 | 0,5 | não | 1 | 30 |
-
-- Desce depois de 3 janelas de 1 s atrasadas (intervalo médio > 1,35 × o alvo). Sobe depois de `espera`
-  segundos estáveis; a espera começa em 20 s e dobra a cada queda, até 160 s.
-- Ignora a janela com um intervalo acima de 250 ms (a volta de uma aba oculta).
-- **O navegador preso a 30 quadros é detectado por uma sondagem na subida** (24 `rAF` sem desenhar), e
-  não pela régua: 33 ms regulares também é o que uma cena pesada faz, e essa precisa descer.
-- O nível fica em `localStorage` (`banner.qualidade`).
+A régua (níveis, sondagem e o `localStorage`) é do motor: ver `motor3d.md`.
 
 **Orçamento:** 50 draw calls, 250 mil triângulos, 3 MB de modelos. Medido em 13/11/2026, 1440×900:
 39 calls, 248 mil triângulos e 60 fps; os modelos somam 1,7 MB (Elantra 1078 kB, posto 597 kB). O chunk
@@ -245,7 +238,7 @@ o espaço do site, em `docs/superpowers/refs/rodape/`); no `/banner/` as variant
   a borda das janelas saía fina e cinza. O passe final desenha a divisa de marca dentro do carro como
   os vincos: vizinhos a 1 px, só do lado do vidro, a 90%. Com os dois lados a `uLinha` ela saía com o
   dobro da espessura do resto do carro (Lucas, 25/11/2026).
-- **A fumaça do escapamento vai por cima do filtro** (`CAMADA_SOBRE`, em `tipos.ts`): branca, somada à
+- **A fumaça do escapamento vai por cima do filtro** (`CAMADA_SOBRE`, em `~/motor3d/tipos.ts`): branca, somada à
   imagem final, depois da composição (1 call), e feita de **linhas horizontais** (`uLinhas` no `sopro`,
   uma a cada 4 px), como as nuvens. Como exceção ela mostrava o chão laranja por baixo, ou
   apagava as linhas atrás. O `sopro` descarta o que fica fora do disco. A luz vermelha das lanternas
@@ -346,9 +339,9 @@ fica preta. Ele rodava a 60 fps em tela retina e custava 3 draw calls.
 - Pausa com a aba oculta e com o canvas fora da tela. Com movimento reduzido, um quadro por `resize`.
 - **Qualquer falha deixa o gradiente** e um `console.warn`: sem WebGL, modelo que não carrega, contexto
   perdido (que não é restaurado).
-- `?debug` mostra calls, triângulos, nível e fps, marca as âncoras e expõe `window.__banner.info()` e
-  `window.__banner.olhar(posicao, alvo, fov)`, que aproxima a câmera (para acertar uma pose; um resize
-  volta ao enquadramento).
+- `?debug` mostra calls, triângulos, nível e fps, marca as âncoras e expõe `window.__banner`: o
+  `__motor` do núcleo (`info()`, `luz()`, `acompanhar`, `cena`) mais `olhar(posicao, alvo, fov)`, do rig,
+  que aproxima a câmera (para acertar uma pose; um resize volta ao enquadramento).
 
 ### Créditos e licenças
 

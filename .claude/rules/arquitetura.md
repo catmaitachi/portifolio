@@ -7,13 +7,14 @@
 | `src/engine/` | Motor de cena em canvas 2D. Uma camada por elemento visual. | nada do projeto |
 | `src/content/` | Dicionários JSON, tipos e registro de imagens. | nada |
 | `src/i18n/` | Idioma corrente, detecção e persistência. | `content` |
-| `src/scene/` | Ponte React ↔ motor e a cena de cada seção, e o rodapé 3D da Identidade (`Rodape`, que é o único a importar o motor de `src/banner/`, por `import()` em `rodapeCena.ts`). `creditos.ts`, o canal dos créditos dos modelos 3D, liga o `Rodape` ao menu de opções e importa direto o `banner/creditos.ts`, que é puro. | `engine`, `banner`, `content` |
+| `src/scene/` | Ponte React ↔ motor e a cena de cada seção, e o rodapé 3D da Identidade (`Rodape`, que é o único a importar a cena de `src/banner/`, por `import()` em `rodapeCena.ts`). `creditos.ts`, o canal dos créditos dos modelos 3D, liga o `Rodape` ao menu de opções e importa direto o `motor3d/creditos.ts`, que é puro. | `engine`, `banner`, `motor3d` (os puros: `arte`, `creditos`, `tipos`), `content` |
 | `src/navigation/` | As telas (`Tela`), o cabeçalho (`SectionNav`), o endereço e o título da aba. | `content`, `i18n`, `sections/types` |
-| `src/hud/` | Anéis, mira, menu de opções (idioma, qualidade, versão), ícones dos canais, o medidor da supernova e a barra de progressão da rolagem (`Progresso`). | `i18n`, `content`, `scene/qualidade` (o canal da régua), `scene/creditos` (o dos créditos 3D) |
+| `src/hud/` | Anéis, mira, menu de opções (idioma, qualidade, versão), ícones dos canais, o medidor da supernova e a barra de progressão da rolagem (`Progresso`). | `i18n`, `content`, `scene/qualidade` (o canal da régua), `scene/creditos` (o dos créditos 3D), `motor3d/creditos` (puro) |
 | `src/sections/` | Uma pasta por seção, mais o `SectionProps` e as peças que mais de uma usa (`EstadoRemoto`, `PerfilExterno`) e o botão de passo (`.passo`, em `section.module.css`). | `content`, `i18n`, componentes, `scene/qualidade` (só Projetos, para saber se a máquina aguenta um site ao vivo) |
 | `src/components/` | Peças genéricas (`Figure`). | nada |
 | `src/hooks/` | Hooks transversais (`useReducedMotion`, `useArrowKeys`, `useDecipher`, `useInclinacao`, `useRemoto`). | nada |
-| `src/banner/` | O motor 3D do `/banner/` (three.js) e os componentes da cena: céu, cenário e carro. | nada do projeto (só `three`) |
+| `src/banner/` | A cena do `/banner/` sobre o motor: a câmera (`RigOlhar`), a luz e os componentes (céu, cenário e carro). | `motor3d` (só `three` além dele) |
+| `src/motor3d/` | O motor 3D genérico (three.js): laço, régua, pausa, traço, créditos, a câmera como `Rig` e `acompanhar`. | nada do projeto (só `three`) |
 
 A dependência só aponta para baixo nessa tabela. **Nenhuma seção importa outra**, e nenhuma sabe qual
 é a sua vizinha nem em que tela mora. Recebe duas coisas (`ativo` e `indice`), e o número vem por
@@ -114,8 +115,8 @@ durante a escrita não segue o link.
 
 `/banner/` é a quarta entrada do Vite e mais um redirect sem barra no `vercel.json`: o hero da versão nova,
 uma cena three.js em tela cheia (um carro parado numa estrada do deserto, ao crepúsculo, ao lado de um
-posto). O motor mora em `src/banner/` e **não conhece React nem o resto de `src/`**; os modelos passam por
-um pipeline (`npm run banner:modelos`) que aplica um contrato por modelo; e a lógica pura é conferida por
+posto). A cena mora em `src/banner/` e roda no motor genérico de `src/motor3d/` (ver `motor3d.md`); os dois
+**não conhecem React nem o resto de `src/`**; os modelos passam por um pipeline (`npm run banner:modelos`) que aplica um contrato por modelo; e a lógica pura é conferida por
 `npm run check:banner`. O `three` sai num chunk próprio (`manualChunks`, no `vite.config.ts`). Tudo o mais
 está em `banner.md`, que só carrega quando a sessão toca nesses arquivos.
 
