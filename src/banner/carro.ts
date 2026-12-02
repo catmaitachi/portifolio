@@ -26,10 +26,10 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { brilho, facho, mancha, sopro } from './brilho';
 import { PALCO } from './camera';
-import type { Ajustes } from './regua';
+import type { Ajustes } from '~/motor3d/regua';
 import type { Hora } from './hora';
-import { CAMADA_SOBRE, type Componente, type Contexto } from './tipos';
-import { INVERTIDO, VIDRO, contorno, excecao, materialAnime, preservaAlfa } from './toon';
+import { CAMADA_SOBRE, type Componente, type Contexto } from '~/motor3d/tipos';
+import { INVERTIDO, VIDRO, contorno, excecao, materialAnime, preservaAlfa } from '~/motor3d/toon';
 
 /** como cada fatia de carro pega a luz: a cor, e o quanto é lisa e metálica. A cor da pintura vem do contrato. */
 const FATIAS: Record<string, { cor: string; rugosidade: number; metal: number }> = {

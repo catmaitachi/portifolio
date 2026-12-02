@@ -96,7 +96,7 @@ await secao('horas', async (teste) => {
 });
 
 await secao('regua', async (teste) => {
-  const { NIVEIS, iniciarRegua, julgarJanela, alvoMs } = await carregar('src/banner/regua.ts');
+  const { NIVEIS, iniciarRegua, julgarJanela, alvoMs } = await carregar('src/motor3d/regua.ts');
 
   /** `n` janelas de 1 s a partir de `t0`, com intervalos de `ms` (± `ruido`, alternado) */
   function rodar(e, t0, n, ms, ruido = 0) {
@@ -192,7 +192,7 @@ await secao('regua', async (teste) => {
 });
 
 await secao('arte', async (teste) => {
-  const { escolherArte } = await carregar('src/banner/arte.ts');
+  const { escolherArte } = await carregar('src/motor3d/arte.ts');
 
   teste('cada nome conhecido volta ele mesmo', () => {
     for (const a of ['luz', 'sombra', 'traco', 'nenhum']) assert.equal(escolherArte(a), a);
@@ -205,7 +205,7 @@ await secao('arte', async (teste) => {
 });
 
 await secao('marcas', async (teste) => {
-  const toon = await carregar('src/banner/toon.ts');
+  const toon = await carregar('src/motor3d/toon.ts');
   const three = await import('three');
   const { CustomBlending, AdditiveBlending, NormalBlending, SrcAlphaFactor, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor } = three;
   const transparente = (blending) => new three.MeshBasicMaterial({ transparent: true, blending });
@@ -1299,7 +1299,7 @@ await secao('carros', async (teste) => {
 });
 
 await secao('creditos', async (teste) => {
-  const { juntar, linkSeguro, licenca } = await carregar('src/banner/creditos.ts');
+  const { juntar, linkSeguro, licenca } = await carregar('src/motor3d/creditos.ts');
   const { readdirSync, readFileSync } = await import('node:fs');
   const a = { titulo: 'Desert', autor: 'X', url: 'https://sketchfab.com/a', licenca: 'CC-BY-4.0' };
 
@@ -1327,6 +1327,14 @@ await secao('creditos', async (teste) => {
     assert.deepEqual(licenca('Sketchfab Standard'), { nome: 'Sketchfab Standard', url: 'https://sketchfab.com/licenses' });
   });
   teste('licenca: desconhecida sai como texto', () => assert.deepEqual(licenca('MIT'), { nome: 'MIT' }));
+});
+
+await secao('motor3d isolado', async (teste) => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  for (const f of readdirSync('src/motor3d').filter((f) => f.endsWith('.ts'))) {
+    teste(`${f} não importa o banner`, () =>
+      assert.doesNotMatch(readFileSync(`src/motor3d/${f}`, 'utf8'), /from ['"](~\/banner|\.\.\/banner)/));
+  }
 });
 
 if (falhas) {

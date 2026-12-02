@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Arte } from '~/banner/arte';
+import type { Arte } from '~/motor3d/arte';
 // só tipos: somem no build, e o motor continua chegando por `import()` (ver `rodapeCena.ts`)
 import type { Banner } from '~/banner/index';
 // puro e sem three: entra no pacote do site sem trazer o motor
-import { licenca } from '~/banner/creditos';
+import { licenca } from '~/motor3d/creditos';
 import { useReducedMotion } from '~/hooks/useReducedMotion';
 import { useT } from '~/i18n/useLanguage';
 import { camera } from './camera';

@@ -23,14 +23,14 @@ import {
   type Object3D,
   type WebGLRenderTarget,
 } from 'three';
-import type { Arte } from './arte';
-import { PARALLAX, arfagem, curvaOlhar, enquadrar, fovDoOlhar, posicaoDoOlhar, retrato, subidaDoCeu, type Enquadramento } from './camera';
-import { criarRealce, type Realce } from './realce';
-import { linkSeguro } from './creditos';
+import type { Arte } from '~/motor3d/arte';
+import { PALCO, PARALLAX, arfagem, curvaOlhar, enquadrar, fovDoOlhar, posicaoDoOlhar, retrato, subidaDoCeu, type Enquadramento } from './camera';
+import { criarRealce, type Realce } from '~/motor3d/realce';
+import { linkSeguro } from '~/motor3d/creditos';
 import { CREPUSCULO, type Hora } from './hora';
-import { criarTraco } from './traco';
-import { NIVEIS, iniciarRegua, julgarJanela, type Nivel } from './regua';
-import type { Componente, Contexto, Credito } from './tipos';
+import { criarTraco } from '~/motor3d/traco';
+import { NIVEIS, iniciarRegua, julgarJanela, type Nivel } from '~/motor3d/regua';
+import type { Componente, Contexto, Credito } from '~/motor3d/tipos';
 
 export interface OpcoesBanner {
   reduzido?: boolean;
@@ -205,7 +205,7 @@ export async function criarBanner(
   else renderer.setClearColor(hora.ceu[hora.ceu.length - 1].cor);
   // os passes do traço são desenhos à parte: a conta de draw calls é zerada por quadro, e não por desenho
   renderer.info.autoReset = false;
-  const traco = criarTraco(renderer, opcoes.arte ?? 'nenhum', NIVEIS[salvo ?? 'medio'], transparente);
+  const traco = criarTraco(renderer, opcoes.arte ?? 'nenhum', NIVEIS[salvo ?? 'medio'], transparente, PALCO.carro.posicao);
 
   const cena = new Scene();
   const camera = new PerspectiveCamera(40, 1, 0.5, 1400);

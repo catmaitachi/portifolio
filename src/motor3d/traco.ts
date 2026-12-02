@@ -25,7 +25,6 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { Arte } from './arte';
-import { PALCO } from './camera';
 import type { Ajustes } from './regua';
 import { CAMADA_REALCE, CAMADA_SOBRE } from './tipos';
 
@@ -64,7 +63,13 @@ function modoHachura(arte: Arte, a: Ajustes): number {
  * `transparente` (o banner no site): o céu sai com cobertura, e não preto. O alfa interno da cena
  * continua sendo a máscara do filtro; o que muda é só a saída do passe final (ver o shader).
  */
-export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes, transparente = false): Traco {
+export function criarTraco(
+  renderer: WebGLRenderer,
+  arte: Arte,
+  ajustes: Ajustes,
+  transparente = false,
+  ancoraHachura: readonly [number, number, number] = [0, 0, 0],
+): Traco {
   if (arte === 'nenhum') {
     return {
       desenhar: (cena, camera) => renderer.render(cena, camera),
@@ -336,9 +341,9 @@ export function criarTraco(renderer: WebGLRenderer, arte: Arte, ajustes: Ajustes
       u.uFar.value = camera.far;
       renderer.setRenderTarget(alvo);
       renderer.render(cena, camera);
-      // a hachura presa ao meio do carro: anda junto com o parallax (aproximação; ver o spec, item 4).
+      // a hachura presa à âncora (no banner, o meio do carro): anda junto com o parallax (aproximação; ver o spec, item 4).
       // Depois do render, que é quem atualiza a matriz da câmera: antes, a âncora ficava um quadro atrás
-      ancora.set(...PALCO.carro.posicao).project(camera);
+      ancora.set(...ancoraHachura).project(camera);
       u.uAncora.value.set((ancora.x * 0.5 + 0.5) * tamanho.x, (ancora.y * 0.5 + 0.5) * tamanho.y);
       passe(passeHalo, halo);
       u.uRealce.value = comRealce;

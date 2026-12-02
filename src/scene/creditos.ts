@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { juntar } from '~/banner/creditos';
-import type { Credito } from '~/banner/tipos';
+import { juntar } from '~/motor3d/creditos';
+import type { Credito } from '~/motor3d/tipos';
 
 /**
  * Os créditos dos modelos 3D do rodapé, entre o menu de opções e o `Rodape`, como a régua de

@@ -34,9 +34,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brilho, mancha } from './brilho';
 import { PALCO, afastaColina } from './camera';
 import type { Hora } from './hora';
-import type { Componente, Contexto } from './tipos';
+import type { Componente, Contexto } from '~/motor3d/tipos';
 import { PERTO, espalhar, noPatio, type IdPeca } from './deserto';
-import { CINZA_ARTE, excecao, materialAnime, preservaAlfa } from './toon';
+import { CINZA_ARTE, excecao, materialAnime, preservaAlfa } from '~/motor3d/toon';
 
 /**
  * As linhas da pista, em z: a borda de lá e o eixo tracejado. A borda de cá não é

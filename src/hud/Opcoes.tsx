@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEve
 import { format, LANGS } from '~/content';
 import { useReducedMotion } from '~/hooks/useReducedMotion';
 import { useLanguage } from '~/i18n/useLanguage';
-import { licenca, linkSeguro } from '~/banner/creditos';
+import { licenca, linkSeguro } from '~/motor3d/creditos';
 import { creditos, useCreditos } from '~/scene/creditos';
 import { qualidade, type MedidaQualidade } from '~/scene/qualidade';
 import styles from './Opcoes.module.css';

@@ -33,10 +33,10 @@ import {
   Vector3,
   WebGLRenderTarget,
 } from 'three';
-import type { Ajustes } from './regua';
+import type { Ajustes } from '~/motor3d/regua';
 import type { Hora } from './hora';
-import type { Componente, Contexto } from './tipos';
-import { excecao } from './toon';
+import type { Componente, Contexto } from '~/motor3d/tipos';
+import { excecao } from '~/motor3d/toon';
 
 const ESTRELAS = 3400;
 /** as nuvens derivam devagar: a amplitude (rad) e o período (s) do vaivém */
