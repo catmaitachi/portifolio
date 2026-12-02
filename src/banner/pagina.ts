@@ -40,7 +40,7 @@ Promise.all([import('./index'), import('./ceu'), import('./cenario'), import('./
   .then(([{ criarBanner }, { Ceu }, { Cenario }, { Carro }]) =>
     criarBanner(
       canvas,
-      [Ceu(), Cenario(urlPosto, PECAS_URL), Carro(CARROS[escolherCarro(consulta.get('carro'))])],
+      [Ceu(hora), Cenario(urlPosto, PECAS_URL, hora), Carro(CARROS[escolherCarro(consulta.get('carro'))], hora)],
       {
         reduzido: matchMedia('(prefers-reduced-motion: reduce)').matches,
         debug: consulta.has('debug'),

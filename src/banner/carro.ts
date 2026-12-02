@@ -27,6 +27,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { brilho, facho, mancha, sopro } from './brilho';
 import { PALCO } from './camera';
 import type { Ajustes } from './regua';
+import type { Hora } from './hora';
 import { CAMADA_SOBRE, type Componente, type Contexto } from './tipos';
 import { INVERTIDO, VIDRO, contorno, excecao, materialAnime, preservaAlfa } from './toon';
 
@@ -57,7 +58,7 @@ const LANTERNA = '#ff3b2e';
 const TREMOR = 0.0015;
 const TREMOR_HZ = 13;
 
-export function Carro(url: string): Componente {
+export function Carro(url: string, hora: Hora): Componente {
   const grupo = new Group();
   const cascos: Mesh[] = [];
   const descartaveis: { dispose(): void }[] = [];
@@ -73,7 +74,6 @@ export function Carro(url: string): Componente {
 
   return {
     async montar(cena: Scene, ctx: Contexto) {
-      const { hora } = ctx;
       reduzido = ctx.reduzido;
       renderer = ctx.renderer;
       arte = ctx.arte !== 'nenhum';

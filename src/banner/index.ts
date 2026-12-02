@@ -217,7 +217,6 @@ export async function criarBanner(
 
   const ctx: Contexto = {
     renderer,
-    hora,
     arte: opcoes.arte ?? 'nenhum',
     transparente,
     ajustes: NIVEIS[salvo ?? 'medio'],

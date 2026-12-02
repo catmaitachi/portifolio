@@ -34,6 +34,7 @@ import {
   WebGLRenderTarget,
 } from 'three';
 import type { Ajustes } from './regua';
+import type { Hora } from './hora';
 import type { Componente, Contexto } from './tipos';
 import { excecao } from './toon';
 
@@ -73,8 +74,8 @@ const ALTURA = /* glsl */ `
   }`;
 
 /** Pinta as nuvens uma vez, numa textura de azimute × elevação. */
-function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
-  const { hora, renderer } = ctx;
+function pintarNuvens(ctx: Contexto, hora: Hora): WebGLRenderTarget {
+  const { renderer } = ctx;
   const az = hora.clarao.azimute;
   const clarao = new Color(hora.clarao.cor);
   const alvo = new WebGLRenderTarget(2048, 768, { depthBuffer: false });
@@ -186,7 +187,7 @@ function pintarNuvens(ctx: Contexto): WebGLRenderTarget {
   return alvo;
 }
 
-export function Ceu(): Componente {
+export function Ceu(hora: Hora): Componente {
   let domo: Mesh<SphereGeometry, ShaderMaterial> | null = null;
   let estrelas: Points<BufferGeometry, ShaderMaterial> | null = null;
   let nuvens: WebGLRenderTarget | null = null;
@@ -205,11 +206,10 @@ export function Ceu(): Componente {
     async montar(cena: Scene, ctx: Contexto) {
       renderer = ctx.renderer;
       reduzido = ctx.reduzido;
-      const { hora } = ctx;
       // filtro de traço: céu preto, as nuvens em linhas de gravura, e as estrelas todas acesas
       const arte = ctx.arte !== 'nenhum';
       visiveis = arte ? 1 : hora.estrelas;
-      nuvens = pintarNuvens(ctx);
+      nuvens = pintarNuvens(ctx, hora);
       // as cores vão codificadas em sRGB: o gradiente é misturado como o CSS mistura
       const cores = hora.ceu.map((p) => new Color(p.cor).convertLinearToSRGB());
       const az = hora.clarao.azimute;

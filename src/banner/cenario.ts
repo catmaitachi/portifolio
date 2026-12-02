@@ -33,6 +33,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brilho, mancha } from './brilho';
 import { PALCO, afastaColina } from './camera';
+import type { Hora } from './hora';
 import type { Componente, Contexto } from './tipos';
 import { PERTO, espalhar, noPatio, type IdPeca } from './deserto';
 import { CINZA_ARTE, excecao, materialAnime, preservaAlfa } from './toon';
@@ -108,7 +109,7 @@ const degrau = (a: number, b: number, x: number) => {
 };
 
 /** dentro do pátio do posto (e da frente dele) nada cresce */
-export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Componente {
+export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>, hora: Hora): Componente {
   const objetos: Object3D[] = [];
   const descartaveis: { dispose(): void }[] = [];
   let cena: Scene | null = null;
@@ -122,7 +123,6 @@ export function Cenario(urlPosto: string, pecas: Record<IdPeca, string>): Compon
     async montar(c: Scene, ctx: Contexto) {
       cena = c;
       reduzido = ctx.reduzido;
-      const { hora } = ctx;
       // filtro de traço: tudo no cinza da luz pura, o longe some no preto, e só o neon passa em cor
       const arte = ctx.arte !== 'nenhum';
       const cinza = new Color(CINZA_ARTE);

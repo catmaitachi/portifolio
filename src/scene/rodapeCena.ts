@@ -37,7 +37,7 @@ export function montarCena(canvas: HTMLCanvasElement, o: OpcoesCena): Promise<Ba
   const consulta = new URLSearchParams(location.search);
   // só em desenvolvimento: `?arte=` troca o visual, para comparar as variantes sobre o espaço do site
   const arte = import.meta.env.DEV && consulta.has('arte') ? escolherArte(consulta.get('arte')) : o.arte;
-  return criarBanner(canvas, [Cenario(urlPosto, PECAS_URL), Carro(CARROS[CARRO_PADRAO])], {
+  return criarBanner(canvas, [Cenario(urlPosto, PECAS_URL, NOITE), Carro(CARROS[CARRO_PADRAO], NOITE)], {
     hora: NOITE,
     arte,
     transparente: true,

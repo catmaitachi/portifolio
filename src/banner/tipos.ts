@@ -1,7 +1,6 @@
 /** O contrato entre o motor e os componentes. Nenhum componente importa outro. */
 import type { Object3D, Scene, WebGLRenderer } from 'three';
 import type { Arte } from './arte';
-import type { Hora } from './hora';
 import type { Ajustes } from './regua';
 
 /**
@@ -23,7 +22,6 @@ export interface Credito {
 
 export interface Contexto {
   renderer: WebGLRenderer;
-  hora: Hora;
   /** a variante do filtro de traço; `nenhum` é a cena realista */
   arte: Arte;
   /** céu transparente (o banner dentro do site): a névoa vai para o preto, a cor de fundo da página */
